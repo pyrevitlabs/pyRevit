@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12110,9 +12110,9 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/delete.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-11">11</a></span>
-<span class="normal"><a href="#__codelineno-0-12">12</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">clear_sheet_revisions</span><span class="p">(</span><span class="n">sheet</span><span class="p">):</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12"></a>    <span class="n">sheet</span><span class="o">.</span><span class="n">SetAdditionalRevisionIds</span><span class="p">(</span><span class="n">to_clr_list</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">ElementId</span><span class="p">,</span> <span class="p">[]))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.delete.clear_sheet_revisions--source--__codelineno-0-11">11</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.clear_sheet_revisions--source--__codelineno-0-12">12</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.delete.clear_sheet_revisions--source--__span-0-11"><a id="pyrevit.revit.db.delete.clear_sheet_revisions--source--__codelineno-0-11" name="pyrevit.revit.db.delete.clear_sheet_revisions--source--__codelineno-0-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">clear_sheet_revisions</span><span class="p">(</span><span class="n">sheet</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.delete.clear_sheet_revisions--source--__span-0-12"><a id="pyrevit.revit.db.delete.clear_sheet_revisions--source--__codelineno-0-12" name="pyrevit.revit.db.delete.clear_sheet_revisions--source--__codelineno-0-12"></a>    <span class="n">sheet</span><span class="o">.</span><span class="n">SetAdditionalRevisionIds</span><span class="p">(</span><span class="n">to_clr_list</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">ElementId</span><span class="p">,</span> <span class="p">[]))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12133,29 +12133,29 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/delete.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-15">15</a></span>
-<span class="normal"><a href="#__codelineno-0-16">16</a></span>
-<span class="normal"><a href="#__codelineno-0-17">17</a></span>
-<span class="normal"><a href="#__codelineno-0-18">18</a></span>
-<span class="normal"><a href="#__codelineno-0-19">19</a></span>
-<span class="normal"><a href="#__codelineno-0-20">20</a></span>
-<span class="normal"><a href="#__codelineno-0-21">21</a></span>
-<span class="normal"><a href="#__codelineno-0-22">22</a></span>
-<span class="normal"><a href="#__codelineno-0-23">23</a></span>
-<span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a><span class="nd">@automation</span><span class="o">.</span><span class="n">operation</span><span class="p">(</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a>    <span class="s2">"pyrevit.elements.delete"</span><span class="p">,</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a>    <span class="n">PlainEnglish</span><span class="o">=</span><span class="s2">"Delete one or more elements and return all affected element identifiers."</span><span class="p">,</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18"></a>    <span class="n">mode</span><span class="o">=</span><span class="s2">"modify"</span><span class="p">,</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a>    <span class="n">effects</span><span class="o">=</span><span class="p">(</span><span class="s2">"model.write"</span><span class="p">,</span> <span class="s2">"model.delete"</span><span class="p">),</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a>    <span class="n">transaction</span><span class="o">=</span><span class="s2">"caller"</span><span class="p">,</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21"></a>    <span class="n">inputs</span><span class="o">=</span><span class="p">(</span><span class="s2">"element_list: element_ids"</span><span class="p">,),</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22"></a><span class="p">)</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete_elements</span><span class="p">(</span><span class="n">element_list</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a>    <span class="n">element_ids</span> <span class="o">=</span> <span class="n">ensure</span><span class="o">.</span><span class="n">ensure_element_ids</span><span class="p">(</span><span class="n">element_list</span><span class="p">)</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a>    <span class="k">return</span> <span class="n">doc</span><span class="o">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">to_clr_list</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">ElementId</span><span class="p">,</span> <span class="n">element_ids</span><span class="p">))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-16">16</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-26">26</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-15"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-15" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-15"></a><span class="nd">@automation</span><span class="o">.</span><span class="n">operation</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-16"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-16" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-16"></a>    <span class="s2">"pyrevit.elements.delete"</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-17"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-17" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-17"></a>    <span class="n">PlainEnglish</span><span class="o">=</span><span class="s2">"Delete one or more elements and return all affected element identifiers."</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-18"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-18" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-18"></a>    <span class="n">mode</span><span class="o">=</span><span class="s2">"modify"</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-19"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-19" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-19"></a>    <span class="n">effects</span><span class="o">=</span><span class="p">(</span><span class="s2">"model.write"</span><span class="p">,</span> <span class="s2">"model.delete"</span><span class="p">),</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-20"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-20" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-20"></a>    <span class="n">transaction</span><span class="o">=</span><span class="s2">"caller"</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-21"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-21" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-21"></a>    <span class="n">inputs</span><span class="o">=</span><span class="p">(</span><span class="s2">"element_list: element_ids"</span><span class="p">,),</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-22"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-22" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-22"></a><span class="p">)</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-23"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-23" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-23"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete_elements</span><span class="p">(</span><span class="n">element_list</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-24"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-24" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-24"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-25"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-25" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-25"></a>    <span class="n">element_ids</span> <span class="o">=</span> <span class="n">ensure</span><span class="o">.</span><span class="n">ensure_element_ids</span><span class="p">(</span><span class="n">element_list</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.delete.delete_elements--source--__span-0-26"><a id="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-26" name="pyrevit.revit.db.delete.delete_elements--source--__codelineno-0-26"></a>    <span class="k">return</span> <span class="n">doc</span><span class="o">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">to_clr_list</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">ElementId</span><span class="p">,</span> <span class="n">element_ids</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12176,11 +12176,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/delete.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete_revision</span><span class="p">(</span><span class="n">rvt_rev</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a>    <span class="k">return</span> <span class="n">doc</span><span class="o">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">rvt_rev</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-31">31</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.delete.delete_revision--source--__span-0-29"><a id="pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-29" name="pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-29"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete_revision</span><span class="p">(</span><span class="n">rvt_rev</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.delete.delete_revision--source--__span-0-30"><a id="pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-30" name="pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-30"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
+</span><span id="pyrevit.revit.db.delete.delete_revision--source--__span-0-31"><a id="pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-31" name="pyrevit.revit.db.delete.delete_revision--source--__codelineno-0-31"></a>    <span class="k">return</span> <span class="n">doc</span><span class="o">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">rvt_rev</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12201,19 +12201,19 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/delete.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="k">def</span><span class="w"> </span><span class="nf">reset_subcategories</span><span class="p">(</span><span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">purgable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">filterfunc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a>    <span class="c1"># get subcategories</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>    <span class="n">cats_to_delete</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">get_subcategories</span><span class="p">(</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>        <span class="n">doc</span><span class="o">=</span><span class="n">doc</span><span class="p">,</span> <span class="n">purgable</span><span class="o">=</span><span class="n">purgable</span><span class="p">,</span> <span class="n">filterfunc</span><span class="o">=</span><span class="n">filterfunc</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>    <span class="p">)</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>    <span class="n">doc</span><span class="o">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">to_clr_list</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">ElementId</span><span class="p">,</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">Id</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">cats_to_delete</span><span class="p">]))</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>    <span class="k">del</span> <span class="n">cats_to_delete</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-40">40</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-34"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-34" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-34"></a><span class="k">def</span><span class="w"> </span><span class="nf">reset_subcategories</span><span class="p">(</span><span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">purgable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">filterfunc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-35"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-35" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-35"></a>    <span class="c1"># get subcategories</span>
+</span><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-36"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-36" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-36"></a>    <span class="n">cats_to_delete</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">get_subcategories</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-37"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-37" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-37"></a>        <span class="n">doc</span><span class="o">=</span><span class="n">doc</span><span class="p">,</span> <span class="n">purgable</span><span class="o">=</span><span class="n">purgable</span><span class="p">,</span> <span class="n">filterfunc</span><span class="o">=</span><span class="n">filterfunc</span>
+</span><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-38"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-38" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-38"></a>    <span class="p">)</span>
+</span><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-39"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-39" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-39"></a>    <span class="n">doc</span><span class="o">.</span><span class="n">Delete</span><span class="p">(</span><span class="n">to_clr_list</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">ElementId</span><span class="p">,</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">Id</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">cats_to_delete</span><span class="p">]))</span>
+</span><span id="pyrevit.revit.db.delete.reset_subcategories--source--__span-0-40"><a id="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-40" name="pyrevit.revit.db.delete.reset_subcategories--source--__codelineno-0-40"></a>    <span class="k">del</span> <span class="n">cats_to_delete</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12285,7 +12285,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

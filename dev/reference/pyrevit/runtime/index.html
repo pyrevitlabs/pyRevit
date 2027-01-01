@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../styles.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12609,179 +12609,179 @@ locations don't change while the host runs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/runtime/__init__.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-239">239</a></span>
-<span class="normal"><a href="#__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#__codelineno-0-241">241</a></span>
-<span class="normal"><a href="#__codelineno-0-242">242</a></span>
-<span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span>
-<span class="normal"><a href="#__codelineno-0-245">245</a></span>
-<span class="normal"><a href="#__codelineno-0-246">246</a></span>
-<span class="normal"><a href="#__codelineno-0-247">247</a></span>
-<span class="normal"><a href="#__codelineno-0-248">248</a></span>
-<span class="normal"><a href="#__codelineno-0-249">249</a></span>
-<span class="normal"><a href="#__codelineno-0-250">250</a></span>
-<span class="normal"><a href="#__codelineno-0-251">251</a></span>
-<span class="normal"><a href="#__codelineno-0-252">252</a></span>
-<span class="normal"><a href="#__codelineno-0-253">253</a></span>
-<span class="normal"><a href="#__codelineno-0-254">254</a></span>
-<span class="normal"><a href="#__codelineno-0-255">255</a></span>
-<span class="normal"><a href="#__codelineno-0-256">256</a></span>
-<span class="normal"><a href="#__codelineno-0-257">257</a></span>
-<span class="normal"><a href="#__codelineno-0-258">258</a></span>
-<span class="normal"><a href="#__codelineno-0-259">259</a></span>
-<span class="normal"><a href="#__codelineno-0-260">260</a></span>
-<span class="normal"><a href="#__codelineno-0-261">261</a></span>
-<span class="normal"><a href="#__codelineno-0-262">262</a></span>
-<span class="normal"><a href="#__codelineno-0-263">263</a></span>
-<span class="normal"><a href="#__codelineno-0-264">264</a></span>
-<span class="normal"><a href="#__codelineno-0-265">265</a></span>
-<span class="normal"><a href="#__codelineno-0-266">266</a></span>
-<span class="normal"><a href="#__codelineno-0-267">267</a></span>
-<span class="normal"><a href="#__codelineno-0-268">268</a></span>
-<span class="normal"><a href="#__codelineno-0-269">269</a></span>
-<span class="normal"><a href="#__codelineno-0-270">270</a></span>
-<span class="normal"><a href="#__codelineno-0-271">271</a></span>
-<span class="normal"><a href="#__codelineno-0-272">272</a></span>
-<span class="normal"><a href="#__codelineno-0-273">273</a></span>
-<span class="normal"><a href="#__codelineno-0-274">274</a></span>
-<span class="normal"><a href="#__codelineno-0-275">275</a></span>
-<span class="normal"><a href="#__codelineno-0-276">276</a></span>
-<span class="normal"><a href="#__codelineno-0-277">277</a></span>
-<span class="normal"><a href="#__codelineno-0-278">278</a></span>
-<span class="normal"><a href="#__codelineno-0-279">279</a></span>
-<span class="normal"><a href="#__codelineno-0-280">280</a></span>
-<span class="normal"><a href="#__codelineno-0-281">281</a></span>
-<span class="normal"><a href="#__codelineno-0-282">282</a></span>
-<span class="normal"><a href="#__codelineno-0-283">283</a></span>
-<span class="normal"><a href="#__codelineno-0-284">284</a></span>
-<span class="normal"><a href="#__codelineno-0-285">285</a></span>
-<span class="normal"><a href="#__codelineno-0-286">286</a></span>
-<span class="normal"><a href="#__codelineno-0-287">287</a></span>
-<span class="normal"><a href="#__codelineno-0-288">288</a></span>
-<span class="normal"><a href="#__codelineno-0-289">289</a></span>
-<span class="normal"><a href="#__codelineno-0-290">290</a></span>
-<span class="normal"><a href="#__codelineno-0-291">291</a></span>
-<span class="normal"><a href="#__codelineno-0-292">292</a></span>
-<span class="normal"><a href="#__codelineno-0-293">293</a></span>
-<span class="normal"><a href="#__codelineno-0-294">294</a></span>
-<span class="normal"><a href="#__codelineno-0-295">295</a></span>
-<span class="normal"><a href="#__codelineno-0-296">296</a></span>
-<span class="normal"><a href="#__codelineno-0-297">297</a></span>
-<span class="normal"><a href="#__codelineno-0-298">298</a></span>
-<span class="normal"><a href="#__codelineno-0-299">299</a></span>
-<span class="normal"><a href="#__codelineno-0-300">300</a></span>
-<span class="normal"><a href="#__codelineno-0-301">301</a></span>
-<span class="normal"><a href="#__codelineno-0-302">302</a></span>
-<span class="normal"><a href="#__codelineno-0-303">303</a></span>
-<span class="normal"><a href="#__codelineno-0-304">304</a></span>
-<span class="normal"><a href="#__codelineno-0-305">305</a></span>
-<span class="normal"><a href="#__codelineno-0-306">306</a></span>
-<span class="normal"><a href="#__codelineno-0-307">307</a></span>
-<span class="normal"><a href="#__codelineno-0-308">308</a></span>
-<span class="normal"><a href="#__codelineno-0-309">309</a></span>
-<span class="normal"><a href="#__codelineno-0-310">310</a></span>
-<span class="normal"><a href="#__codelineno-0-311">311</a></span>
-<span class="normal"><a href="#__codelineno-0-312">312</a></span>
-<span class="normal"><a href="#__codelineno-0-313">313</a></span>
-<span class="normal"><a href="#__codelineno-0-314">314</a></span>
-<span class="normal"><a href="#__codelineno-0-315">315</a></span>
-<span class="normal"><a href="#__codelineno-0-316">316</a></span>
-<span class="normal"><a href="#__codelineno-0-317">317</a></span>
-<span class="normal"><a href="#__codelineno-0-318">318</a></span>
-<span class="normal"><a href="#__codelineno-0-319">319</a></span>
-<span class="normal"><a href="#__codelineno-0-320">320</a></span>
-<span class="normal"><a href="#__codelineno-0-321">321</a></span>
-<span class="normal"><a href="#__codelineno-0-322">322</a></span>
-<span class="normal"><a href="#__codelineno-0-323">323</a></span>
-<span class="normal"><a href="#__codelineno-0-324">324</a></span>
-<span class="normal"><a href="#__codelineno-0-325">325</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-239"><a id="__codelineno-0-239" name="__codelineno-0-239"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_references</span><span class="p">():</span>
-</span><span id="__span-0-240"><a id="__codelineno-0-240" name="__codelineno-0-240"></a><span class="w">    </span><span class="sd">"""Get list of all referenced assemblies.</span>
-</span><span id="__span-0-241"><a id="__codelineno-0-241" name="__codelineno-0-241"></a>
-</span><span id="__span-0-242"><a id="__codelineno-0-242" name="__codelineno-0-242"></a><span class="sd">    Resolved once per host process, then reused by later session loads: the</span>
-</span><span id="__span-0-243"><a id="__codelineno-0-243" name="__codelineno-0-243"></a><span class="sd">    shipped assemblies that resolving loads stay loaded, and host framework</span>
-</span><span id="__span-0-244"><a id="__codelineno-0-244" name="__codelineno-0-244"></a><span class="sd">    locations don't change while the host runs.</span>
-</span><span id="__span-0-245"><a id="__codelineno-0-245" name="__codelineno-0-245"></a>
-</span><span id="__span-0-246"><a id="__codelineno-0-246" name="__codelineno-0-246"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-247"><a id="__codelineno-0-247" name="__codelineno-0-247"></a><span class="sd">        (list): referenced assemblies</span>
-</span><span id="__span-0-248"><a id="__codelineno-0-248" name="__codelineno-0-248"></a><span class="sd">    """</span>
-</span><span id="__span-0-249"><a id="__codelineno-0-249" name="__codelineno-0-249"></a>    <span class="n">ref_list</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-0-250"><a id="__codelineno-0-250" name="__codelineno-0-250"></a>        <span class="c1"># system stuff</span>
-</span><span id="__span-0-251"><a id="__codelineno-0-251" name="__codelineno-0-251"></a>        <span class="s2">"System"</span><span class="p">,</span>
-</span><span id="__span-0-252"><a id="__codelineno-0-252" name="__codelineno-0-252"></a>        <span class="s2">"System.Core"</span><span class="p">,</span>
-</span><span id="__span-0-253"><a id="__codelineno-0-253" name="__codelineno-0-253"></a>        <span class="s2">"System.Runtime"</span><span class="p">,</span>
-</span><span id="__span-0-254"><a id="__codelineno-0-254" name="__codelineno-0-254"></a>        <span class="s2">"System.Linq"</span><span class="p">,</span>
-</span><span id="__span-0-255"><a id="__codelineno-0-255" name="__codelineno-0-255"></a>        <span class="s2">"System.Collections"</span><span class="p">,</span>
-</span><span id="__span-0-256"><a id="__codelineno-0-256" name="__codelineno-0-256"></a>        <span class="s2">"System.Collections.Immutable"</span><span class="p">,</span>
-</span><span id="__span-0-257"><a id="__codelineno-0-257" name="__codelineno-0-257"></a>        <span class="s2">"System.Console"</span><span class="p">,</span>
-</span><span id="__span-0-258"><a id="__codelineno-0-258" name="__codelineno-0-258"></a>        <span class="s2">"System.Xaml"</span><span class="p">,</span>
-</span><span id="__span-0-259"><a id="__codelineno-0-259" name="__codelineno-0-259"></a>        <span class="s2">"System.Web"</span><span class="p">,</span>
-</span><span id="__span-0-260"><a id="__codelineno-0-260" name="__codelineno-0-260"></a>        <span class="s2">"System.Xml"</span><span class="p">,</span>
-</span><span id="__span-0-261"><a id="__codelineno-0-261" name="__codelineno-0-261"></a>        <span class="s2">"System.Numerics"</span><span class="p">,</span>
-</span><span id="__span-0-262"><a id="__codelineno-0-262" name="__codelineno-0-262"></a>        <span class="s2">"System.Drawing"</span><span class="p">,</span>
-</span><span id="__span-0-263"><a id="__codelineno-0-263" name="__codelineno-0-263"></a>        <span class="s2">"System.Windows.Forms"</span><span class="p">,</span>
-</span><span id="__span-0-264"><a id="__codelineno-0-264" name="__codelineno-0-264"></a>        <span class="s2">"System.ComponentModel.Primitives"</span><span class="p">,</span>
-</span><span id="__span-0-265"><a id="__codelineno-0-265" name="__codelineno-0-265"></a>        <span class="s2">"System.ComponentModel.TypeConverter"</span><span class="p">,</span>
-</span><span id="__span-0-266"><a id="__codelineno-0-266" name="__codelineno-0-266"></a>        <span class="s2">"PresentationCore"</span><span class="p">,</span>
-</span><span id="__span-0-267"><a id="__codelineno-0-267" name="__codelineno-0-267"></a>        <span class="s2">"PresentationFramework"</span><span class="p">,</span>
-</span><span id="__span-0-268"><a id="__codelineno-0-268" name="__codelineno-0-268"></a>        <span class="s2">"WindowsBase"</span><span class="p">,</span>
-</span><span id="__span-0-269"><a id="__codelineno-0-269" name="__codelineno-0-269"></a>        <span class="s2">"WindowsFormsIntegration"</span><span class="p">,</span>
-</span><span id="__span-0-270"><a id="__codelineno-0-270" name="__codelineno-0-270"></a>        <span class="c1"># legacy csharp/vb.net compiler</span>
-</span><span id="__span-0-271"><a id="__codelineno-0-271" name="__codelineno-0-271"></a>        <span class="s2">"Microsoft.CSharp"</span><span class="p">,</span>
-</span><span id="__span-0-272"><a id="__codelineno-0-272" name="__codelineno-0-272"></a>        <span class="c1"># iron python engine</span>
-</span><span id="__span-0-273"><a id="__codelineno-0-273" name="__codelineno-0-273"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">Microsoft.Dynamic"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
-</span><span id="__span-0-274"><a id="__codelineno-0-274" name="__codelineno-0-274"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">Microsoft.Scripting"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
-</span><span id="__span-0-275"><a id="__codelineno-0-275" name="__codelineno-0-275"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">IronPython"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
-</span><span id="__span-0-276"><a id="__codelineno-0-276" name="__codelineno-0-276"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">IronPython.Modules"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
-</span><span id="__span-0-277"><a id="__codelineno-0-277" name="__codelineno-0-277"></a>        <span class="c1"># revit api</span>
-</span><span id="__span-0-278"><a id="__codelineno-0-278" name="__codelineno-0-278"></a>        <span class="s2">"RevitAPI"</span><span class="p">,</span>
-</span><span id="__span-0-279"><a id="__codelineno-0-279" name="__codelineno-0-279"></a>        <span class="s2">"RevitAPIUI"</span><span class="p">,</span>
-</span><span id="__span-0-280"><a id="__codelineno-0-280" name="__codelineno-0-280"></a>        <span class="s2">"AdWindows"</span><span class="p">,</span>
-</span><span id="__span-0-281"><a id="__codelineno-0-281" name="__codelineno-0-281"></a>        <span class="s2">"UIFramework"</span><span class="p">,</span>
-</span><span id="__span-0-282"><a id="__codelineno-0-282" name="__codelineno-0-282"></a>        <span class="c1"># pyrevit loader assembly</span>
-</span><span id="__span-0-283"><a id="__codelineno-0-283" name="__codelineno-0-283"></a>        <span class="s2">"pyRevitLoader"</span><span class="p">,</span>
-</span><span id="__span-0-284"><a id="__codelineno-0-284" name="__codelineno-0-284"></a>        <span class="c1"># pyrevit labs</span>
-</span><span id="__span-0-285"><a id="__codelineno-0-285" name="__codelineno-0-285"></a>        <span class="s2">"pyRevitLabs.Common"</span><span class="p">,</span>
-</span><span id="__span-0-286"><a id="__codelineno-0-286" name="__codelineno-0-286"></a>        <span class="s2">"pyRevitLabs.CommonWPF"</span><span class="p">,</span>
-</span><span id="__span-0-287"><a id="__codelineno-0-287" name="__codelineno-0-287"></a>        <span class="s2">"pyRevitLabs.MahAppsMetro"</span><span class="p">,</span>
-</span><span id="__span-0-288"><a id="__codelineno-0-288" name="__codelineno-0-288"></a>        <span class="s2">"pyRevitLabs.NLog"</span><span class="p">,</span>
-</span><span id="__span-0-289"><a id="__codelineno-0-289" name="__codelineno-0-289"></a>        <span class="s2">"pyRevitLabs.Json"</span><span class="p">,</span>
-</span><span id="__span-0-290"><a id="__codelineno-0-290" name="__codelineno-0-290"></a>        <span class="s2">"pyRevitLabs.Emojis"</span><span class="p">,</span>
-</span><span id="__span-0-291"><a id="__codelineno-0-291" name="__codelineno-0-291"></a>        <span class="s2">"pyRevitLabs.TargetApps.Revit"</span><span class="p">,</span>
-</span><span id="__span-0-292"><a id="__codelineno-0-292" name="__codelineno-0-292"></a>        <span class="s2">"pyRevitLabs.PyRevit"</span><span class="p">,</span>
-</span><span id="__span-0-293"><a id="__codelineno-0-293" name="__codelineno-0-293"></a>        <span class="s2">"pyRevitLabs.PyRevit.Runtime.Shared"</span><span class="p">,</span>
-</span><span id="__span-0-294"><a id="__codelineno-0-294" name="__codelineno-0-294"></a>    <span class="p">]</span>
-</span><span id="__span-0-295"><a id="__codelineno-0-295" name="__codelineno-0-295"></a>
-</span><span id="__span-0-296"><a id="__codelineno-0-296" name="__codelineno-0-296"></a>    <span class="c1"># netcore depends</span>
-</span><span id="__span-0-297"><a id="__codelineno-0-297" name="__codelineno-0-297"></a>    <span class="k">if</span> <span class="n">NETCORE</span><span class="p">:</span>
-</span><span id="__span-0-298"><a id="__codelineno-0-298" name="__codelineno-0-298"></a>        <span class="n">ref_list</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
-</span><span id="__span-0-299"><a id="__codelineno-0-299" name="__codelineno-0-299"></a>            <span class="p">[</span>
-</span><span id="__span-0-300"><a id="__codelineno-0-300" name="__codelineno-0-300"></a>                <span class="s2">"System.Drawing.Common"</span><span class="p">,</span>
-</span><span id="__span-0-301"><a id="__codelineno-0-301" name="__codelineno-0-301"></a>                <span class="s2">"System.Diagnostics.Process"</span><span class="p">,</span>
-</span><span id="__span-0-302"><a id="__codelineno-0-302" name="__codelineno-0-302"></a>                <span class="s2">"System.Diagnostics.FileVersionInfo"</span><span class="p">,</span>
-</span><span id="__span-0-303"><a id="__codelineno-0-303" name="__codelineno-0-303"></a>                <span class="s2">"System.Text.RegularExpressions"</span><span class="p">,</span>
-</span><span id="__span-0-304"><a id="__codelineno-0-304" name="__codelineno-0-304"></a>            <span class="p">]</span>
-</span><span id="__span-0-305"><a id="__codelineno-0-305" name="__codelineno-0-305"></a>        <span class="p">)</span>
-</span><span id="__span-0-306"><a id="__codelineno-0-306" name="__codelineno-0-306"></a>
-</span><span id="__span-0-307"><a id="__codelineno-0-307" name="__codelineno-0-307"></a>    <span class="c1"># another revit api</span>
-</span><span id="__span-0-308"><a id="__codelineno-0-308" name="__codelineno-0-308"></a>    <span class="n">ref_list</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="s2">"Xceed.Wpf.AvalonDock"</span><span class="p">])</span>
-</span><span id="__span-0-309"><a id="__codelineno-0-309" name="__codelineno-0-309"></a>
-</span><span id="__span-0-310"><a id="__codelineno-0-310" name="__codelineno-0-310"></a>    <span class="n">cache_key</span> <span class="o">=</span> <span class="s2">"PYREVITResolvedReferences</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-</span><span id="__span-0-311"><a id="__codelineno-0-311" name="__codelineno-0-311"></a>        <span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">,</span>
-</span><span id="__span-0-312"><a id="__codelineno-0-312" name="__codelineno-0-312"></a>        <span class="n">coreutils</span><span class="o">.</span><span class="n">get_str_hash</span><span class="p">(</span><span class="n">BIN_DIR</span> <span class="o">+</span> <span class="s2">"|"</span> <span class="o">+</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ref_list</span><span class="p">)),</span>
-</span><span id="__span-0-313"><a id="__codelineno-0-313" name="__codelineno-0-313"></a>    <span class="p">)</span>
-</span><span id="__span-0-314"><a id="__codelineno-0-314" name="__codelineno-0-314"></a>    <span class="n">cached_refs</span> <span class="o">=</span> <span class="n">framework</span><span class="o">.</span><span class="n">AppDomain</span><span class="o">.</span><span class="n">CurrentDomain</span><span class="o">.</span><span class="n">GetData</span><span class="p">(</span><span class="n">cache_key</span><span class="p">)</span>
-</span><span id="__span-0-315"><a id="__codelineno-0-315" name="__codelineno-0-315"></a>    <span class="k">if</span> <span class="n">cached_refs</span><span class="p">:</span>
-</span><span id="__span-0-316"><a id="__codelineno-0-316" name="__codelineno-0-316"></a>        <span class="n">cached_ref_files</span> <span class="o">=</span> <span class="n">cached_refs</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">coreutils</span><span class="o">.</span><span class="n">DEFAULT_SEPARATOR</span><span class="p">)</span>
-</span><span id="__span-0-317"><a id="__codelineno-0-317" name="__codelineno-0-317"></a>        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">ref_file</span><span class="p">)</span> <span class="k">for</span> <span class="n">ref_file</span> <span class="ow">in</span> <span class="n">cached_ref_files</span><span class="p">):</span>
-</span><span id="__span-0-318"><a id="__codelineno-0-318" name="__codelineno-0-318"></a>            <span class="k">return</span> <span class="n">cached_ref_files</span>
-</span><span id="__span-0-319"><a id="__codelineno-0-319" name="__codelineno-0-319"></a>
-</span><span id="__span-0-320"><a id="__codelineno-0-320" name="__codelineno-0-320"></a>    <span class="n">refs</span> <span class="o">=</span> <span class="p">(</span><span class="n">_get_reference_file</span><span class="p">(</span><span class="n">ref_name</span><span class="p">)</span> <span class="k">for</span> <span class="n">ref_name</span> <span class="ow">in</span> <span class="n">ref_list</span><span class="p">)</span>
-</span><span id="__span-0-321"><a id="__codelineno-0-321" name="__codelineno-0-321"></a>    <span class="n">resolved_refs</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">refs</span> <span class="k">if</span> <span class="n">r</span><span class="p">]</span>
-</span><span id="__span-0-322"><a id="__codelineno-0-322" name="__codelineno-0-322"></a>    <span class="n">framework</span><span class="o">.</span><span class="n">AppDomain</span><span class="o">.</span><span class="n">CurrentDomain</span><span class="o">.</span><span class="n">SetData</span><span class="p">(</span>
-</span><span id="__span-0-323"><a id="__codelineno-0-323" name="__codelineno-0-323"></a>        <span class="n">cache_key</span><span class="p">,</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">DEFAULT_SEPARATOR</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">resolved_refs</span><span class="p">)</span>
-</span><span id="__span-0-324"><a id="__codelineno-0-324" name="__codelineno-0-324"></a>    <span class="p">)</span>
-</span><span id="__span-0-325"><a id="__codelineno-0-325" name="__codelineno-0-325"></a>    <span class="k">return</span> <span class="n">resolved_refs</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-239">239</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-240">240</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-254">254</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-255">255</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-256">256</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-257">257</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-258">258</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-259">259</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-260">260</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-261">261</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-262">262</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-263">263</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-264">264</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-265">265</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-266">266</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-267">267</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-268">268</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-269">269</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-270">270</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-271">271</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-272">272</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-273">273</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-274">274</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-275">275</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-276">276</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-277">277</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-278">278</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-279">279</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-280">280</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-281">281</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-282">282</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-283">283</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-284">284</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-285">285</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-286">286</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-287">287</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-288">288</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-289">289</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-290">290</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-291">291</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-292">292</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-293">293</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-294">294</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-295">295</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-296">296</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-297">297</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-298">298</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-299">299</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-300">300</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-301">301</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-302">302</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-303">303</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-304">304</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-305">305</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-306">306</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-307">307</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-308">308</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-309">309</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-310">310</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-311">311</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-312">312</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-313">313</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-314">314</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-315">315</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-316">316</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-317">317</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-318">318</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-319">319</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-320">320</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-321">321</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-322">322</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-323">323</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-324">324</a></span>
+<span class="normal"><a href="#pyrevit.runtime.get_references--source--__codelineno-0-325">325</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.runtime.get_references--source--__span-0-239"><a id="pyrevit.runtime.get_references--source--__codelineno-0-239" name="pyrevit.runtime.get_references--source--__codelineno-0-239"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_references</span><span class="p">():</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-240"><a id="pyrevit.runtime.get_references--source--__codelineno-0-240" name="pyrevit.runtime.get_references--source--__codelineno-0-240"></a><span class="w">    </span><span class="sd">"""Get list of all referenced assemblies.</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-241"><a id="pyrevit.runtime.get_references--source--__codelineno-0-241" name="pyrevit.runtime.get_references--source--__codelineno-0-241"></a>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-242"><a id="pyrevit.runtime.get_references--source--__codelineno-0-242" name="pyrevit.runtime.get_references--source--__codelineno-0-242"></a><span class="sd">    Resolved once per host process, then reused by later session loads: the</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-243"><a id="pyrevit.runtime.get_references--source--__codelineno-0-243" name="pyrevit.runtime.get_references--source--__codelineno-0-243"></a><span class="sd">    shipped assemblies that resolving loads stay loaded, and host framework</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-244"><a id="pyrevit.runtime.get_references--source--__codelineno-0-244" name="pyrevit.runtime.get_references--source--__codelineno-0-244"></a><span class="sd">    locations don't change while the host runs.</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-245"><a id="pyrevit.runtime.get_references--source--__codelineno-0-245" name="pyrevit.runtime.get_references--source--__codelineno-0-245"></a>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-246"><a id="pyrevit.runtime.get_references--source--__codelineno-0-246" name="pyrevit.runtime.get_references--source--__codelineno-0-246"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-247"><a id="pyrevit.runtime.get_references--source--__codelineno-0-247" name="pyrevit.runtime.get_references--source--__codelineno-0-247"></a><span class="sd">        (list): referenced assemblies</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-248"><a id="pyrevit.runtime.get_references--source--__codelineno-0-248" name="pyrevit.runtime.get_references--source--__codelineno-0-248"></a><span class="sd">    """</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-249"><a id="pyrevit.runtime.get_references--source--__codelineno-0-249" name="pyrevit.runtime.get_references--source--__codelineno-0-249"></a>    <span class="n">ref_list</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-250"><a id="pyrevit.runtime.get_references--source--__codelineno-0-250" name="pyrevit.runtime.get_references--source--__codelineno-0-250"></a>        <span class="c1"># system stuff</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-251"><a id="pyrevit.runtime.get_references--source--__codelineno-0-251" name="pyrevit.runtime.get_references--source--__codelineno-0-251"></a>        <span class="s2">"System"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-252"><a id="pyrevit.runtime.get_references--source--__codelineno-0-252" name="pyrevit.runtime.get_references--source--__codelineno-0-252"></a>        <span class="s2">"System.Core"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-253"><a id="pyrevit.runtime.get_references--source--__codelineno-0-253" name="pyrevit.runtime.get_references--source--__codelineno-0-253"></a>        <span class="s2">"System.Runtime"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-254"><a id="pyrevit.runtime.get_references--source--__codelineno-0-254" name="pyrevit.runtime.get_references--source--__codelineno-0-254"></a>        <span class="s2">"System.Linq"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-255"><a id="pyrevit.runtime.get_references--source--__codelineno-0-255" name="pyrevit.runtime.get_references--source--__codelineno-0-255"></a>        <span class="s2">"System.Collections"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-256"><a id="pyrevit.runtime.get_references--source--__codelineno-0-256" name="pyrevit.runtime.get_references--source--__codelineno-0-256"></a>        <span class="s2">"System.Collections.Immutable"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-257"><a id="pyrevit.runtime.get_references--source--__codelineno-0-257" name="pyrevit.runtime.get_references--source--__codelineno-0-257"></a>        <span class="s2">"System.Console"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-258"><a id="pyrevit.runtime.get_references--source--__codelineno-0-258" name="pyrevit.runtime.get_references--source--__codelineno-0-258"></a>        <span class="s2">"System.Xaml"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-259"><a id="pyrevit.runtime.get_references--source--__codelineno-0-259" name="pyrevit.runtime.get_references--source--__codelineno-0-259"></a>        <span class="s2">"System.Web"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-260"><a id="pyrevit.runtime.get_references--source--__codelineno-0-260" name="pyrevit.runtime.get_references--source--__codelineno-0-260"></a>        <span class="s2">"System.Xml"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-261"><a id="pyrevit.runtime.get_references--source--__codelineno-0-261" name="pyrevit.runtime.get_references--source--__codelineno-0-261"></a>        <span class="s2">"System.Numerics"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-262"><a id="pyrevit.runtime.get_references--source--__codelineno-0-262" name="pyrevit.runtime.get_references--source--__codelineno-0-262"></a>        <span class="s2">"System.Drawing"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-263"><a id="pyrevit.runtime.get_references--source--__codelineno-0-263" name="pyrevit.runtime.get_references--source--__codelineno-0-263"></a>        <span class="s2">"System.Windows.Forms"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-264"><a id="pyrevit.runtime.get_references--source--__codelineno-0-264" name="pyrevit.runtime.get_references--source--__codelineno-0-264"></a>        <span class="s2">"System.ComponentModel.Primitives"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-265"><a id="pyrevit.runtime.get_references--source--__codelineno-0-265" name="pyrevit.runtime.get_references--source--__codelineno-0-265"></a>        <span class="s2">"System.ComponentModel.TypeConverter"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-266"><a id="pyrevit.runtime.get_references--source--__codelineno-0-266" name="pyrevit.runtime.get_references--source--__codelineno-0-266"></a>        <span class="s2">"PresentationCore"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-267"><a id="pyrevit.runtime.get_references--source--__codelineno-0-267" name="pyrevit.runtime.get_references--source--__codelineno-0-267"></a>        <span class="s2">"PresentationFramework"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-268"><a id="pyrevit.runtime.get_references--source--__codelineno-0-268" name="pyrevit.runtime.get_references--source--__codelineno-0-268"></a>        <span class="s2">"WindowsBase"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-269"><a id="pyrevit.runtime.get_references--source--__codelineno-0-269" name="pyrevit.runtime.get_references--source--__codelineno-0-269"></a>        <span class="s2">"WindowsFormsIntegration"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-270"><a id="pyrevit.runtime.get_references--source--__codelineno-0-270" name="pyrevit.runtime.get_references--source--__codelineno-0-270"></a>        <span class="c1"># legacy csharp/vb.net compiler</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-271"><a id="pyrevit.runtime.get_references--source--__codelineno-0-271" name="pyrevit.runtime.get_references--source--__codelineno-0-271"></a>        <span class="s2">"Microsoft.CSharp"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-272"><a id="pyrevit.runtime.get_references--source--__codelineno-0-272" name="pyrevit.runtime.get_references--source--__codelineno-0-272"></a>        <span class="c1"># iron python engine</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-273"><a id="pyrevit.runtime.get_references--source--__codelineno-0-273" name="pyrevit.runtime.get_references--source--__codelineno-0-273"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">Microsoft.Dynamic"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-274"><a id="pyrevit.runtime.get_references--source--__codelineno-0-274" name="pyrevit.runtime.get_references--source--__codelineno-0-274"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">Microsoft.Scripting"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-275"><a id="pyrevit.runtime.get_references--source--__codelineno-0-275" name="pyrevit.runtime.get_references--source--__codelineno-0-275"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">IronPython"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-276"><a id="pyrevit.runtime.get_references--source--__codelineno-0-276" name="pyrevit.runtime.get_references--source--__codelineno-0-276"></a>        <span class="s2">"</span><span class="si">{prefix}</span><span class="s2">IronPython.Modules"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">),</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-277"><a id="pyrevit.runtime.get_references--source--__codelineno-0-277" name="pyrevit.runtime.get_references--source--__codelineno-0-277"></a>        <span class="c1"># revit api</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-278"><a id="pyrevit.runtime.get_references--source--__codelineno-0-278" name="pyrevit.runtime.get_references--source--__codelineno-0-278"></a>        <span class="s2">"RevitAPI"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-279"><a id="pyrevit.runtime.get_references--source--__codelineno-0-279" name="pyrevit.runtime.get_references--source--__codelineno-0-279"></a>        <span class="s2">"RevitAPIUI"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-280"><a id="pyrevit.runtime.get_references--source--__codelineno-0-280" name="pyrevit.runtime.get_references--source--__codelineno-0-280"></a>        <span class="s2">"AdWindows"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-281"><a id="pyrevit.runtime.get_references--source--__codelineno-0-281" name="pyrevit.runtime.get_references--source--__codelineno-0-281"></a>        <span class="s2">"UIFramework"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-282"><a id="pyrevit.runtime.get_references--source--__codelineno-0-282" name="pyrevit.runtime.get_references--source--__codelineno-0-282"></a>        <span class="c1"># pyrevit loader assembly</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-283"><a id="pyrevit.runtime.get_references--source--__codelineno-0-283" name="pyrevit.runtime.get_references--source--__codelineno-0-283"></a>        <span class="s2">"pyRevitLoader"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-284"><a id="pyrevit.runtime.get_references--source--__codelineno-0-284" name="pyrevit.runtime.get_references--source--__codelineno-0-284"></a>        <span class="c1"># pyrevit labs</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-285"><a id="pyrevit.runtime.get_references--source--__codelineno-0-285" name="pyrevit.runtime.get_references--source--__codelineno-0-285"></a>        <span class="s2">"pyRevitLabs.Common"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-286"><a id="pyrevit.runtime.get_references--source--__codelineno-0-286" name="pyrevit.runtime.get_references--source--__codelineno-0-286"></a>        <span class="s2">"pyRevitLabs.CommonWPF"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-287"><a id="pyrevit.runtime.get_references--source--__codelineno-0-287" name="pyrevit.runtime.get_references--source--__codelineno-0-287"></a>        <span class="s2">"pyRevitLabs.MahAppsMetro"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-288"><a id="pyrevit.runtime.get_references--source--__codelineno-0-288" name="pyrevit.runtime.get_references--source--__codelineno-0-288"></a>        <span class="s2">"pyRevitLabs.NLog"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-289"><a id="pyrevit.runtime.get_references--source--__codelineno-0-289" name="pyrevit.runtime.get_references--source--__codelineno-0-289"></a>        <span class="s2">"pyRevitLabs.Json"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-290"><a id="pyrevit.runtime.get_references--source--__codelineno-0-290" name="pyrevit.runtime.get_references--source--__codelineno-0-290"></a>        <span class="s2">"pyRevitLabs.Emojis"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-291"><a id="pyrevit.runtime.get_references--source--__codelineno-0-291" name="pyrevit.runtime.get_references--source--__codelineno-0-291"></a>        <span class="s2">"pyRevitLabs.TargetApps.Revit"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-292"><a id="pyrevit.runtime.get_references--source--__codelineno-0-292" name="pyrevit.runtime.get_references--source--__codelineno-0-292"></a>        <span class="s2">"pyRevitLabs.PyRevit"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-293"><a id="pyrevit.runtime.get_references--source--__codelineno-0-293" name="pyrevit.runtime.get_references--source--__codelineno-0-293"></a>        <span class="s2">"pyRevitLabs.PyRevit.Runtime.Shared"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-294"><a id="pyrevit.runtime.get_references--source--__codelineno-0-294" name="pyrevit.runtime.get_references--source--__codelineno-0-294"></a>    <span class="p">]</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-295"><a id="pyrevit.runtime.get_references--source--__codelineno-0-295" name="pyrevit.runtime.get_references--source--__codelineno-0-295"></a>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-296"><a id="pyrevit.runtime.get_references--source--__codelineno-0-296" name="pyrevit.runtime.get_references--source--__codelineno-0-296"></a>    <span class="c1"># netcore depends</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-297"><a id="pyrevit.runtime.get_references--source--__codelineno-0-297" name="pyrevit.runtime.get_references--source--__codelineno-0-297"></a>    <span class="k">if</span> <span class="n">NETCORE</span><span class="p">:</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-298"><a id="pyrevit.runtime.get_references--source--__codelineno-0-298" name="pyrevit.runtime.get_references--source--__codelineno-0-298"></a>        <span class="n">ref_list</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-299"><a id="pyrevit.runtime.get_references--source--__codelineno-0-299" name="pyrevit.runtime.get_references--source--__codelineno-0-299"></a>            <span class="p">[</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-300"><a id="pyrevit.runtime.get_references--source--__codelineno-0-300" name="pyrevit.runtime.get_references--source--__codelineno-0-300"></a>                <span class="s2">"System.Drawing.Common"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-301"><a id="pyrevit.runtime.get_references--source--__codelineno-0-301" name="pyrevit.runtime.get_references--source--__codelineno-0-301"></a>                <span class="s2">"System.Diagnostics.Process"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-302"><a id="pyrevit.runtime.get_references--source--__codelineno-0-302" name="pyrevit.runtime.get_references--source--__codelineno-0-302"></a>                <span class="s2">"System.Diagnostics.FileVersionInfo"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-303"><a id="pyrevit.runtime.get_references--source--__codelineno-0-303" name="pyrevit.runtime.get_references--source--__codelineno-0-303"></a>                <span class="s2">"System.Text.RegularExpressions"</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-304"><a id="pyrevit.runtime.get_references--source--__codelineno-0-304" name="pyrevit.runtime.get_references--source--__codelineno-0-304"></a>            <span class="p">]</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-305"><a id="pyrevit.runtime.get_references--source--__codelineno-0-305" name="pyrevit.runtime.get_references--source--__codelineno-0-305"></a>        <span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-306"><a id="pyrevit.runtime.get_references--source--__codelineno-0-306" name="pyrevit.runtime.get_references--source--__codelineno-0-306"></a>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-307"><a id="pyrevit.runtime.get_references--source--__codelineno-0-307" name="pyrevit.runtime.get_references--source--__codelineno-0-307"></a>    <span class="c1"># another revit api</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-308"><a id="pyrevit.runtime.get_references--source--__codelineno-0-308" name="pyrevit.runtime.get_references--source--__codelineno-0-308"></a>    <span class="n">ref_list</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="s2">"Xceed.Wpf.AvalonDock"</span><span class="p">])</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-309"><a id="pyrevit.runtime.get_references--source--__codelineno-0-309" name="pyrevit.runtime.get_references--source--__codelineno-0-309"></a>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-310"><a id="pyrevit.runtime.get_references--source--__codelineno-0-310" name="pyrevit.runtime.get_references--source--__codelineno-0-310"></a>    <span class="n">cache_key</span> <span class="o">=</span> <span class="s2">"PYREVITResolvedReferences</span><span class="si">{}{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-311"><a id="pyrevit.runtime.get_references--source--__codelineno-0-311" name="pyrevit.runtime.get_references--source--__codelineno-0-311"></a>        <span class="n">eng</span><span class="o">.</span><span class="n">EnginePrefix</span><span class="p">,</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-312"><a id="pyrevit.runtime.get_references--source--__codelineno-0-312" name="pyrevit.runtime.get_references--source--__codelineno-0-312"></a>        <span class="n">coreutils</span><span class="o">.</span><span class="n">get_str_hash</span><span class="p">(</span><span class="n">BIN_DIR</span> <span class="o">+</span> <span class="s2">"|"</span> <span class="o">+</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ref_list</span><span class="p">)),</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-313"><a id="pyrevit.runtime.get_references--source--__codelineno-0-313" name="pyrevit.runtime.get_references--source--__codelineno-0-313"></a>    <span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-314"><a id="pyrevit.runtime.get_references--source--__codelineno-0-314" name="pyrevit.runtime.get_references--source--__codelineno-0-314"></a>    <span class="n">cached_refs</span> <span class="o">=</span> <span class="n">framework</span><span class="o">.</span><span class="n">AppDomain</span><span class="o">.</span><span class="n">CurrentDomain</span><span class="o">.</span><span class="n">GetData</span><span class="p">(</span><span class="n">cache_key</span><span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-315"><a id="pyrevit.runtime.get_references--source--__codelineno-0-315" name="pyrevit.runtime.get_references--source--__codelineno-0-315"></a>    <span class="k">if</span> <span class="n">cached_refs</span><span class="p">:</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-316"><a id="pyrevit.runtime.get_references--source--__codelineno-0-316" name="pyrevit.runtime.get_references--source--__codelineno-0-316"></a>        <span class="n">cached_ref_files</span> <span class="o">=</span> <span class="n">cached_refs</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">coreutils</span><span class="o">.</span><span class="n">DEFAULT_SEPARATOR</span><span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-317"><a id="pyrevit.runtime.get_references--source--__codelineno-0-317" name="pyrevit.runtime.get_references--source--__codelineno-0-317"></a>        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">ref_file</span><span class="p">)</span> <span class="k">for</span> <span class="n">ref_file</span> <span class="ow">in</span> <span class="n">cached_ref_files</span><span class="p">):</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-318"><a id="pyrevit.runtime.get_references--source--__codelineno-0-318" name="pyrevit.runtime.get_references--source--__codelineno-0-318"></a>            <span class="k">return</span> <span class="n">cached_ref_files</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-319"><a id="pyrevit.runtime.get_references--source--__codelineno-0-319" name="pyrevit.runtime.get_references--source--__codelineno-0-319"></a>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-320"><a id="pyrevit.runtime.get_references--source--__codelineno-0-320" name="pyrevit.runtime.get_references--source--__codelineno-0-320"></a>    <span class="n">refs</span> <span class="o">=</span> <span class="p">(</span><span class="n">_get_reference_file</span><span class="p">(</span><span class="n">ref_name</span><span class="p">)</span> <span class="k">for</span> <span class="n">ref_name</span> <span class="ow">in</span> <span class="n">ref_list</span><span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-321"><a id="pyrevit.runtime.get_references--source--__codelineno-0-321" name="pyrevit.runtime.get_references--source--__codelineno-0-321"></a>    <span class="n">resolved_refs</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">refs</span> <span class="k">if</span> <span class="n">r</span><span class="p">]</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-322"><a id="pyrevit.runtime.get_references--source--__codelineno-0-322" name="pyrevit.runtime.get_references--source--__codelineno-0-322"></a>    <span class="n">framework</span><span class="o">.</span><span class="n">AppDomain</span><span class="o">.</span><span class="n">CurrentDomain</span><span class="o">.</span><span class="n">SetData</span><span class="p">(</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-323"><a id="pyrevit.runtime.get_references--source--__codelineno-0-323" name="pyrevit.runtime.get_references--source--__codelineno-0-323"></a>        <span class="n">cache_key</span><span class="p">,</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">DEFAULT_SEPARATOR</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">resolved_refs</span><span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-324"><a id="pyrevit.runtime.get_references--source--__codelineno-0-324" name="pyrevit.runtime.get_references--source--__codelineno-0-324"></a>    <span class="p">)</span>
+</span><span id="pyrevit.runtime.get_references--source--__span-0-325"><a id="pyrevit.runtime.get_references--source--__codelineno-0-325" name="pyrevit.runtime.get_references--source--__codelineno-0-325"></a>    <span class="k">return</span> <span class="n">resolved_refs</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12853,7 +12853,7 @@ locations don't change while the host runs.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

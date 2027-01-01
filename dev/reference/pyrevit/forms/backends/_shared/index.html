@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12165,11 +12165,11 @@ WPF or Revit types, so the portable tests can load it directly.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_shared.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-17">17</a></span>
-<span class="normal"><a href="#__codelineno-0-18">18</a></span>
-<span class="normal"><a href="#__codelineno-0-19">19</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">dispose</span><span class="p">):</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_target</span> <span class="o">=</span> <span class="n">target</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_dispose</span> <span class="o">=</span> <span class="n">dispose</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-19">19</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._shared.Disposing--source--__span-0-17"><a id="pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-17" name="pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-17"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">dispose</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._shared.Disposing--source--__span-0-18"><a id="pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-18" name="pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-18"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_target</span> <span class="o">=</span> <span class="n">target</span>
+</span><span id="pyrevit.forms.backends._shared.Disposing--source--__span-0-19"><a id="pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-19" name="pyrevit.forms.backends._shared.Disposing--source--__codelineno-0-19"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_dispose</span> <span class="o">=</span> <span class="n">dispose</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -12211,19 +12211,19 @@ WPF or Revit types, so the portable tests can load it directly.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_shared.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a><span class="k">def</span><span class="w"> </span><span class="nf">same_items</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">):</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="w">    </span><span class="sd">"""Return whether two sequences list the same objects in the same order."""</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>    <span class="n">first</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>    <span class="n">second</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">second</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a>        <span class="n">left</span> <span class="ow">is</span> <span class="n">right</span> <span class="k">for</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">)</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>    <span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.same_items--source--__codelineno-0-36">36</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-30"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-30" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-30"></a><span class="k">def</span><span class="w"> </span><span class="nf">same_items</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-31"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-31" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-31"></a><span class="w">    </span><span class="sd">"""Return whether two sequences list the same objects in the same order."""</span>
+</span><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-32"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-32" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-32"></a>    <span class="n">first</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-33"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-33" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-33"></a>    <span class="n">second</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-34"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-34" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-34"></a>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">second</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+</span><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-35"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-35" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-35"></a>        <span class="n">left</span> <span class="ow">is</span> <span class="n">right</span> <span class="k">for</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._shared.same_items--source--__span-0-36"><a id="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-36" name="pyrevit.forms.backends._shared.same_items--source--__codelineno-0-36"></a>    <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12248,29 +12248,29 @@ provider under CPython; both expose the same three properties.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_shared.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a><span class="k">def</span><span class="w"> </span><span class="nf">apply_pane_options</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a><span class="w">    </span><span class="sd">"""Copy a panel's optional Revit pane settings that are set onto ``target``.</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="sd">    ``target`` is the pane setup data under IronPython and the managed pane</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a><span class="sd">    provider under CPython; both expose the same three properties.</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a><span class="sd">    """</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>    <span class="k">if</span> <span class="n">panel</span><span class="o">.</span><span class="n">initial_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>        <span class="n">target</span><span class="o">.</span><span class="n">InitialState</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">initial_state</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="k">if</span> <span class="n">panel</span><span class="o">.</span><span class="n">editor_interaction</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>        <span class="n">target</span><span class="o">.</span><span class="n">EditorInteraction</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">editor_interaction</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>    <span class="k">if</span> <span class="n">panel</span><span class="o">.</span><span class="n">contextual_help</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>        <span class="n">target</span><span class="o">.</span><span class="n">ContextualHelp</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">contextual_help</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-50">50</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-39"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-39" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-39"></a><span class="k">def</span><span class="w"> </span><span class="nf">apply_pane_options</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-40"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-40" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-40"></a><span class="w">    </span><span class="sd">"""Copy a panel's optional Revit pane settings that are set onto ``target``.</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-41"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-41" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-41"></a>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-42"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-42" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-42"></a><span class="sd">    ``target`` is the pane setup data under IronPython and the managed pane</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-43"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-43" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-43"></a><span class="sd">    provider under CPython; both expose the same three properties.</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-44"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-44" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-44"></a><span class="sd">    """</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-45"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-45" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-45"></a>    <span class="k">if</span> <span class="n">panel</span><span class="o">.</span><span class="n">initial_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-46"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-46" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-46"></a>        <span class="n">target</span><span class="o">.</span><span class="n">InitialState</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">initial_state</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-47"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-47" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-47"></a>    <span class="k">if</span> <span class="n">panel</span><span class="o">.</span><span class="n">editor_interaction</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-48"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-48" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-48"></a>        <span class="n">target</span><span class="o">.</span><span class="n">EditorInteraction</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">editor_interaction</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-49"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-49" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-49"></a>    <span class="k">if</span> <span class="n">panel</span><span class="o">.</span><span class="n">contextual_help</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._shared.apply_pane_options--source--__span-0-50"><a id="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-50" name="pyrevit.forms.backends._shared.apply_pane_options--source--__codelineno-0-50"></a>        <span class="n">target</span><span class="o">.</span><span class="n">ContextualHelp</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">contextual_help</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12342,7 +12342,7 @@ provider under CPython; both expose the same three properties.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

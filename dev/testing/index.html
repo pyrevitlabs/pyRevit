@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../styles.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -13046,8 +13046,7 @@ new server starts by itself, or the client needs a reconnect.
    version in use. Run the full tests once per IronPython. Nothing is attached, so there is no
    re-attach, and the next plain Revit start is unchanged.</p>
 <p>If you test a single session through an attachment instead, the engine is one setting per clone:
-<code>pyrevit attach &lt;clone&gt; default --installed</code> selects 2.7.12 and <code>pyrevit attach &lt;clone&gt; 342
---installed</code> selects 3.4.2. The switch rewrites the <code>.addin</code> manifest, so the running Revit keeps
+<code>pyrevit attach &lt;clone&gt; default --installed</code> selects 2.7.12 and <code>pyrevit attach &lt;clone&gt; 342 --installed</code> selects 3.4.2. The switch rewrites the <code>.addin</code> manifest, so the running Revit keeps
 its engine until it is restarted (and the <strong>Load Once</strong> dialog appears again on an unsigned build). Attach <code>default</code>
 again, restart Revit and accept <strong>Load Once</strong> before continuing, and don't switch the attachment
 while other sessions share the machine.
@@ -13169,7 +13168,7 @@ into Revit through the pipe, which can't answer while a command runs, so these b
       <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

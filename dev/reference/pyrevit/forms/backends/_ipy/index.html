@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12846,11 +12846,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-154">154</a></span>
-<span class="normal"><a href="#__codelineno-0-155">155</a></span>
-<span class="normal"><a href="#__codelineno-0-156">156</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-154"><a id="__codelineno-0-154" name="__codelineno-0-154"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-</span><span id="__span-0-155"><a id="__codelineno-0-155" name="__codelineno-0-155"></a><span class="w">    </span><span class="sd">"""Called when a property is added to the object."""</span>
-</span><span id="__span-0-156"><a id="__codelineno-0-156" name="__codelineno-0-156"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">+=</span> <span class="n">value</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-154">154</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-155">155</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-156">156</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__span-0-154"><a id="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-154" name="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-154"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__span-0-155"><a id="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-155" name="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-155"></a><span class="w">    </span><span class="sd">"""Called when a property is added to the object."""</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__span-0-156"><a id="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-156" name="pyrevit.forms.backends._ipy.Reactive.add_PropertyChanged--source--__codelineno-0-156"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">+=</span> <span class="n">value</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12873,11 +12873,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#__codelineno-0-160">160</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-158"><a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-</span><span id="__span-0-159"><a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="w">    </span><span class="sd">"""Called when a property is removed from the object."""</span>
-</span><span id="__span-0-160"><a id="__codelineno-0-160" name="__codelineno-0-160"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">-=</span> <span class="n">value</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-160">160</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__span-0-158"><a id="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-158" name="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-158"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__span-0-159"><a id="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-159" name="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-159"></a><span class="w">    </span><span class="sd">"""Called when a property is removed from the object."""</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__span-0-160"><a id="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-160" name="pyrevit.forms.backends._ipy.Reactive.remove_PropertyChanged--source--__codelineno-0-160"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">-=</span> <span class="n">value</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12931,23 +12931,23 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span>
-<span class="normal"><a href="#__codelineno-0-164">164</a></span>
-<span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span>
-<span class="normal"><a href="#__codelineno-0-167">167</a></span>
-<span class="normal"><a href="#__codelineno-0-168">168</a></span>
-<span class="normal"><a href="#__codelineno-0-169">169</a></span>
-<span class="normal"><a href="#__codelineno-0-170">170</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="k">def</span><span class="w"> </span><span class="nf">OnPropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop_name</span><span class="p">):</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a><span class="w">    </span><span class="sd">"""Called when a property is changed.</span>
-</span><span id="__span-0-164"><a id="__codelineno-0-164" name="__codelineno-0-164"></a>
-</span><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="sd">        prop_name (str): property name</span>
-</span><span id="__span-0-167"><a id="__codelineno-0-167" name="__codelineno-0-167"></a><span class="sd">    """</span>
-</span><span id="__span-0-168"><a id="__codelineno-0-168" name="__codelineno-0-168"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_propertyChangedCaller</span><span class="p">:</span>
-</span><span id="__span-0-169"><a id="__codelineno-0-169" name="__codelineno-0-169"></a>        <span class="n">args</span> <span class="o">=</span> <span class="n">ComponentModel</span><span class="o">.</span><span class="n">PropertyChangedEventArgs</span><span class="p">(</span><span class="n">prop_name</span><span class="p">)</span>
-</span><span id="__span-0-170"><a id="__codelineno-0-170" name="__codelineno-0-170"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_propertyChangedCaller</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-169">169</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-170">170</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-162"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-162" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-162"></a><span class="k">def</span><span class="w"> </span><span class="nf">OnPropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop_name</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-163"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-163" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-163"></a><span class="w">    </span><span class="sd">"""Called when a property is changed.</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-164"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-164" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-164"></a>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-165"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-165" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-165"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-166"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-166" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-166"></a><span class="sd">        prop_name (str): property name</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-167"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-167" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-167"></a><span class="sd">    """</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-168"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-168" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-168"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_propertyChangedCaller</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-169"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-169" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-169"></a>        <span class="n">args</span> <span class="o">=</span> <span class="n">ComponentModel</span><span class="o">.</span><span class="n">PropertyChangedEventArgs</span><span class="p">(</span><span class="n">prop_name</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__span-0-170"><a id="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-170" name="pyrevit.forms.backends._ipy.Reactive.OnPropertyChanged--source--__codelineno-0-170"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_propertyChangedCaller</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12979,9 +12979,9 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-12">12</a></span>
-<span class="normal"><a href="#__codelineno-0-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a><span class="w">    </span><span class="sd">"""Keep the CLR-created IronPython instance as the XAML root."""</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.initialize--source--__codelineno-0-12">12</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.initialize--source--__codelineno-0-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.initialize--source--__span-0-12"><a id="pyrevit.forms.backends._ipy.initialize--source--__codelineno-0-12" name="pyrevit.forms.backends._ipy.initialize--source--__codelineno-0-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.initialize--source--__span-0-13"><a id="pyrevit.forms.backends._ipy.initialize--source--__codelineno-0-13" name="pyrevit.forms.backends._ipy.initialize--source--__codelineno-0-13"></a><span class="w">    </span><span class="sd">"""Keep the CLR-created IronPython instance as the XAML root."""</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13004,9 +13004,9 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-16">16</a></span>
-<span class="normal"><a href="#__codelineno-0-17">17</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">dispose</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a><span class="w">    </span><span class="sd">"""Preserve the existing IronPython exception and window lifecycle."""</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.dispose--source--__codelineno-0-16">16</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.dispose--source--__codelineno-0-17">17</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.dispose--source--__span-0-16"><a id="pyrevit.forms.backends._ipy.dispose--source--__codelineno-0-16" name="pyrevit.forms.backends._ipy.dispose--source--__codelineno-0-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">dispose</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.dispose--source--__span-0-17"><a id="pyrevit.forms.backends._ipy.dispose--source--__codelineno-0-17" name="pyrevit.forms.backends._ipy.dispose--source--__codelineno-0-17"></a><span class="w">    </span><span class="sd">"""Preserve the existing IronPython exception and window lifecycle."""</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13029,11 +13029,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-20">20</a></span>
-<span class="normal"><a href="#__codelineno-0-21">21</a></span>
-<span class="normal"><a href="#__codelineno-0-22">22</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a><span class="k">def</span><span class="w"> </span><span class="nf">disposing</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21"></a><span class="w">    </span><span class="sd">"""Return a context manager that disposes ``target`` if its body raises."""</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22"></a>    <span class="k">return</span> <span class="n">Disposing</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">dispose</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-22">22</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.disposing--source--__span-0-20"><a id="pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-20" name="pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-20"></a><span class="k">def</span><span class="w"> </span><span class="nf">disposing</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.disposing--source--__span-0-21"><a id="pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-21" name="pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-21"></a><span class="w">    </span><span class="sd">"""Return a context manager that disposes ``target`` if its body raises."""</span>
+</span><span id="pyrevit.forms.backends._ipy.disposing--source--__span-0-22"><a id="pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-22" name="pyrevit.forms.backends._ipy.disposing--source--__codelineno-0-22"></a>    <span class="k">return</span> <span class="n">Disposing</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">dispose</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13056,13 +13056,13 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a><span class="k">def</span><span class="w"> </span><span class="nf">on_release</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">detach</span><span class="p">):</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a><span class="w">    </span><span class="sd">"""Run ``detach()`` when a window closes; pages have no close event."""</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">Windows</span><span class="o">.</span><span class="n">Window</span><span class="p">):</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a>        <span class="n">target</span><span class="o">.</span><span class="n">Closed</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">sender</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="n">detach</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-28">28</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.on_release--source--__span-0-25"><a id="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-25" name="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-25"></a><span class="k">def</span><span class="w"> </span><span class="nf">on_release</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">detach</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.on_release--source--__span-0-26"><a id="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-26" name="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-26"></a><span class="w">    </span><span class="sd">"""Run ``detach()`` when a window closes; pages have no close event."""</span>
+</span><span id="pyrevit.forms.backends._ipy.on_release--source--__span-0-27"><a id="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-27" name="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-27"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">Windows</span><span class="o">.</span><span class="n">Window</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.on_release--source--__span-0-28"><a id="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-28" name="pyrevit.forms.backends._ipy.on_release--source--__codelineno-0-28"></a>        <span class="n">target</span><span class="o">.</span><span class="n">Closed</span> <span class="o">+=</span> <span class="k">lambda</span> <span class="n">sender</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="n">detach</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13085,11 +13085,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">queue_resource</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a><span class="w">    </span><span class="sd">"""Never queue: IronPython merges dictionaries into the live root."""</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>    <span class="k">return</span> <span class="kc">False</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-33">33</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.queue_resource--source--__span-0-31"><a id="pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-31" name="pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">queue_resource</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.queue_resource--source--__span-0-32"><a id="pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-32" name="pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-32"></a><span class="w">    </span><span class="sd">"""Never queue: IronPython merges dictionaries into the live root."""</span>
+</span><span id="pyrevit.forms.backends._ipy.queue_resource--source--__span-0-33"><a id="pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-33" name="pyrevit.forms.backends._ipy.queue_resource--source--__codelineno-0-33"></a>    <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13112,11 +13112,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">set_data_context</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="w">    </span><span class="sd">"""Assign the model directly; IronPython models are CLR notifiers."""</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>    <span class="n">control</span><span class="o">.</span><span class="n">DataContext</span> <span class="o">=</span> <span class="n">model</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-38">38</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.set_data_context--source--__span-0-36"><a id="pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-36" name="pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">set_data_context</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.set_data_context--source--__span-0-37"><a id="pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-37" name="pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-37"></a><span class="w">    </span><span class="sd">"""Assign the model directly; IronPython models are CLR notifiers."""</span>
+</span><span id="pyrevit.forms.backends._ipy.set_data_context--source--__span-0-38"><a id="pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-38" name="pyrevit.forms.backends._ipy.set_data_context--source--__codelineno-0-38"></a>    <span class="n">control</span><span class="o">.</span><span class="n">DataContext</span> <span class="o">=</span> <span class="n">model</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13139,13 +13139,13 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="nf">bind_event</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">event_name</span><span class="p">,</span> <span class="n">handler</span><span class="p">):</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="w">    </span><span class="sd">"""Attach a handler directly using IronPython's CLR event implementation."""</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>    <span class="n">event</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">event_name</span><span class="p">)</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>    <span class="n">event</span> <span class="o">+=</span> <span class="n">handler</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-44">44</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.bind_event--source--__span-0-41"><a id="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-41" name="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="nf">bind_event</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">event_name</span><span class="p">,</span> <span class="n">handler</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.bind_event--source--__span-0-42"><a id="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-42" name="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-42"></a><span class="w">    </span><span class="sd">"""Attach a handler directly using IronPython's CLR event implementation."""</span>
+</span><span id="pyrevit.forms.backends._ipy.bind_event--source--__span-0-43"><a id="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-43" name="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-43"></a>    <span class="n">event</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">event_name</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._ipy.bind_event--source--__span-0-44"><a id="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-44" name="pyrevit.forms.backends._ipy.bind_event--source--__codelineno-0-44"></a>    <span class="n">event</span> <span class="o">+=</span> <span class="n">handler</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13168,13 +13168,13 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a><span class="k">def</span><span class="w"> </span><span class="nf">bind_control_event</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="n">event_name</span><span class="p">,</span> <span class="n">handler</span><span class="p">):</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="w">    </span><span class="sd">"""Attach dynamic control handlers through IronPython's CLR event support."""</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>    <span class="n">event</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">event_name</span><span class="p">)</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>    <span class="n">event</span> <span class="o">+=</span> <span class="n">handler</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-50">50</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.bind_control_event--source--__span-0-47"><a id="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-47" name="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-47"></a><span class="k">def</span><span class="w"> </span><span class="nf">bind_control_event</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">control</span><span class="p">,</span> <span class="n">event_name</span><span class="p">,</span> <span class="n">handler</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.bind_control_event--source--__span-0-48"><a id="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-48" name="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-48"></a><span class="w">    </span><span class="sd">"""Attach dynamic control handlers through IronPython's CLR event support."""</span>
+</span><span id="pyrevit.forms.backends._ipy.bind_control_event--source--__span-0-49"><a id="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-49" name="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-49"></a>    <span class="n">event</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">event_name</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._ipy.bind_control_event--source--__span-0-50"><a id="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-50" name="pyrevit.forms.backends._ipy.bind_control_event--source--__codelineno-0-50"></a>    <span class="n">event</span> <span class="o">+=</span> <span class="n">handler</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13197,11 +13197,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="k">def</span><span class="w"> </span><span class="nf">unwrap</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="w">    </span><span class="sd">"""Return the native object used directly by IronPython."""</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a>    <span class="k">return</span> <span class="n">target</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-55">55</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.unwrap--source--__span-0-53"><a id="pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-53" name="pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-53"></a><span class="k">def</span><span class="w"> </span><span class="nf">unwrap</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.unwrap--source--__span-0-54"><a id="pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-54" name="pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-54"></a><span class="w">    </span><span class="sd">"""Return the native object used directly by IronPython."""</span>
+</span><span id="pyrevit.forms.backends._ipy.unwrap--source--__span-0-55"><a id="pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-55" name="pyrevit.forms.backends._ipy.unwrap--source--__codelineno-0-55"></a>    <span class="k">return</span> <span class="n">target</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13224,11 +13224,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="k">def</span><span class="w"> </span><span class="nf">items_source</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="w">    </span><span class="sd">"""Keep IronPython's existing collection conversion behavior."""</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a>    <span class="k">return</span> <span class="n">values</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-60">60</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.items_source--source--__span-0-58"><a id="pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-58" name="pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-58"></a><span class="k">def</span><span class="w"> </span><span class="nf">items_source</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.items_source--source--__span-0-59"><a id="pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-59" name="pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-59"></a><span class="w">    </span><span class="sd">"""Keep IronPython's existing collection conversion behavior."""</span>
+</span><span id="pyrevit.forms.backends._ipy.items_source--source--__span-0-60"><a id="pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-60" name="pyrevit.forms.backends._ipy.items_source--source--__codelineno-0-60"></a>    <span class="k">return</span> <span class="n">values</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13251,17 +13251,17 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="k">def</span><span class="w"> </span><span class="nf">list_source</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="w">    </span><span class="sd">"""Return an observable snapshot of list models for an ``ItemsSource``."""</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit.framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObservableCollection</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">.._reactive</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemplateListItem</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="k">return</span> <span class="n">ObservableCollection</span><span class="p">[</span><span class="n">TemplateListItem</span><span class="p">](</span><span class="n">values</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-68">68</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.list_source--source--__span-0-63"><a id="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-63" name="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-63"></a><span class="k">def</span><span class="w"> </span><span class="nf">list_source</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.list_source--source--__span-0-64"><a id="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-64" name="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-64"></a><span class="w">    </span><span class="sd">"""Return an observable snapshot of list models for an ``ItemsSource``."""</span>
+</span><span id="pyrevit.forms.backends._ipy.list_source--source--__span-0-65"><a id="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-65" name="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-65"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit.framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">ObservableCollection</span>
+</span><span id="pyrevit.forms.backends._ipy.list_source--source--__span-0-66"><a id="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-66" name="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-66"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">.._reactive</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemplateListItem</span>
+</span><span id="pyrevit.forms.backends._ipy.list_source--source--__span-0-67"><a id="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-67" name="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-67"></a>
+</span><span id="pyrevit.forms.backends._ipy.list_source--source--__span-0-68"><a id="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-68" name="pyrevit.forms.backends._ipy.list_source--source--__codelineno-0-68"></a>    <span class="k">return</span> <span class="n">ObservableCollection</span><span class="p">[</span><span class="n">TemplateListItem</span><span class="p">](</span><span class="n">values</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13284,11 +13284,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">def</span><span class="w"> </span><span class="nf">items_of</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="w">    </span><span class="sd">"""Return the live ``ItemsSource``; in-place changes show immediately."""</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="k">return</span> <span class="n">selector</span><span class="o">.</span><span class="n">ItemsSource</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-73">73</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.items_of--source--__span-0-71"><a id="pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-71" name="pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-71"></a><span class="k">def</span><span class="w"> </span><span class="nf">items_of</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.items_of--source--__span-0-72"><a id="pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-72" name="pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-72"></a><span class="w">    </span><span class="sd">"""Return the live ``ItemsSource``; in-place changes show immediately."""</span>
+</span><span id="pyrevit.forms.backends._ipy.items_of--source--__span-0-73"><a id="pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-73" name="pyrevit.forms.backends._ipy.items_of--source--__codelineno-0-73"></a>    <span class="k">return</span> <span class="n">selector</span><span class="o">.</span><span class="n">ItemsSource</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13311,11 +13311,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="k">def</span><span class="w"> </span><span class="nf">selected_items_of</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="w">    </span><span class="sd">"""Return the selector's live ``SelectedItems``."""</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>    <span class="k">return</span> <span class="n">selector</span><span class="o">.</span><span class="n">SelectedItems</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-78">78</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.selected_items_of--source--__span-0-76"><a id="pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-76" name="pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-76"></a><span class="k">def</span><span class="w"> </span><span class="nf">selected_items_of</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.selected_items_of--source--__span-0-77"><a id="pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-77" name="pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-77"></a><span class="w">    </span><span class="sd">"""Return the selector's live ``SelectedItems``."""</span>
+</span><span id="pyrevit.forms.backends._ipy.selected_items_of--source--__span-0-78"><a id="pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-78" name="pyrevit.forms.backends._ipy.selected_items_of--source--__codelineno-0-78"></a>    <span class="k">return</span> <span class="n">selector</span><span class="o">.</span><span class="n">SelectedItems</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13338,11 +13338,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="k">def</span><span class="w"> </span><span class="nf">selected_item_of</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="w">    </span><span class="sd">"""Return the selector's ``SelectedItem``."""</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>    <span class="k">return</span> <span class="n">selector</span><span class="o">.</span><span class="n">SelectedItem</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.selected_item_of--source--__span-0-81"><a id="pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-81" name="pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-81"></a><span class="k">def</span><span class="w"> </span><span class="nf">selected_item_of</span><span class="p">(</span><span class="n">selector</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.selected_item_of--source--__span-0-82"><a id="pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-82" name="pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-82"></a><span class="w">    </span><span class="sd">"""Return the selector's ``SelectedItem``."""</span>
+</span><span id="pyrevit.forms.backends._ipy.selected_item_of--source--__span-0-83"><a id="pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-83" name="pyrevit.forms.backends._ipy.selected_item_of--source--__codelineno-0-83"></a>    <span class="k">return</span> <span class="n">selector</span><span class="o">.</span><span class="n">SelectedItem</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13365,11 +13365,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#__codelineno-0-88">88</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="k">def</span><span class="w"> </span><span class="nf">data_context_of</span><span class="p">(</span><span class="n">element</span><span class="p">):</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a><span class="w">    </span><span class="sd">"""Return the element's ``DataContext``."""</span>
-</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88"></a>    <span class="k">return</span> <span class="n">element</span><span class="o">.</span><span class="n">DataContext</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-86">86</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-87">87</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-88">88</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.data_context_of--source--__span-0-86"><a id="pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-86" name="pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-86"></a><span class="k">def</span><span class="w"> </span><span class="nf">data_context_of</span><span class="p">(</span><span class="n">element</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.data_context_of--source--__span-0-87"><a id="pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-87" name="pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-87"></a><span class="w">    </span><span class="sd">"""Return the element's ``DataContext``."""</span>
+</span><span id="pyrevit.forms.backends._ipy.data_context_of--source--__span-0-88"><a id="pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-88" name="pyrevit.forms.backends._ipy.data_context_of--source--__codelineno-0-88"></a>    <span class="k">return</span> <span class="n">element</span><span class="o">.</span><span class="n">DataContext</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13392,17 +13392,17 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-91">91</a></span>
-<span class="normal"><a href="#__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#__codelineno-0-93">93</a></span>
-<span class="normal"><a href="#__codelineno-0-94">94</a></span>
-<span class="normal"><a href="#__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#__codelineno-0-96">96</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="k">def</span><span class="w"> </span><span class="nf">rebind_if_changed</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">items</span><span class="p">):</span>
-</span><span id="__span-0-92"><a id="__codelineno-0-92" name="__codelineno-0-92"></a><span class="w">    </span><span class="sd">"""Re-list ``items`` on ``control`` if they differ from what it lists."""</span>
-</span><span id="__span-0-93"><a id="__codelineno-0-93" name="__codelineno-0-93"></a>    <span class="n">current</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">ItemsSource</span>
-</span><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a>    <span class="k">if</span> <span class="n">items</span> <span class="ow">is</span> <span class="n">current</span> <span class="ow">or</span> <span class="n">same_items</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">current</span> <span class="ow">or</span> <span class="p">[]):</span>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a>        <span class="k">return</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>    <span class="n">control</span><span class="o">.</span><span class="n">ItemsSource</span> <span class="o">=</span> <span class="n">list_source</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-91">91</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-92">92</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-93">93</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-94">94</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-95">95</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-96">96</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__span-0-91"><a id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-91" name="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-91"></a><span class="k">def</span><span class="w"> </span><span class="nf">rebind_if_changed</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">items</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__span-0-92"><a id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-92" name="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-92"></a><span class="w">    </span><span class="sd">"""Re-list ``items`` on ``control`` if they differ from what it lists."""</span>
+</span><span id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__span-0-93"><a id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-93" name="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-93"></a>    <span class="n">current</span> <span class="o">=</span> <span class="n">control</span><span class="o">.</span><span class="n">ItemsSource</span>
+</span><span id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__span-0-94"><a id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-94" name="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-94"></a>    <span class="k">if</span> <span class="n">items</span> <span class="ow">is</span> <span class="n">current</span> <span class="ow">or</span> <span class="n">same_items</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">current</span> <span class="ow">or</span> <span class="p">[]):</span>
+</span><span id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__span-0-95"><a id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-95" name="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-95"></a>        <span class="k">return</span>
+</span><span id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__span-0-96"><a id="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-96" name="pyrevit.forms.backends._ipy.rebind_if_changed--source--__codelineno-0-96"></a>    <span class="n">control</span><span class="o">.</span><span class="n">ItemsSource</span> <span class="o">=</span> <span class="n">list_source</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13425,11 +13425,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#__codelineno-0-101">101</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="k">def</span><span class="w"> </span><span class="nf">binding_source</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="w">    </span><span class="sd">"""Keep IronPython models, which are already CLR notification objects."""</span>
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a>    <span class="k">return</span> <span class="n">value</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-101">101</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.binding_source--source--__span-0-99"><a id="pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-99" name="pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-99"></a><span class="k">def</span><span class="w"> </span><span class="nf">binding_source</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.binding_source--source--__span-0-100"><a id="pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-100" name="pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-100"></a><span class="w">    </span><span class="sd">"""Keep IronPython models, which are already CLR notification objects."""</span>
+</span><span id="pyrevit.forms.backends._ipy.binding_source--source--__span-0-101"><a id="pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-101" name="pyrevit.forms.backends._ipy.binding_source--source--__codelineno-0-101"></a>    <span class="k">return</span> <span class="n">value</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13452,11 +13452,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#__codelineno-0-105">105</a></span>
-<span class="normal"><a href="#__codelineno-0-106">106</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a><span class="k">def</span><span class="w"> </span><span class="nf">show_prompt</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105"></a><span class="w">    </span><span class="sd">"""Show a command-scoped overlay using the original window implementation."""</span>
-</span><span id="__span-0-106"><a id="__codelineno-0-106" name="__codelineno-0-106"></a>    <span class="n">target</span><span class="o">.</span><span class="n">Show</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-106">106</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.show_prompt--source--__span-0-104"><a id="pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-104" name="pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-104"></a><span class="k">def</span><span class="w"> </span><span class="nf">show_prompt</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.show_prompt--source--__span-0-105"><a id="pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-105" name="pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-105"></a><span class="w">    </span><span class="sd">"""Show a command-scoped overlay using the original window implementation."""</span>
+</span><span id="pyrevit.forms.backends._ipy.show_prompt--source--__span-0-106"><a id="pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-106" name="pyrevit.forms.backends._ipy.show_prompt--source--__codelineno-0-106"></a>    <span class="n">target</span><span class="o">.</span><span class="n">Show</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13479,11 +13479,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-109">109</a></span>
-<span class="normal"><a href="#__codelineno-0-110">110</a></span>
-<span class="normal"><a href="#__codelineno-0-111">111</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-109"><a id="__codelineno-0-109" name="__codelineno-0-109"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_component</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">source</span><span class="p">):</span>
-</span><span id="__span-0-110"><a id="__codelineno-0-110" name="__codelineno-0-110"></a><span class="w">    </span><span class="sd">"""Populate the existing root, names and event handlers using IronPython WPF."""</span>
-</span><span id="__span-0-111"><a id="__codelineno-0-111" name="__codelineno-0-111"></a>    <span class="k">return</span> <span class="n">wpf</span><span class="o">.</span><span class="n">LoadComponent</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-111">111</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.load_component--source--__span-0-109"><a id="pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-109" name="pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-109"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_component</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">source</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.load_component--source--__span-0-110"><a id="pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-110" name="pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-110"></a><span class="w">    </span><span class="sd">"""Populate the existing root, names and event handlers using IronPython WPF."""</span>
+</span><span id="pyrevit.forms.backends._ipy.load_component--source--__span-0-111"><a id="pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-111" name="pyrevit.forms.backends._ipy.load_component--source--__codelineno-0-111"></a>    <span class="k">return</span> <span class="n">wpf</span><span class="o">.</span><span class="n">LoadComponent</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13506,11 +13506,11 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_ipy.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-114">114</a></span>
-<span class="normal"><a href="#__codelineno-0-115">115</a></span>
-<span class="normal"><a href="#__codelineno-0-116">116</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-114"><a id="__codelineno-0-114" name="__codelineno-0-114"></a><span class="k">def</span><span class="w"> </span><span class="nf">make_pane_provider</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="n">default_visible</span><span class="p">):</span>
-</span><span id="__span-0-115"><a id="__codelineno-0-115" name="__codelineno-0-115"></a><span class="w">    </span><span class="sd">"""Wrap an IronPython page in a Python ``IDockablePaneProvider``."""</span>
-</span><span id="__span-0-116"><a id="__codelineno-0-116" name="__codelineno-0-116"></a>    <span class="k">return</span> <span class="n">_PaneProvider</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="n">default_visible</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-115">115</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-116">116</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._ipy.make_pane_provider--source--__span-0-114"><a id="pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-114" name="pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-114"></a><span class="k">def</span><span class="w"> </span><span class="nf">make_pane_provider</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="n">default_visible</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._ipy.make_pane_provider--source--__span-0-115"><a id="pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-115" name="pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-115"></a><span class="w">    </span><span class="sd">"""Wrap an IronPython page in a Python ``IDockablePaneProvider``."""</span>
+</span><span id="pyrevit.forms.backends._ipy.make_pane_provider--source--__span-0-116"><a id="pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-116" name="pyrevit.forms.backends._ipy.make_pane_provider--source--__codelineno-0-116"></a>    <span class="k">return</span> <span class="n">_PaneProvider</span><span class="p">(</span><span class="n">panel</span><span class="p">,</span> <span class="n">default_visible</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13582,7 +13582,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

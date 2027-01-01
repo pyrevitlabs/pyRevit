@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12442,11 +12442,11 @@ this for their own <code>DataContext</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_binding.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="w">    </span><span class="sd">"""Subscribe a Python listener to property changes."""</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">+=</span> <span class="n">value</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-61">61</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__span-0-59"><a id="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-59" name="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-59"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__span-0-60"><a id="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-60" name="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-60"></a><span class="w">    </span><span class="sd">"""Subscribe a Python listener to property changes."""</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__span-0-61"><a id="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-61" name="pyrevit.forms.backends._binding.Reactive.add_PropertyChanged--source--__codelineno-0-61"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">+=</span> <span class="n">value</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12469,11 +12469,11 @@ this for their own <code>DataContext</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_binding.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="w">    </span><span class="sd">"""Detach a previously subscribed listener."""</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">-=</span> <span class="n">value</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-65">65</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__span-0-63"><a id="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-63" name="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-63"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove_PropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__span-0-64"><a id="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-64" name="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-64"></a><span class="w">    </span><span class="sd">"""Detach a previously subscribed listener."""</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__span-0-65"><a id="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-65" name="pyrevit.forms.backends._binding.Reactive.remove_PropertyChanged--source--__codelineno-0-65"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">-=</span> <span class="n">value</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12501,37 +12501,37 @@ reach bindings like <code>{Binding current.Name}</code> as on IronPython.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_binding.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="k">def</span><span class="w"> </span><span class="nf">OnPropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop_name</span><span class="p">):</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="w">    </span><span class="sd">"""Refresh native values and notify existing Python listeners.</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">    Only ``prop_name`` is copied to the native model, matching WPF's</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="sd">    per-property notification; an empty name refreshes every property.</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="sd">    A named property is re-announced to WPF even when its value is the</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a><span class="sd">    same object, so in-place edits such as ``self.current.Name = 'x'``</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    reach bindings like ``{Binding current.Name}`` as on IronPython.</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">    """</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>    <span class="k">if</span> <span class="n">prop_name</span><span class="p">:</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="p">[</span><span class="n">prop_name</span><span class="p">],</span> <span class="n">forced</span><span class="o">=</span><span class="p">(</span><span class="n">prop_name</span><span class="p">,))</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">ComponentModel</span><span class="o">.</span><span class="n">PropertyChangedEventArgs</span><span class="p">(</span><span class="n">prop_name</span><span class="p">)</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>    <span class="k">for</span> <span class="n">handler</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span><span class="o">.</span><span class="n">handlers</span><span class="p">):</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>        <span class="n">handler</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-82">82</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-67"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-67" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-67"></a><span class="k">def</span><span class="w"> </span><span class="nf">OnPropertyChanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prop_name</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-68"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-68" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-68"></a><span class="w">    </span><span class="sd">"""Refresh native values and notify existing Python listeners.</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-69"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-69" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-69"></a>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-70"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-70" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-70"></a><span class="sd">    Only ``prop_name`` is copied to the native model, matching WPF's</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-71"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-71" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-71"></a><span class="sd">    per-property notification; an empty name refreshes every property.</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-72"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-72" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-72"></a><span class="sd">    A named property is re-announced to WPF even when its value is the</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-73"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-73" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-73"></a><span class="sd">    same object, so in-place edits such as ``self.current.Name = 'x'``</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-74"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-74" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-74"></a><span class="sd">    reach bindings like ``{Binding current.Name}`` as on IronPython.</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-75"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-75" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-75"></a><span class="sd">    """</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-76"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-76" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-76"></a>    <span class="k">if</span> <span class="n">prop_name</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-77"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-77" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-77"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="p">[</span><span class="n">prop_name</span><span class="p">],</span> <span class="n">forced</span><span class="o">=</span><span class="p">(</span><span class="n">prop_name</span><span class="p">,))</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-78"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-78" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-78"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-79"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-79" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-79"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-80"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-80" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-80"></a>    <span class="n">args</span> <span class="o">=</span> <span class="n">ComponentModel</span><span class="o">.</span><span class="n">PropertyChangedEventArgs</span><span class="p">(</span><span class="n">prop_name</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-81"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-81" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-81"></a>    <span class="k">for</span> <span class="n">handler</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">PropertyChanged</span><span class="o">.</span><span class="n">handlers</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__span-0-82"><a id="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-82" name="pyrevit.forms.backends._binding.Reactive.OnPropertyChanged--source--__codelineno-0-82"></a>        <span class="n">handler</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">args</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12579,125 +12579,125 @@ reference to <code>controller</code> while the model is bound.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_binding.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-242">242</a></span>
-<span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span>
-<span class="normal"><a href="#__codelineno-0-245">245</a></span>
-<span class="normal"><a href="#__codelineno-0-246">246</a></span>
-<span class="normal"><a href="#__codelineno-0-247">247</a></span>
-<span class="normal"><a href="#__codelineno-0-248">248</a></span>
-<span class="normal"><a href="#__codelineno-0-249">249</a></span>
-<span class="normal"><a href="#__codelineno-0-250">250</a></span>
-<span class="normal"><a href="#__codelineno-0-251">251</a></span>
-<span class="normal"><a href="#__codelineno-0-252">252</a></span>
-<span class="normal"><a href="#__codelineno-0-253">253</a></span>
-<span class="normal"><a href="#__codelineno-0-254">254</a></span>
-<span class="normal"><a href="#__codelineno-0-255">255</a></span>
-<span class="normal"><a href="#__codelineno-0-256">256</a></span>
-<span class="normal"><a href="#__codelineno-0-257">257</a></span>
-<span class="normal"><a href="#__codelineno-0-258">258</a></span>
-<span class="normal"><a href="#__codelineno-0-259">259</a></span>
-<span class="normal"><a href="#__codelineno-0-260">260</a></span>
-<span class="normal"><a href="#__codelineno-0-261">261</a></span>
-<span class="normal"><a href="#__codelineno-0-262">262</a></span>
-<span class="normal"><a href="#__codelineno-0-263">263</a></span>
-<span class="normal"><a href="#__codelineno-0-264">264</a></span>
-<span class="normal"><a href="#__codelineno-0-265">265</a></span>
-<span class="normal"><a href="#__codelineno-0-266">266</a></span>
-<span class="normal"><a href="#__codelineno-0-267">267</a></span>
-<span class="normal"><a href="#__codelineno-0-268">268</a></span>
-<span class="normal"><a href="#__codelineno-0-269">269</a></span>
-<span class="normal"><a href="#__codelineno-0-270">270</a></span>
-<span class="normal"><a href="#__codelineno-0-271">271</a></span>
-<span class="normal"><a href="#__codelineno-0-272">272</a></span>
-<span class="normal"><a href="#__codelineno-0-273">273</a></span>
-<span class="normal"><a href="#__codelineno-0-274">274</a></span>
-<span class="normal"><a href="#__codelineno-0-275">275</a></span>
-<span class="normal"><a href="#__codelineno-0-276">276</a></span>
-<span class="normal"><a href="#__codelineno-0-277">277</a></span>
-<span class="normal"><a href="#__codelineno-0-278">278</a></span>
-<span class="normal"><a href="#__codelineno-0-279">279</a></span>
-<span class="normal"><a href="#__codelineno-0-280">280</a></span>
-<span class="normal"><a href="#__codelineno-0-281">281</a></span>
-<span class="normal"><a href="#__codelineno-0-282">282</a></span>
-<span class="normal"><a href="#__codelineno-0-283">283</a></span>
-<span class="normal"><a href="#__codelineno-0-284">284</a></span>
-<span class="normal"><a href="#__codelineno-0-285">285</a></span>
-<span class="normal"><a href="#__codelineno-0-286">286</a></span>
-<span class="normal"><a href="#__codelineno-0-287">287</a></span>
-<span class="normal"><a href="#__codelineno-0-288">288</a></span>
-<span class="normal"><a href="#__codelineno-0-289">289</a></span>
-<span class="normal"><a href="#__codelineno-0-290">290</a></span>
-<span class="normal"><a href="#__codelineno-0-291">291</a></span>
-<span class="normal"><a href="#__codelineno-0-292">292</a></span>
-<span class="normal"><a href="#__codelineno-0-293">293</a></span>
-<span class="normal"><a href="#__codelineno-0-294">294</a></span>
-<span class="normal"><a href="#__codelineno-0-295">295</a></span>
-<span class="normal"><a href="#__codelineno-0-296">296</a></span>
-<span class="normal"><a href="#__codelineno-0-297">297</a></span>
-<span class="normal"><a href="#__codelineno-0-298">298</a></span>
-<span class="normal"><a href="#__codelineno-0-299">299</a></span>
-<span class="normal"><a href="#__codelineno-0-300">300</a></span>
-<span class="normal"><a href="#__codelineno-0-301">301</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-242"><a id="__codelineno-0-242" name="__codelineno-0-242"></a><span class="k">def</span><span class="w"> </span><span class="nf">binding_source</span><span class="p">(</span><span class="n">controller</span><span class="p">):</span>
-</span><span id="__span-0-243"><a id="__codelineno-0-243" name="__codelineno-0-243"></a><span class="w">    </span><span class="sd">"""Return a stable managed model with two-way property and item identity.</span>
-</span><span id="__span-0-244"><a id="__codelineno-0-244" name="__codelineno-0-244"></a>
-</span><span id="__span-0-245"><a id="__codelineno-0-245" name="__codelineno-0-245"></a><span class="sd">    The first call copies every bindable value. Later calls for the same model</span>
-</span><span id="__span-0-246"><a id="__codelineno-0-246" name="__codelineno-0-246"></a><span class="sd">    re-copy its plain instance attributes and the properties its own class</span>
-</span><span id="__span-0-247"><a id="__codelineno-0-247" name="__codelineno-0-247"></a><span class="sd">    hierarchy declares, so computed values such as ``TemplateListItem.name``</span>
-</span><span id="__span-0-248"><a id="__codelineno-0-248" name="__codelineno-0-248"></a><span class="sd">    and ``checkable`` are current when a list is rebound. Only values that</span>
-</span><span id="__span-0-249"><a id="__codelineno-0-249" name="__codelineno-0-249"></a><span class="sd">    changed reach WPF. Properties of classes marked ``_binding_exclude``,</span>
-</span><span id="__span-0-250"><a id="__codelineno-0-250" name="__codelineno-0-250"></a><span class="sd">    such as ``pyrevit_version``, ``logger`` and ``output`` on the form base</span>
-</span><span id="__span-0-251"><a id="__codelineno-0-251" name="__codelineno-0-251"></a><span class="sd">    classes, and the form's named XAML controls are never copied.</span>
-</span><span id="__span-0-252"><a id="__codelineno-0-252" name="__codelineno-0-252"></a>
-</span><span id="__span-0-253"><a id="__codelineno-0-253" name="__codelineno-0-253"></a><span class="sd">    A two-way edit from WPF writes the edited name, then re-copies that name,</span>
-</span><span id="__span-0-254"><a id="__codelineno-0-254" name="__codelineno-0-254"></a><span class="sd">    the names its setter notified and any plain attribute the setter changed;</span>
-</span><span id="__span-0-255"><a id="__codelineno-0-255" name="__codelineno-0-255"></a><span class="sd">    it runs no other property getter.</span>
-</span><span id="__span-0-256"><a id="__codelineno-0-256" name="__codelineno-0-256"></a>
-</span><span id="__span-0-257"><a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="sd">    Warning:</span>
-</span><span id="__span-0-258"><a id="__codelineno-0-258" name="__codelineno-0-258"></a><span class="sd">        The returned model holds its Python model weakly; keep a strong</span>
-</span><span id="__span-0-259"><a id="__codelineno-0-259" name="__codelineno-0-259"></a><span class="sd">        reference to ``controller`` while the model is bound.</span>
-</span><span id="__span-0-260"><a id="__codelineno-0-260" name="__codelineno-0-260"></a><span class="sd">    """</span>
-</span><span id="__span-0-261"><a id="__codelineno-0-261" name="__codelineno-0-261"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">Reactive</span><span class="p">):</span>
-</span><span id="__span-0-262"><a id="__codelineno-0-262" name="__codelineno-0-262"></a>        <span class="k">return</span> <span class="n">controller</span>
-</span><span id="__span-0-263"><a id="__codelineno-0-263" name="__codelineno-0-263"></a>    <span class="n">state</span> <span class="o">=</span> <span class="n">controller</span><span class="o">.</span><span class="vm">__dict__</span>
-</span><span id="__span-0-264"><a id="__codelineno-0-264" name="__codelineno-0-264"></a>    <span class="k">if</span> <span class="s2">"_binding_model"</span> <span class="ow">in</span> <span class="n">state</span><span class="p">:</span>
-</span><span id="__span-0-265"><a id="__codelineno-0-265" name="__codelineno-0-265"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">_own_names</span><span class="p">(</span><span class="n">controller</span><span class="p">))</span>
-</span><span id="__span-0-266"><a id="__codelineno-0-266" name="__codelineno-0-266"></a>        <span class="k">return</span> <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_model"</span><span class="p">]</span>
-</span><span id="__span-0-267"><a id="__codelineno-0-267" name="__codelineno-0-267"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">BindingModel</span><span class="o">.</span><span class="n">Create</span><span class="p">()</span>
-</span><span id="__span-0-268"><a id="__codelineno-0-268" name="__codelineno-0-268"></a>    <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_model"</span><span class="p">]</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="__span-0-269"><a id="__codelineno-0-269" name="__codelineno-0-269"></a>    <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_values"</span><span class="p">]</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="__span-0-270"><a id="__codelineno-0-270" name="__codelineno-0-270"></a>    <span class="n">_controllers</span><span class="p">[</span><span class="n">model</span><span class="p">]</span> <span class="o">=</span> <span class="n">controller</span>
-</span><span id="__span-0-271"><a id="__codelineno-0-271" name="__codelineno-0-271"></a>    <span class="n">_refresh</span><span class="p">(</span><span class="n">controller</span><span class="p">)</span>
-</span><span id="__span-0-272"><a id="__codelineno-0-272" name="__codelineno-0-272"></a>    <span class="n">reference</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="n">controller</span><span class="p">)</span>
-</span><span id="__span-0-273"><a id="__codelineno-0-273" name="__codelineno-0-273"></a>
-</span><span id="__span-0-274"><a id="__codelineno-0-274" name="__codelineno-0-274"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">changed</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
-</span><span id="__span-0-275"><a id="__codelineno-0-275" name="__codelineno-0-275"></a>        <span class="n">target</span> <span class="o">=</span> <span class="n">reference</span><span class="p">()</span>
-</span><span id="__span-0-276"><a id="__codelineno-0-276" name="__codelineno-0-276"></a>        <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">target</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_binding_updating"</span><span class="p">):</span>
-</span><span id="__span-0-277"><a id="__codelineno-0-277" name="__codelineno-0-277"></a>            <span class="k">return</span>
-</span><span id="__span-0-278"><a id="__codelineno-0-278" name="__codelineno-0-278"></a>        <span class="n">name</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">PropertyName</span>
-</span><span id="__span-0-279"><a id="__codelineno-0-279" name="__codelineno-0-279"></a>        <span class="n">prop</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">target</span><span class="p">),</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="__span-0-280"><a id="__codelineno-0-280" name="__codelineno-0-280"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="nb">property</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prop</span><span class="o">.</span><span class="n">fset</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-281"><a id="__codelineno-0-281" name="__codelineno-0-281"></a>            <span class="k">return</span>
-</span><span id="__span-0-282"><a id="__codelineno-0-282" name="__codelineno-0-282"></a>        <span class="n">state</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="vm">__dict__</span>
-</span><span id="__span-0-283"><a id="__codelineno-0-283" name="__codelineno-0-283"></a>        <span class="n">edited</span> <span class="o">=</span> <span class="n">unwrap_item</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"_binding_values"</span><span class="p">][</span><span class="n">name</span><span class="p">])</span>
-</span><span id="__span-0-284"><a id="__codelineno-0-284" name="__codelineno-0-284"></a>        <span class="n">state</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"_binding_markers"</span><span class="p">,</span> <span class="p">{})[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_change_marker</span><span class="p">(</span><span class="n">edited</span><span class="p">)</span>
-</span><span id="__span-0-285"><a id="__codelineno-0-285" name="__codelineno-0-285"></a>        <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_updating"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="__span-0-286"><a id="__codelineno-0-286" name="__codelineno-0-286"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-287"><a id="__codelineno-0-287" name="__codelineno-0-287"></a>            <span class="nb">setattr</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">edited</span><span class="p">)</span>
-</span><span id="__span-0-288"><a id="__codelineno-0-288" name="__codelineno-0-288"></a>        <span class="k">finally</span><span class="p">:</span>
-</span><span id="__span-0-289"><a id="__codelineno-0-289" name="__codelineno-0-289"></a>            <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_updating"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-0-290"><a id="__codelineno-0-290" name="__codelineno-0-290"></a>        <span class="n">notified</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_binding_pending"</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
-</span><span id="__span-0-291"><a id="__codelineno-0-291" name="__codelineno-0-291"></a>        <span class="n">forced</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_binding_forced"</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
-</span><span id="__span-0-292"><a id="__codelineno-0-292" name="__codelineno-0-292"></a>        <span class="n">forced</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span id="__span-0-293"><a id="__codelineno-0-293" name="__codelineno-0-293"></a>        <span class="n">notified</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span id="__span-0-294"><a id="__codelineno-0-294" name="__codelineno-0-294"></a>        <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_binding_pending_all"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-</span><span id="__span-0-295"><a id="__codelineno-0-295" name="__codelineno-0-295"></a>            <span class="n">_refresh</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">forced</span><span class="o">=</span><span class="n">forced</span><span class="p">)</span>
-</span><span id="__span-0-296"><a id="__codelineno-0-296" name="__codelineno-0-296"></a>            <span class="k">return</span>
-</span><span id="__span-0-297"><a id="__codelineno-0-297" name="__codelineno-0-297"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">notified</span><span class="p">),</span> <span class="n">forced</span><span class="o">=</span><span class="n">forced</span><span class="p">)</span>
-</span><span id="__span-0-298"><a id="__codelineno-0-298" name="__codelineno-0-298"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">_plain_names</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
-</span><span id="__span-0-299"><a id="__codelineno-0-299" name="__codelineno-0-299"></a>
-</span><span id="__span-0-300"><a id="__codelineno-0-300" name="__codelineno-0-300"></a>    <span class="n">model</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">+=</span> <span class="n">changed</span>
-</span><span id="__span-0-301"><a id="__codelineno-0-301" name="__codelineno-0-301"></a>    <span class="k">return</span> <span class="n">model</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-254">254</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-255">255</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-256">256</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-257">257</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-258">258</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-259">259</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-260">260</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-261">261</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-262">262</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-263">263</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-264">264</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-265">265</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-266">266</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-267">267</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-268">268</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-269">269</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-270">270</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-271">271</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-272">272</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-273">273</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-274">274</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-275">275</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-276">276</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-277">277</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-278">278</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-279">279</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-280">280</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-281">281</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-282">282</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-283">283</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-284">284</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-285">285</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-286">286</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-287">287</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-288">288</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-289">289</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-290">290</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-291">291</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-292">292</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-293">293</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-294">294</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-295">295</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-296">296</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-297">297</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-298">298</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-299">299</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-300">300</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-301">301</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-242"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-242" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-242"></a><span class="k">def</span><span class="w"> </span><span class="nf">binding_source</span><span class="p">(</span><span class="n">controller</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-243"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-243" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-243"></a><span class="w">    </span><span class="sd">"""Return a stable managed model with two-way property and item identity.</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-244"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-244" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-244"></a>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-245"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-245" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-245"></a><span class="sd">    The first call copies every bindable value. Later calls for the same model</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-246"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-246" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-246"></a><span class="sd">    re-copy its plain instance attributes and the properties its own class</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-247"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-247" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-247"></a><span class="sd">    hierarchy declares, so computed values such as ``TemplateListItem.name``</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-248"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-248" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-248"></a><span class="sd">    and ``checkable`` are current when a list is rebound. Only values that</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-249"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-249" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-249"></a><span class="sd">    changed reach WPF. Properties of classes marked ``_binding_exclude``,</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-250"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-250" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-250"></a><span class="sd">    such as ``pyrevit_version``, ``logger`` and ``output`` on the form base</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-251"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-251" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-251"></a><span class="sd">    classes, and the form's named XAML controls are never copied.</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-252"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-252" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-252"></a>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-253"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-253" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-253"></a><span class="sd">    A two-way edit from WPF writes the edited name, then re-copies that name,</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-254"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-254" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-254"></a><span class="sd">    the names its setter notified and any plain attribute the setter changed;</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-255"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-255" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-255"></a><span class="sd">    it runs no other property getter.</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-256"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-256" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-256"></a>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-257"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-257" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-257"></a><span class="sd">    Warning:</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-258"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-258" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-258"></a><span class="sd">        The returned model holds its Python model weakly; keep a strong</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-259"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-259" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-259"></a><span class="sd">        reference to ``controller`` while the model is bound.</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-260"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-260" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-260"></a><span class="sd">    """</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-261"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-261" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-261"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">Reactive</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-262"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-262" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-262"></a>        <span class="k">return</span> <span class="n">controller</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-263"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-263" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-263"></a>    <span class="n">state</span> <span class="o">=</span> <span class="n">controller</span><span class="o">.</span><span class="vm">__dict__</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-264"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-264" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-264"></a>    <span class="k">if</span> <span class="s2">"_binding_model"</span> <span class="ow">in</span> <span class="n">state</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-265"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-265" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-265"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="n">controller</span><span class="p">,</span> <span class="n">_own_names</span><span class="p">(</span><span class="n">controller</span><span class="p">))</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-266"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-266" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-266"></a>        <span class="k">return</span> <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_model"</span><span class="p">]</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-267"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-267" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-267"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">BindingModel</span><span class="o">.</span><span class="n">Create</span><span class="p">()</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-268"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-268" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-268"></a>    <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_model"</span><span class="p">]</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-269"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-269" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-269"></a>    <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_values"</span><span class="p">]</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-270"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-270" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-270"></a>    <span class="n">_controllers</span><span class="p">[</span><span class="n">model</span><span class="p">]</span> <span class="o">=</span> <span class="n">controller</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-271"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-271" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-271"></a>    <span class="n">_refresh</span><span class="p">(</span><span class="n">controller</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-272"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-272" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-272"></a>    <span class="n">reference</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="n">controller</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-273"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-273" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-273"></a>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-274"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-274" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-274"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">changed</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-275"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-275" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-275"></a>        <span class="n">target</span> <span class="o">=</span> <span class="n">reference</span><span class="p">()</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-276"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-276" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-276"></a>        <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">target</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"_binding_updating"</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-277"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-277" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-277"></a>            <span class="k">return</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-278"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-278" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-278"></a>        <span class="n">name</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">PropertyName</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-279"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-279" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-279"></a>        <span class="n">prop</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">target</span><span class="p">),</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-280"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-280" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-280"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="nb">property</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prop</span><span class="o">.</span><span class="n">fset</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-281"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-281" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-281"></a>            <span class="k">return</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-282"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-282" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-282"></a>        <span class="n">state</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="vm">__dict__</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-283"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-283" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-283"></a>        <span class="n">edited</span> <span class="o">=</span> <span class="n">unwrap_item</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"_binding_values"</span><span class="p">][</span><span class="n">name</span><span class="p">])</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-284"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-284" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-284"></a>        <span class="n">state</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"_binding_markers"</span><span class="p">,</span> <span class="p">{})[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_change_marker</span><span class="p">(</span><span class="n">edited</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-285"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-285" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-285"></a>        <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_updating"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-286"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-286" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-286"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-287"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-287" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-287"></a>            <span class="nb">setattr</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">edited</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-288"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-288" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-288"></a>        <span class="k">finally</span><span class="p">:</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-289"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-289" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-289"></a>            <span class="n">state</span><span class="p">[</span><span class="s2">"_binding_updating"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-290"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-290" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-290"></a>        <span class="n">notified</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_binding_pending"</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-291"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-291" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-291"></a>        <span class="n">forced</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_binding_forced"</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-292"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-292" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-292"></a>        <span class="n">forced</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-293"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-293" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-293"></a>        <span class="n">notified</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-294"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-294" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-294"></a>        <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_binding_pending_all"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-295"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-295" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-295"></a>            <span class="n">_refresh</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">forced</span><span class="o">=</span><span class="n">forced</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-296"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-296" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-296"></a>            <span class="k">return</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-297"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-297" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-297"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">notified</span><span class="p">),</span> <span class="n">forced</span><span class="o">=</span><span class="n">forced</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-298"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-298" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-298"></a>        <span class="n">_refresh</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">_plain_names</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-299"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-299" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-299"></a>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-300"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-300" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-300"></a>    <span class="n">model</span><span class="o">.</span><span class="n">PropertyChanged</span> <span class="o">+=</span> <span class="n">changed</span>
+</span><span id="pyrevit.forms.backends._binding.binding_source--source--__span-0-301"><a id="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-301" name="pyrevit.forms.backends._binding.binding_source--source--__codelineno-0-301"></a>    <span class="k">return</span> <span class="n">model</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12720,15 +12720,15 @@ reference to <code>controller</code> while the model is bound.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_binding.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-304">304</a></span>
-<span class="normal"><a href="#__codelineno-0-305">305</a></span>
-<span class="normal"><a href="#__codelineno-0-306">306</a></span>
-<span class="normal"><a href="#__codelineno-0-307">307</a></span>
-<span class="normal"><a href="#__codelineno-0-308">308</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-304"><a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="k">def</span><span class="w"> </span><span class="nf">unwrap_item</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-</span><span id="__span-0-305"><a id="__codelineno-0-305" name="__codelineno-0-305"></a><span class="w">    </span><span class="sd">"""Recover the original Python item from a native selection or DataContext."""</span>
-</span><span id="__span-0-306"><a id="__codelineno-0-306" name="__codelineno-0-306"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">BindingModel</span><span class="p">):</span>
-</span><span id="__span-0-307"><a id="__codelineno-0-307" name="__codelineno-0-307"></a>        <span class="k">return</span> <span class="n">_controllers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-</span><span id="__span-0-308"><a id="__codelineno-0-308" name="__codelineno-0-308"></a>    <span class="k">return</span> <span class="n">value</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-304">304</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-305">305</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-306">306</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-307">307</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-308">308</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._binding.unwrap_item--source--__span-0-304"><a id="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-304" name="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-304"></a><span class="k">def</span><span class="w"> </span><span class="nf">unwrap_item</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.unwrap_item--source--__span-0-305"><a id="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-305" name="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-305"></a><span class="w">    </span><span class="sd">"""Recover the original Python item from a native selection or DataContext."""</span>
+</span><span id="pyrevit.forms.backends._binding.unwrap_item--source--__span-0-306"><a id="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-306" name="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-306"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">BindingModel</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.unwrap_item--source--__span-0-307"><a id="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-307" name="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-307"></a>        <span class="k">return</span> <span class="n">_controllers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+</span><span id="pyrevit.forms.backends._binding.unwrap_item--source--__span-0-308"><a id="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-308" name="pyrevit.forms.backends._binding.unwrap_item--source--__codelineno-0-308"></a>    <span class="k">return</span> <span class="n">value</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12751,11 +12751,11 @@ reference to <code>controller</code> while the model is bound.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/backends/_binding.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-311">311</a></span>
-<span class="normal"><a href="#__codelineno-0-312">312</a></span>
-<span class="normal"><a href="#__codelineno-0-313">313</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-311"><a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="k">def</span><span class="w"> </span><span class="nf">model_of</span><span class="p">(</span><span class="n">native</span><span class="p">):</span>
-</span><span id="__span-0-312"><a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="w">    </span><span class="sd">"""Return the live Python model behind a managed binding model, or None."""</span>
-</span><span id="__span-0-313"><a id="__codelineno-0-313" name="__codelineno-0-313"></a>    <span class="k">return</span> <span class="n">_controllers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">native</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms.backends._binding.model_of--source--__codelineno-0-311">311</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.model_of--source--__codelineno-0-312">312</a></span>
+<span class="normal"><a href="#pyrevit.forms.backends._binding.model_of--source--__codelineno-0-313">313</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms.backends._binding.model_of--source--__span-0-311"><a id="pyrevit.forms.backends._binding.model_of--source--__codelineno-0-311" name="pyrevit.forms.backends._binding.model_of--source--__codelineno-0-311"></a><span class="k">def</span><span class="w"> </span><span class="nf">model_of</span><span class="p">(</span><span class="n">native</span><span class="p">):</span>
+</span><span id="pyrevit.forms.backends._binding.model_of--source--__span-0-312"><a id="pyrevit.forms.backends._binding.model_of--source--__codelineno-0-312" name="pyrevit.forms.backends._binding.model_of--source--__codelineno-0-312"></a><span class="w">    </span><span class="sd">"""Return the live Python model behind a managed binding model, or None."""</span>
+</span><span id="pyrevit.forms.backends._binding.model_of--source--__span-0-313"><a id="pyrevit.forms.backends._binding.model_of--source--__codelineno-0-313" name="pyrevit.forms.backends._binding.model_of--source--__codelineno-0-313"></a>    <span class="k">return</span> <span class="n">_controllers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">native</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12827,7 +12827,7 @@ reference to <code>controller</code> while the model is bound.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

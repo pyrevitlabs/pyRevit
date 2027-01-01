@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12135,7 +12135,7 @@ Defaults to True.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="Any">Any</span>]]</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, Any]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12180,89 +12180,89 @@ leave xlrd's zip handle on .xlsx files open until IronPython's GC runs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/xl.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#__codelineno-0-86">86</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">xlfile</span><span class="p">,</span> <span class="n">sheets</span><span class="o">=</span><span class="p">[],</span> <span class="n">columns</span><span class="o">=</span><span class="p">[],</span> <span class="n">datatype</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="w">    </span><span class="sd">"""Read data from Excel file.</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="sd">        xlfile (str): full path of the excel file to read</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="sd">        sheets (list, optional): worksheets to read. Defaults to all the sheets.</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="sd">        columns (list, optional): Names to give to the columns.</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">            It builds a dictionary for each row with the column name and value.</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">            If none given (default), it returns a simple list of values.</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">        datatype (type, optional): Type of the data. Defaults to None.</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">        headers (bool, optional): Whether to use the first row as headers.</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="sd">            Defaults to True.</span>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        (dict[str, dict[str, Any]]): Excel data grouped by worksheet.</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">            Each worksheet is a dictionary with `headers` and `rows`.</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">    Raises:</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">        xlrd.XLRDError: The file is empty or is not a readable workbook.</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    Note:</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">        The file is read into memory and closed before parsing, so it can be</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">        renamed or deleted as soon as this returns. Opening it by path would</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="sd">        leave xlrd's zip handle on .xlsx files open until IronPython's GC runs.</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a><span class="sd">    """</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>    <span class="n">xldata</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">xlfile</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">xlstream</span><span class="p">:</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a>        <span class="n">xlcontents</span> <span class="o">=</span> <span class="n">xlstream</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">xlcontents</span><span class="p">:</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>        <span class="k">raise</span> <span class="n">xlrd</span><span class="o">.</span><span class="n">XLRDError</span><span class="p">(</span><span class="s2">"Excel file is empty: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">xlfile</span><span class="p">)</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="n">xlwb</span> <span class="o">=</span> <span class="n">xlrd</span><span class="o">.</span><span class="n">open_workbook</span><span class="p">(</span><span class="n">file_contents</span><span class="o">=</span><span class="n">xlcontents</span><span class="p">)</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>    <span class="k">for</span> <span class="n">xlsheet</span> <span class="ow">in</span> <span class="n">xlwb</span><span class="o">.</span><span class="n">sheets</span><span class="p">():</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>        <span class="k">if</span> <span class="n">sheets</span><span class="p">:</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>            <span class="k">if</span> <span class="n">xlsheet</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">sheets</span><span class="p">:</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>                <span class="n">xldata</span><span class="p">[</span><span class="n">xlsheet</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_read_xlsheet</span><span class="p">(</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>                    <span class="n">xlsheet</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">datatype</span><span class="o">=</span><span class="n">datatype</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>                <span class="p">)</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>            <span class="n">xldata</span><span class="p">[</span><span class="n">xlsheet</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_read_xlsheet</span><span class="p">(</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>                <span class="n">xlsheet</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">datatype</span><span class="o">=</span><span class="n">datatype</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>            <span class="p">)</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a>    <span class="k">return</span> <span class="n">xldata</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-84">84</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.load--source--__codelineno-0-86">86</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.xl.load--source--__span-0-45"><a id="pyrevit.interop.xl.load--source--__codelineno-0-45" name="pyrevit.interop.xl.load--source--__codelineno-0-45"></a><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">xlfile</span><span class="p">,</span> <span class="n">sheets</span><span class="o">=</span><span class="p">[],</span> <span class="n">columns</span><span class="o">=</span><span class="p">[],</span> <span class="n">datatype</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-46"><a id="pyrevit.interop.xl.load--source--__codelineno-0-46" name="pyrevit.interop.xl.load--source--__codelineno-0-46"></a><span class="w">    </span><span class="sd">"""Read data from Excel file.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-47"><a id="pyrevit.interop.xl.load--source--__codelineno-0-47" name="pyrevit.interop.xl.load--source--__codelineno-0-47"></a>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-48"><a id="pyrevit.interop.xl.load--source--__codelineno-0-48" name="pyrevit.interop.xl.load--source--__codelineno-0-48"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-49"><a id="pyrevit.interop.xl.load--source--__codelineno-0-49" name="pyrevit.interop.xl.load--source--__codelineno-0-49"></a><span class="sd">        xlfile (str): full path of the excel file to read</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-50"><a id="pyrevit.interop.xl.load--source--__codelineno-0-50" name="pyrevit.interop.xl.load--source--__codelineno-0-50"></a><span class="sd">        sheets (list, optional): worksheets to read. Defaults to all the sheets.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-51"><a id="pyrevit.interop.xl.load--source--__codelineno-0-51" name="pyrevit.interop.xl.load--source--__codelineno-0-51"></a><span class="sd">        columns (list, optional): Names to give to the columns.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-52"><a id="pyrevit.interop.xl.load--source--__codelineno-0-52" name="pyrevit.interop.xl.load--source--__codelineno-0-52"></a><span class="sd">            It builds a dictionary for each row with the column name and value.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-53"><a id="pyrevit.interop.xl.load--source--__codelineno-0-53" name="pyrevit.interop.xl.load--source--__codelineno-0-53"></a><span class="sd">            If none given (default), it returns a simple list of values.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-54"><a id="pyrevit.interop.xl.load--source--__codelineno-0-54" name="pyrevit.interop.xl.load--source--__codelineno-0-54"></a><span class="sd">        datatype (type, optional): Type of the data. Defaults to None.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-55"><a id="pyrevit.interop.xl.load--source--__codelineno-0-55" name="pyrevit.interop.xl.load--source--__codelineno-0-55"></a><span class="sd">        headers (bool, optional): Whether to use the first row as headers.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-56"><a id="pyrevit.interop.xl.load--source--__codelineno-0-56" name="pyrevit.interop.xl.load--source--__codelineno-0-56"></a><span class="sd">            Defaults to True.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-57"><a id="pyrevit.interop.xl.load--source--__codelineno-0-57" name="pyrevit.interop.xl.load--source--__codelineno-0-57"></a>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-58"><a id="pyrevit.interop.xl.load--source--__codelineno-0-58" name="pyrevit.interop.xl.load--source--__codelineno-0-58"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-59"><a id="pyrevit.interop.xl.load--source--__codelineno-0-59" name="pyrevit.interop.xl.load--source--__codelineno-0-59"></a><span class="sd">        (dict[str, dict[str, Any]]): Excel data grouped by worksheet.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-60"><a id="pyrevit.interop.xl.load--source--__codelineno-0-60" name="pyrevit.interop.xl.load--source--__codelineno-0-60"></a><span class="sd">            Each worksheet is a dictionary with `headers` and `rows`.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-61"><a id="pyrevit.interop.xl.load--source--__codelineno-0-61" name="pyrevit.interop.xl.load--source--__codelineno-0-61"></a>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-62"><a id="pyrevit.interop.xl.load--source--__codelineno-0-62" name="pyrevit.interop.xl.load--source--__codelineno-0-62"></a><span class="sd">    Raises:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-63"><a id="pyrevit.interop.xl.load--source--__codelineno-0-63" name="pyrevit.interop.xl.load--source--__codelineno-0-63"></a><span class="sd">        xlrd.XLRDError: The file is empty or is not a readable workbook.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-64"><a id="pyrevit.interop.xl.load--source--__codelineno-0-64" name="pyrevit.interop.xl.load--source--__codelineno-0-64"></a>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-65"><a id="pyrevit.interop.xl.load--source--__codelineno-0-65" name="pyrevit.interop.xl.load--source--__codelineno-0-65"></a><span class="sd">    Note:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-66"><a id="pyrevit.interop.xl.load--source--__codelineno-0-66" name="pyrevit.interop.xl.load--source--__codelineno-0-66"></a><span class="sd">        The file is read into memory and closed before parsing, so it can be</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-67"><a id="pyrevit.interop.xl.load--source--__codelineno-0-67" name="pyrevit.interop.xl.load--source--__codelineno-0-67"></a><span class="sd">        renamed or deleted as soon as this returns. Opening it by path would</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-68"><a id="pyrevit.interop.xl.load--source--__codelineno-0-68" name="pyrevit.interop.xl.load--source--__codelineno-0-68"></a><span class="sd">        leave xlrd's zip handle on .xlsx files open until IronPython's GC runs.</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-69"><a id="pyrevit.interop.xl.load--source--__codelineno-0-69" name="pyrevit.interop.xl.load--source--__codelineno-0-69"></a><span class="sd">    """</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-70"><a id="pyrevit.interop.xl.load--source--__codelineno-0-70" name="pyrevit.interop.xl.load--source--__codelineno-0-70"></a>    <span class="n">xldata</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-71"><a id="pyrevit.interop.xl.load--source--__codelineno-0-71" name="pyrevit.interop.xl.load--source--__codelineno-0-71"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">xlfile</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">xlstream</span><span class="p">:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-72"><a id="pyrevit.interop.xl.load--source--__codelineno-0-72" name="pyrevit.interop.xl.load--source--__codelineno-0-72"></a>        <span class="n">xlcontents</span> <span class="o">=</span> <span class="n">xlstream</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-73"><a id="pyrevit.interop.xl.load--source--__codelineno-0-73" name="pyrevit.interop.xl.load--source--__codelineno-0-73"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">xlcontents</span><span class="p">:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-74"><a id="pyrevit.interop.xl.load--source--__codelineno-0-74" name="pyrevit.interop.xl.load--source--__codelineno-0-74"></a>        <span class="k">raise</span> <span class="n">xlrd</span><span class="o">.</span><span class="n">XLRDError</span><span class="p">(</span><span class="s2">"Excel file is empty: </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">xlfile</span><span class="p">)</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-75"><a id="pyrevit.interop.xl.load--source--__codelineno-0-75" name="pyrevit.interop.xl.load--source--__codelineno-0-75"></a>    <span class="n">xlwb</span> <span class="o">=</span> <span class="n">xlrd</span><span class="o">.</span><span class="n">open_workbook</span><span class="p">(</span><span class="n">file_contents</span><span class="o">=</span><span class="n">xlcontents</span><span class="p">)</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-76"><a id="pyrevit.interop.xl.load--source--__codelineno-0-76" name="pyrevit.interop.xl.load--source--__codelineno-0-76"></a>    <span class="k">for</span> <span class="n">xlsheet</span> <span class="ow">in</span> <span class="n">xlwb</span><span class="o">.</span><span class="n">sheets</span><span class="p">():</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-77"><a id="pyrevit.interop.xl.load--source--__codelineno-0-77" name="pyrevit.interop.xl.load--source--__codelineno-0-77"></a>        <span class="k">if</span> <span class="n">sheets</span><span class="p">:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-78"><a id="pyrevit.interop.xl.load--source--__codelineno-0-78" name="pyrevit.interop.xl.load--source--__codelineno-0-78"></a>            <span class="k">if</span> <span class="n">xlsheet</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">sheets</span><span class="p">:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-79"><a id="pyrevit.interop.xl.load--source--__codelineno-0-79" name="pyrevit.interop.xl.load--source--__codelineno-0-79"></a>                <span class="n">xldata</span><span class="p">[</span><span class="n">xlsheet</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_read_xlsheet</span><span class="p">(</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-80"><a id="pyrevit.interop.xl.load--source--__codelineno-0-80" name="pyrevit.interop.xl.load--source--__codelineno-0-80"></a>                    <span class="n">xlsheet</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">datatype</span><span class="o">=</span><span class="n">datatype</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-81"><a id="pyrevit.interop.xl.load--source--__codelineno-0-81" name="pyrevit.interop.xl.load--source--__codelineno-0-81"></a>                <span class="p">)</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-82"><a id="pyrevit.interop.xl.load--source--__codelineno-0-82" name="pyrevit.interop.xl.load--source--__codelineno-0-82"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-83"><a id="pyrevit.interop.xl.load--source--__codelineno-0-83" name="pyrevit.interop.xl.load--source--__codelineno-0-83"></a>            <span class="n">xldata</span><span class="p">[</span><span class="n">xlsheet</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_read_xlsheet</span><span class="p">(</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-84"><a id="pyrevit.interop.xl.load--source--__codelineno-0-84" name="pyrevit.interop.xl.load--source--__codelineno-0-84"></a>                <span class="n">xlsheet</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">datatype</span><span class="o">=</span><span class="n">datatype</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-85"><a id="pyrevit.interop.xl.load--source--__codelineno-0-85" name="pyrevit.interop.xl.load--source--__codelineno-0-85"></a>            <span class="p">)</span>
+</span><span id="pyrevit.interop.xl.load--source--__span-0-86"><a id="pyrevit.interop.xl.load--source--__codelineno-0-86" name="pyrevit.interop.xl.load--source--__codelineno-0-86"></a>    <span class="k">return</span> <span class="n">xldata</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12333,37 +12333,37 @@ leave xlrd's zip handle on .xlsx files open until IronPython's GC runs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/xl.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-89"> 89</a></span>
-<span class="normal"><a href="#__codelineno-0-90"> 90</a></span>
-<span class="normal"><a href="#__codelineno-0-91"> 91</a></span>
-<span class="normal"><a href="#__codelineno-0-92"> 92</a></span>
-<span class="normal"><a href="#__codelineno-0-93"> 93</a></span>
-<span class="normal"><a href="#__codelineno-0-94"> 94</a></span>
-<span class="normal"><a href="#__codelineno-0-95"> 95</a></span>
-<span class="normal"><a href="#__codelineno-0-96"> 96</a></span>
-<span class="normal"><a href="#__codelineno-0-97"> 97</a></span>
-<span class="normal"><a href="#__codelineno-0-98"> 98</a></span>
-<span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#__codelineno-0-101">101</a></span>
-<span class="normal"><a href="#__codelineno-0-102">102</a></span>
-<span class="normal"><a href="#__codelineno-0-103">103</a></span>
-<span class="normal"><a href="#__codelineno-0-104">104</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump</span><span class="p">(</span><span class="n">xlfile</span><span class="p">,</span> <span class="n">datadict</span><span class="p">):</span>
-</span><span id="__span-0-90"><a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="w">    </span><span class="sd">"""Write data to Excel file.</span>
-</span><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a>
-</span><span id="__span-0-92"><a id="__codelineno-0-92" name="__codelineno-0-92"></a><span class="sd">    Creates a worksheet for each item of the input dictionary.</span>
-</span><span id="__span-0-93"><a id="__codelineno-0-93" name="__codelineno-0-93"></a>
-</span><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="sd">        xlfile (str): full path of the target excel file</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a><span class="sd">        datadict (dict[str, list]): dictionary of worksheets names and data</span>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">    """</span>
-</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98"></a>    <span class="n">xlwb</span> <span class="o">=</span> <span class="n">xlsxwriter</span><span class="o">.</span><span class="n">Workbook</span><span class="p">(</span><span class="n">xlfile</span><span class="p">)</span>
-</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a>    <span class="c1"># bold = xlwb.add_format({'bold': True})</span>
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a>    <span class="k">for</span> <span class="n">xlsheetname</span><span class="p">,</span> <span class="n">xlsheetdata</span> <span class="ow">in</span> <span class="n">datadict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a>        <span class="n">xlsheet</span> <span class="o">=</span> <span class="n">xlwb</span><span class="o">.</span><span class="n">add_worksheet</span><span class="p">(</span><span class="n">xlsheetname</span><span class="p">)</span>
-</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102"></a>        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">xlsheetdata</span><span class="p">):</span>
-</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a>            <span class="n">xlsheet</span><span class="o">.</span><span class="n">write_row</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="n">xlwb</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#pyrevit.interop.xl.dump--source--__codelineno-0-104">104</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.xl.dump--source--__span-0-89"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-89" name="pyrevit.interop.xl.dump--source--__codelineno-0-89"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump</span><span class="p">(</span><span class="n">xlfile</span><span class="p">,</span> <span class="n">datadict</span><span class="p">):</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-90"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-90" name="pyrevit.interop.xl.dump--source--__codelineno-0-90"></a><span class="w">    </span><span class="sd">"""Write data to Excel file.</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-91"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-91" name="pyrevit.interop.xl.dump--source--__codelineno-0-91"></a>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-92"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-92" name="pyrevit.interop.xl.dump--source--__codelineno-0-92"></a><span class="sd">    Creates a worksheet for each item of the input dictionary.</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-93"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-93" name="pyrevit.interop.xl.dump--source--__codelineno-0-93"></a>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-94"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-94" name="pyrevit.interop.xl.dump--source--__codelineno-0-94"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-95"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-95" name="pyrevit.interop.xl.dump--source--__codelineno-0-95"></a><span class="sd">        xlfile (str): full path of the target excel file</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-96"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-96" name="pyrevit.interop.xl.dump--source--__codelineno-0-96"></a><span class="sd">        datadict (dict[str, list]): dictionary of worksheets names and data</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-97"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-97" name="pyrevit.interop.xl.dump--source--__codelineno-0-97"></a><span class="sd">    """</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-98"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-98" name="pyrevit.interop.xl.dump--source--__codelineno-0-98"></a>    <span class="n">xlwb</span> <span class="o">=</span> <span class="n">xlsxwriter</span><span class="o">.</span><span class="n">Workbook</span><span class="p">(</span><span class="n">xlfile</span><span class="p">)</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-99"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-99" name="pyrevit.interop.xl.dump--source--__codelineno-0-99"></a>    <span class="c1"># bold = xlwb.add_format({'bold': True})</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-100"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-100" name="pyrevit.interop.xl.dump--source--__codelineno-0-100"></a>    <span class="k">for</span> <span class="n">xlsheetname</span><span class="p">,</span> <span class="n">xlsheetdata</span> <span class="ow">in</span> <span class="n">datadict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-101"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-101" name="pyrevit.interop.xl.dump--source--__codelineno-0-101"></a>        <span class="n">xlsheet</span> <span class="o">=</span> <span class="n">xlwb</span><span class="o">.</span><span class="n">add_worksheet</span><span class="p">(</span><span class="n">xlsheetname</span><span class="p">)</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-102"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-102" name="pyrevit.interop.xl.dump--source--__codelineno-0-102"></a>        <span class="k">for</span> <span class="n">idx</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">xlsheetdata</span><span class="p">):</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-103"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-103" name="pyrevit.interop.xl.dump--source--__codelineno-0-103"></a>            <span class="n">xlsheet</span><span class="o">.</span><span class="n">write_row</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+</span><span id="pyrevit.interop.xl.dump--source--__span-0-104"><a id="pyrevit.interop.xl.dump--source--__codelineno-0-104" name="pyrevit.interop.xl.dump--source--__codelineno-0-104"></a>    <span class="n">xlwb</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12435,7 +12435,7 @@ leave xlrd's zip handle on .xlsx files open until IronPython's GC runs.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

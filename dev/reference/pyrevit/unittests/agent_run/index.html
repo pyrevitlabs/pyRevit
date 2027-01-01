@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12049,27 +12049,27 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/unittests/agent_run.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-6"> 6</a></span>
-<span class="normal"><a href="#__codelineno-0-7"> 7</a></span>
-<span class="normal"><a href="#__codelineno-0-8"> 8</a></span>
-<span class="normal"><a href="#__codelineno-0-9"> 9</a></span>
-<span class="normal"><a href="#__codelineno-0-10">10</a></span>
-<span class="normal"><a href="#__codelineno-0-11">11</a></span>
-<span class="normal"><a href="#__codelineno-0-12">12</a></span>
-<span class="normal"><a href="#__codelineno-0-13">13</a></span>
-<span class="normal"><a href="#__codelineno-0-14">14</a></span>
-<span class="normal"><a href="#__codelineno-0-15">15</a></span>
-<span class="normal"><a href="#__codelineno-0-16">16</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">in_agent_run</span><span class="p">():</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7"></a><span class="w">    </span><span class="sd">"""Return whether the tests are executing inside a ``pyrevit agent run``.</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8"></a>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10"></a><span class="sd">        (bool): False when ``pyrevit.agent`` is unavailable or no run is active.</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11"></a><span class="sd">    """</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a>        <span class="kn">import</span><span class="w"> </span><span class="nn">pyrevit.agent</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14"></a>    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a>        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a>    <span class="k">return</span> <span class="n">pyrevit</span><span class="o">.</span><span class="n">agent</span><span class="o">.</span><span class="n">run_active</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-6"> 6</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-7"> 7</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-8"> 8</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-9"> 9</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-10">10</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-11">11</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-12">12</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-13">13</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-14">14</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-16">16</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-6"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-6" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">in_agent_run</span><span class="p">():</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-7"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-7" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-7"></a><span class="w">    </span><span class="sd">"""Return whether the tests are executing inside a ``pyrevit agent run``.</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-8"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-8" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-8"></a>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-9"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-9" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-9"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-10"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-10" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-10"></a><span class="sd">        (bool): False when ``pyrevit.agent`` is unavailable or no run is active.</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-11"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-11" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-11"></a><span class="sd">    """</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-12"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-12" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-12"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-13"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-13" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-13"></a>        <span class="kn">import</span><span class="w"> </span><span class="nn">pyrevit.agent</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-14"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-14" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-14"></a>    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-15"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-15" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-15"></a>        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="pyrevit.unittests.agent_run.in_agent_run--source--__span-0-16"><a id="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-16" name="pyrevit.unittests.agent_run.in_agent_run--source--__codelineno-0-16"></a>    <span class="k">return</span> <span class="n">pyrevit</span><span class="o">.</span><span class="n">agent</span><span class="o">.</span><span class="n">run_active</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12155,83 +12155,83 @@ from its <code>setUp</code>; its <code>setUpClass</code> still runs.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/unittests/agent_run.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-19">19</a></span>
-<span class="normal"><a href="#__codelineno-0-20">20</a></span>
-<span class="normal"><a href="#__codelineno-0-21">21</a></span>
-<span class="normal"><a href="#__codelineno-0-22">22</a></span>
-<span class="normal"><a href="#__codelineno-0-23">23</a></span>
-<span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a><span class="k">def</span><span class="w"> </span><span class="nf">skip_in_agent_run</span><span class="p">(</span><span class="n">reason</span><span class="p">):</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a><span class="w">    </span><span class="sd">"""Skip a test or test class while an agent run is active.</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21"></a>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22"></a><span class="sd">    An agent run swaps the output window for a headless stand-in and has no</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23"></a><span class="sd">    command bundle, so tests of those command-context features cannot pass.</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a><span class="sd">    Important:</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a><span class="sd">        The condition is evaluated each time a test starts, not at import, so a</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a><span class="sd">        cached test module follows the current run. A decorated class is skipped</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a><span class="sd">        from its ``setUp``; its ``setUpClass`` still runs.</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="sd">        reason (str): Skip reason shown in the test report.</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="sd">        (callable): A decorator for a test method or a ``TestCase`` class.</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a><span class="sd">    """</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">decorate</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>            <span class="n">original_setup</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">setUp</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>            <span class="k">def</span><span class="w"> </span><span class="nf">setUp</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>                <span class="k">if</span> <span class="n">in_agent_run</span><span class="p">():</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">skipTest</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>                <span class="n">original_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>            <span class="n">target</span><span class="o">.</span><span class="n">setUp</span> <span class="o">=</span> <span class="n">setUp</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>            <span class="k">return</span> <span class="n">target</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>        <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>        <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>            <span class="k">if</span> <span class="n">in_agent_run</span><span class="p">():</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">skipTest</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>            <span class="k">return</span> <span class="n">target</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a>        <span class="k">return</span> <span class="n">wrapper</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a>    <span class="k">return</span> <span class="n">decorate</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-57">57</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-19"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-19" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-19"></a><span class="k">def</span><span class="w"> </span><span class="nf">skip_in_agent_run</span><span class="p">(</span><span class="n">reason</span><span class="p">):</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-20"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-20" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-20"></a><span class="w">    </span><span class="sd">"""Skip a test or test class while an agent run is active.</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-21"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-21" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-21"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-22"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-22" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-22"></a><span class="sd">    An agent run swaps the output window for a headless stand-in and has no</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-23"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-23" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-23"></a><span class="sd">    command bundle, so tests of those command-context features cannot pass.</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-24"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-24" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-24"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-25"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-25" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-25"></a><span class="sd">    Important:</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-26"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-26" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-26"></a><span class="sd">        The condition is evaluated each time a test starts, not at import, so a</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-27"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-27" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-27"></a><span class="sd">        cached test module follows the current run. A decorated class is skipped</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-28"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-28" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-28"></a><span class="sd">        from its ``setUp``; its ``setUpClass`` still runs.</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-29"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-29" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-29"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-30"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-30" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-30"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-31"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-31" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-31"></a><span class="sd">        reason (str): Skip reason shown in the test report.</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-32"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-32" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-32"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-33"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-33" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-33"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-34"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-34" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-34"></a><span class="sd">        (callable): A decorator for a test method or a ``TestCase`` class.</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-35"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-35" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-35"></a><span class="sd">    """</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-36"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-36" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-36"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-37"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-37" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-37"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">decorate</span><span class="p">(</span><span class="n">target</span><span class="p">):</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-38"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-38" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-38"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-39"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-39" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-39"></a>            <span class="n">original_setup</span> <span class="o">=</span> <span class="n">target</span><span class="o">.</span><span class="n">setUp</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-40"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-40" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-40"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-41"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-41" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-41"></a>            <span class="k">def</span><span class="w"> </span><span class="nf">setUp</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-42"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-42" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-42"></a>                <span class="k">if</span> <span class="n">in_agent_run</span><span class="p">():</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-43"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-43" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-43"></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">skipTest</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-44"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-44" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-44"></a>                <span class="n">original_setup</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-45"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-45" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-45"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-46"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-46" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-46"></a>            <span class="n">target</span><span class="o">.</span><span class="n">setUp</span> <span class="o">=</span> <span class="n">setUp</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-47"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-47" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-47"></a>            <span class="k">return</span> <span class="n">target</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-48"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-48" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-48"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-49"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-49" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-49"></a>        <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-50"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-50" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-50"></a>        <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-51"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-51" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-51"></a>            <span class="k">if</span> <span class="n">in_agent_run</span><span class="p">():</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-52"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-52" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-52"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">skipTest</span><span class="p">(</span><span class="n">reason</span><span class="p">)</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-53"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-53" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-53"></a>            <span class="k">return</span> <span class="n">target</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-54"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-54" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-54"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-55"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-55" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-55"></a>        <span class="k">return</span> <span class="n">wrapper</span>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-56"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-56" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-56"></a>
+</span><span id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__span-0-57"><a id="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-57" name="pyrevit.unittests.agent_run.skip_in_agent_run--source--__codelineno-0-57"></a>    <span class="k">return</span> <span class="n">decorate</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12303,7 +12303,7 @@ from its <code>setUp</code>; its <code>setUpClass</code> still runs.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

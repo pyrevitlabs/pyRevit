@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12464,21 +12464,21 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/routes/server/serverinfo.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">host</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">process_id</span><span class="p">,</span> <span class="n">server_host</span><span class="p">,</span> <span class="n">server_port</span><span class="p">):</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a>    <span class="c1"># host app info</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">host</span> <span class="o">=</span> <span class="n">host</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">version</span> <span class="o">=</span> <span class="n">version</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">process_id</span> <span class="o">=</span> <span class="n">process_id</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>    <span class="c1"># server info</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">server_host</span> <span class="o">=</span> <span class="n">server_host</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">server_port</span> <span class="o">=</span> <span class="n">server_port</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-27"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-27" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-27"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">host</span><span class="p">,</span> <span class="n">version</span><span class="p">,</span> <span class="n">process_id</span><span class="p">,</span> <span class="n">server_host</span><span class="p">,</span> <span class="n">server_port</span><span class="p">):</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-28"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-28" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-28"></a>    <span class="c1"># host app info</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-29"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-29" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-29"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">host</span> <span class="o">=</span> <span class="n">host</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-30"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-30" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-30"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">version</span> <span class="o">=</span> <span class="n">version</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-31"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-31" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-31"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">process_id</span> <span class="o">=</span> <span class="n">process_id</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-32"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-32" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-32"></a>    <span class="c1"># server info</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-33"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-33" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-33"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">server_host</span> <span class="o">=</span> <span class="n">server_host</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__span-0-34"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-34" name="pyrevit.routes.server.serverinfo.RoutesServerInfo--source--__codelineno-0-34"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">server_port</span> <span class="o">=</span> <span class="n">server_port</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -12611,17 +12611,17 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/server/serverinfo.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_cache_data</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="w">    </span><span class="sd">"""Get json string of this instance."""</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>    <span class="n">data_dict</span> <span class="o">=</span> <span class="n">OrderedDict</span><span class="p">()</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>        <span class="n">data_dict</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>    <span class="k">return</span> <span class="n">data_dict</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-41">41</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__span-0-36"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-36" name="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_cache_data</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__span-0-37"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-37" name="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-37"></a><span class="w">    </span><span class="sd">"""Get json string of this instance."""</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__span-0-38"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-38" name="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-38"></a>    <span class="n">data_dict</span> <span class="o">=</span> <span class="n">OrderedDict</span><span class="p">()</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__span-0-39"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-39" name="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-39"></a>    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__span-0-40"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-40" name="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-40"></a>        <span class="n">data_dict</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+</span><span id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__span-0-41"><a id="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-41" name="pyrevit.routes.server.serverinfo.RoutesServerInfo.get_cache_data--source--__codelineno-0-41"></a>    <span class="k">return</span> <span class="n">data_dict</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12676,19 +12676,19 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/server/serverinfo.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-120">120</a></span>
-<span class="normal"><a href="#__codelineno-0-121">121</a></span>
-<span class="normal"><a href="#__codelineno-0-122">122</a></span>
-<span class="normal"><a href="#__codelineno-0-123">123</a></span>
-<span class="normal"><a href="#__codelineno-0-124">124</a></span>
-<span class="normal"><a href="#__codelineno-0-125">125</a></span>
-<span class="normal"><a href="#__codelineno-0-126">126</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-120"><a id="__codelineno-0-120" name="__codelineno-0-120"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_registered_servers</span><span class="p">():</span>
-</span><span id="__span-0-121"><a id="__codelineno-0-121" name="__codelineno-0-121"></a><span class="w">    </span><span class="sd">"""Get all registered servers on this machine.</span>
-</span><span id="__span-0-122"><a id="__codelineno-0-122" name="__codelineno-0-122"></a>
-</span><span id="__span-0-123"><a id="__codelineno-0-123" name="__codelineno-0-123"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-124"><a id="__codelineno-0-124" name="__codelineno-0-124"></a><span class="sd">        (list[RoutesServerInfo]): list of registered servers</span>
-</span><span id="__span-0-125"><a id="__codelineno-0-125" name="__codelineno-0-125"></a><span class="sd">    """</span>
-</span><span id="__span-0-126"><a id="__codelineno-0-126" name="__codelineno-0-126"></a>    <span class="k">return</span> <span class="n">_get_all_serverinfo</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-120">120</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-121">121</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-126">126</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-120"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-120" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-120"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_registered_servers</span><span class="p">():</span>
+</span><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-121"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-121" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-121"></a><span class="w">    </span><span class="sd">"""Get all registered servers on this machine.</span>
+</span><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-122"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-122" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-122"></a>
+</span><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-123"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-123" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-123"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-124"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-124" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-124"></a><span class="sd">        (list[RoutesServerInfo]): list of registered servers</span>
+</span><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-125"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-125" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-125"></a><span class="sd">    """</span>
+</span><span id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__span-0-126"><a id="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-126" name="pyrevit.routes.server.serverinfo.get_registered_servers--source--__codelineno-0-126"></a>    <span class="k">return</span> <span class="n">_get_all_serverinfo</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12711,19 +12711,19 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/server/serverinfo.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-129">129</a></span>
-<span class="normal"><a href="#__codelineno-0-130">130</a></span>
-<span class="normal"><a href="#__codelineno-0-131">131</a></span>
-<span class="normal"><a href="#__codelineno-0-132">132</a></span>
-<span class="normal"><a href="#__codelineno-0-133">133</a></span>
-<span class="normal"><a href="#__codelineno-0-134">134</a></span>
-<span class="normal"><a href="#__codelineno-0-135">135</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-129"><a id="__codelineno-0-129" name="__codelineno-0-129"></a><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">():</span>
-</span><span id="__span-0-130"><a id="__codelineno-0-130" name="__codelineno-0-130"></a><span class="w">    </span><span class="sd">"""Register host:port for this host instance."""</span>
-</span><span id="__span-0-131"><a id="__codelineno-0-131" name="__codelineno-0-131"></a>    <span class="n">data_file</span> <span class="o">=</span> <span class="n">_get_host_serverinfo_file</span><span class="p">()</span>
-</span><span id="__span-0-132"><a id="__codelineno-0-132" name="__codelineno-0-132"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
-</span><span id="__span-0-133"><a id="__codelineno-0-133" name="__codelineno-0-133"></a>        <span class="k">return</span> <span class="n">_read_serverinfo</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>
-</span><span id="__span-0-134"><a id="__codelineno-0-134" name="__codelineno-0-134"></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-135"><a id="__codelineno-0-135" name="__codelineno-0-135"></a>        <span class="k">return</span> <span class="n">_get_new_serverinfo</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.register--source--__codelineno-0-135">135</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-129"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-129" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-129"></a><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">():</span>
+</span><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-130"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-130" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-130"></a><span class="w">    </span><span class="sd">"""Register host:port for this host instance."""</span>
+</span><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-131"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-131" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-131"></a>    <span class="n">data_file</span> <span class="o">=</span> <span class="n">_get_host_serverinfo_file</span><span class="p">()</span>
+</span><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-132"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-132" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-132"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
+</span><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-133"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-133" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-133"></a>        <span class="k">return</span> <span class="n">_read_serverinfo</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>
+</span><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-134"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-134" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-134"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.routes.server.serverinfo.register--source--__span-0-135"><a id="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-135" name="pyrevit.routes.server.serverinfo.register--source--__codelineno-0-135"></a>        <span class="k">return</span> <span class="n">_get_new_serverinfo</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12746,15 +12746,15 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/server/serverinfo.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-138">138</a></span>
-<span class="normal"><a href="#__codelineno-0-139">139</a></span>
-<span class="normal"><a href="#__codelineno-0-140">140</a></span>
-<span class="normal"><a href="#__codelineno-0-141">141</a></span>
-<span class="normal"><a href="#__codelineno-0-142">142</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-138"><a id="__codelineno-0-138" name="__codelineno-0-138"></a><span class="k">def</span><span class="w"> </span><span class="nf">unregister</span><span class="p">():</span>
-</span><span id="__span-0-139"><a id="__codelineno-0-139" name="__codelineno-0-139"></a><span class="w">    </span><span class="sd">"""Remove registered server host:port for this host instance."""</span>
-</span><span id="__span-0-140"><a id="__codelineno-0-140" name="__codelineno-0-140"></a>    <span class="n">data_file</span> <span class="o">=</span> <span class="n">_get_host_serverinfo_file</span><span class="p">()</span>
-</span><span id="__span-0-141"><a id="__codelineno-0-141" name="__codelineno-0-141"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
-</span><span id="__span-0-142"><a id="__codelineno-0-142" name="__codelineno-0-142"></a>        <span class="n">appdata</span><span class="o">.</span><span class="n">garbage_data_file</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-138">138</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-142">142</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.server.serverinfo.unregister--source--__span-0-138"><a id="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-138" name="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-138"></a><span class="k">def</span><span class="w"> </span><span class="nf">unregister</span><span class="p">():</span>
+</span><span id="pyrevit.routes.server.serverinfo.unregister--source--__span-0-139"><a id="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-139" name="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-139"></a><span class="w">    </span><span class="sd">"""Remove registered server host:port for this host instance."""</span>
+</span><span id="pyrevit.routes.server.serverinfo.unregister--source--__span-0-140"><a id="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-140" name="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-140"></a>    <span class="n">data_file</span> <span class="o">=</span> <span class="n">_get_host_serverinfo_file</span><span class="p">()</span>
+</span><span id="pyrevit.routes.server.serverinfo.unregister--source--__span-0-141"><a id="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-141" name="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-141"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
+</span><span id="pyrevit.routes.server.serverinfo.unregister--source--__span-0-142"><a id="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-142" name="pyrevit.routes.server.serverinfo.unregister--source--__codelineno-0-142"></a>        <span class="n">appdata</span><span class="o">.</span><span class="n">garbage_data_file</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12826,7 +12826,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

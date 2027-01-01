@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../styles.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12392,7 +12392,7 @@
 <tr>
 <td><strong><code>pyRevit Release</code></strong></td>
 <td><a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/release.yml"><code>release.yml</code></a></td>
-<td>On <code>v*</code> tag pushes, waits for CI, runs <code>dotnet run -- release pack sign publish</code> under <strong><code>production</code></strong>, attaches signed <code>bin-v{version}.zip</code> and the <a href="#standalone-pyrevit-doctorexe">standalone <code>pyrevit-doctor.exe</code></a> to the draft GitHub Release, then notifies linked issues.</td>
+<td>On <code>v*</code> tag pushes, waits for CI, runs <code>dotnet run -- release pack sign publish</code> under <strong><code>production</code></strong>, attaches signed <code>bin-v{version}.zip</code> and the <a href="#standalone-pyrevit-doctorexe">standalone <code>pyrevit-doctor.exe</code></a> to the draft GitHub Release.</td>
 </tr>
 <tr>
 <td><strong><code>Update Winget manifests</code></strong></td>
@@ -12403,6 +12403,11 @@
 <td><strong><code>Push Chocolatey packages</code></strong></td>
 <td><a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/choco.yml"><code>choco.yml</code></a></td>
 <td>After a GitHub release is <strong>published</strong>, downloads the signed <code>pyrevit</code> and <code>pyrevit-cli</code> <code>.nupkg</code> files from that release and runs <code>dotnet run -- choco</code> under <strong><code>production</code></strong> to push them to the Chocolatey community feed. Can also be dispatched with a release tag to push again.</td>
+</tr>
+<tr>
+<td><strong><code>Notify issues of a release</code></strong></td>
+<td><a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/notify-release.yml"><code>notify-release.yml</code></a></td>
+<td>After a GitHub release with a <code>v*</code> tag is <strong>published</strong>, or a pre-release becomes a full release, runs <code>dotnet run -- notify</code> to comment on every issue named in the subject of a commit that is in no earlier published release. Pre-releases and drafts don't count as one. Can also be dispatched with a release tag. Every run posts new comments, also when a release is marked as a pre-release and then as a full release again.</td>
 </tr>
 <tr>
 <td><strong><code>pyRevit Revit integration tests</code></strong></td>
@@ -12730,7 +12735,7 @@
 <p>Pushing the tag triggers two workflows in parallel:</p>
 <ul>
 <li><strong><code>ci.yml</code></strong> rebuilds DLLs on the tagged commit and uploads <code>unsigned-bin-&lt;sha&gt;</code> (DLLs only; the <code>release</code> job builds the installers).</li>
-<li><strong><code>release.yml</code></strong> starts immediately and polls for the matching CI run (via <code>gh run watch</code>). The <strong><code>release</code></strong> job downloads CI artifacts, runs <code>dotnet run -- release pack sign publish</code> under <strong><code>production</code></strong> (sign via <code>sign code trusted-signing</code>, draft GitHub Release including signed <code>bin-v{version}.zip</code> for <code>pyrevit clone --branch=v*</code>, the standalone <code>pyrevit-doctor.exe</code> and the signed Chocolatey <code>.nupkg</code> files). <strong><code>notify</code></strong> then posts to linked issues. After you publish the draft release, <strong><code>winget.yml</code></strong> submits WinGet manifest PRs and <strong><code>choco.yml</code></strong> pushes the Chocolatey packages.</li>
+<li><strong><code>release.yml</code></strong> starts immediately and polls for the matching CI run (via <code>gh run watch</code>). The <strong><code>release</code></strong> job downloads CI artifacts, runs <code>dotnet run -- release pack sign publish</code> under <strong><code>production</code></strong> (sign via <code>sign code trusted-signing</code>, draft GitHub Release including signed <code>bin-v{version}.zip</code> for <code>pyrevit clone --branch=v*</code>, the standalone <code>pyrevit-doctor.exe</code> and the signed Chocolatey <code>.nupkg</code> files). After you publish the draft release, <strong><code>winget.yml</code></strong> submits WinGet manifest PRs, <strong><code>choco.yml</code></strong> pushes the Chocolatey packages and <strong><code>notify-release.yml</code></strong> comments on the linked issues.</li>
 </ul>
 </li>
 <li>
@@ -12739,8 +12744,8 @@
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Manual re-run</p>
-<p>Running <strong><code>workflow_dispatch</code></strong> on <code>release.yml</code> is supported but the <code>if</code> guard still requires <code>github.ref_type == 'tag'</code>, so the dispatch must be invoked against an existing <code>v*</code> tag — not a branch. Use it to retry a failed release without re-pushing the tag.</p>
-<p>The dispatch takes three inputs: <code>notify_only</code> (run only the <code>notify</code> job, for example to re-post the release URL to linked issues), <code>release_url</code> (the published release URL passed to <code>notify</code> — required when <code>notify_only</code> is set), and <code>tag_ref</code> (the <code>v*</code> tag the run checks out).</p>
+<p>To retry a failed release without re-pushing the tag, re-run the failed <code>release.yml</code> run from the Actions tab.</p>
+<p>If linked issues were not notified, dispatch <code>notify-release.yml</code> with the tag of the published release. The run uses the code of that tag, so it stops for a release from before <code>notify-release.yml</code> was added.</p>
 </div>
 <h3 id="post-release">Post-release</h3>
 <p>Bump <strong><code>develop</code></strong> to the next development version so subsequent WIP builds carry the right number. Increment the patch component in both version files and commit them together:</p>
@@ -12884,10 +12889,8 @@
 <li><strong>Release fails on <code>Sign Choco Package</code></strong>: this step uses the <code>dotnet sign</code> CLI (installed via <code>dotnet tool install --global sign --prerelease</code>) and authenticates to Azure Trusted Signing via the <code>AZURE_TENANT_ID</code> / <code>AZURE_CLIENT_ID</code> / <code>AZURE_CLIENT_SECRET</code> env vars (DefaultAzureCredential chain). Common causes: (a) the certificate profile lacks the <code>1.3.6.1.5.5.7.3.3</code> Code Signing EKU required for NuGet author signing; (b) the App Registration is missing the <code>Trusted Signing Certificate Profile Signer</code> role on the Signing Account; (c) the <code>--prerelease</code> flag was removed and <code>sign</code> is no longer marked prerelease (drop <code>--prerelease</code> once the tool has a stable GA release). <code>Azure/artifact-signing-action</code> is not an option for the <code>.nupkg</code>: its v2.0.0 PowerShell module routes <code>.nupkg</code> to <code>signtool.exe</code>, which doesn't recognize the format. Verify upstream NuGet support before changing this.</li>
 <li><strong>Signing step fails (DLLs or installers)</strong>: verify the <code>production</code> environment secrets above are present and not expired.</li>
 <li><strong>Choco push fails</strong>: it runs in <strong><code>choco.yml</code></strong> after the release is published, not in <code>release.yml</code>. Check <code>CHOCO_TOKEN</code> in the <strong><code>production</code></strong> environment and that the published release carries <code>pyrevit.&lt;version&gt;.nupkg</code> and <code>pyrevit-cli.&lt;version&gt;.nupkg</code> (both are built by <code>Build Choco Package</code> in the <strong><code>release</code></strong> job). Run <strong><code>choco.yml</code></strong> again with the release tag; a package version the feed already has is skipped.</li>
-<li><strong>Draft release exists but issues were not notified</strong>: check the <strong><code>notify</code></strong> job log. If <code>notify</code> succeeded but no comments appeared, commits since the previous tag must include <code>#&lt;issue&gt;</code> in the message. If <code>notify</code> failed with 403, confirm the job has <code>issues: write</code> and is <strong>not</strong> assigned to the <code>production</code> environment (environment deployment tokens can block issue comments).</li>
-<li><strong>Notify hit GitHub secondary rate limit</strong>: large merges can reference many issues; GitHub may throttle rapid comment creation (<code>SecondaryRateLimitExceededException</code>). The notify step uses <code>continue-on-error: true</code> so <strong><code>build</code></strong> / <strong><code>wip</code></strong> / <strong><code>release</code></strong> are unaffected. <code>NotifyIssuesModule</code> throttles comments and stops gracefully when rate-limited — check logs for <code>Posted X of Y</code> and re-run <strong><code>notify</code></strong> later if needed.</li>
-<li><strong>Notify failed on empty <code>release_url</code></strong>: in a tag-triggered run, the <strong><code>release</code></strong> job did not write <code>dist/github-release-url.txt</code> during publish (check <strong><code>Run release pipeline</code></strong> logs for <code>Deployment GitHub</code>). Re-run <strong><code>release</code></strong>, then re-run <strong><code>notify</code></strong>. In a manual <code>notify_only</code> dispatch, the URL comes from the <code>release_url</code> input instead, so check that input before re-running. The notify job does not look up releases by tag, because tags containing <code>+</code> break <code>gh release view</code>.</li>
-<li><strong>Draft release exists but <code>notify</code> did not run</strong>: the <strong><code>release</code></strong> job must finish successfully before <strong><code>notify</code></strong> starts. Fix or re-run <strong><code>release</code></strong>, then re-run <strong><code>notify</code></strong> if the draft release URL is already available.</li>
+<li><strong>Release is published but issues were not notified</strong>: check the <strong><code>Notify issues of a release</code></strong> run. If it succeeded but no comments appeared, commits that are new in this release must include <code>#&lt;issue&gt;</code> in the subject; the body is not read. If it failed with 403, confirm the job has <code>issues: write</code> and is <strong>not</strong> assigned to the <code>production</code> environment (environment deployment tokens can block issue comments).</li>
+<li><strong>Notify hit GitHub secondary rate limit</strong>: large merges can reference many issues; GitHub may throttle rapid comment creation (<code>SecondaryRateLimitExceededException</code>). <code>NotifyIssuesModule</code> throttles comments and stops when rate-limited, and the run fails. For a release, a new run comments again on the issues that were already notified.</li>
 <li><strong>WinGet validation fails with <code>0x8A150056</code> / <code>elevationProhibited</code></strong>: WinGet's validation VM uses an administrator-capable account. Inno user installers built with <code>PrivilegesRequired=lowest</code> still block installation there even after removing <code>ElevationRequirement: elevationProhibited</code> from the manifest (WinGet reads the restriction from the installer). The <code>winget</code> pipeline publishes <strong>machine-scope admin installers only</strong> and strips <code>elevationProhibited</code> if <code>wingetcreate</code> adds it. Per-user installers remain on GitHub Releases. Pushing a manifest update to the winget-pkgs PR re-triggers validation automatically (<code>@wingetbot run</code> requires Moderator).</li>
 <li><strong><code>pyrevit clone --branch=v*</code> fails to find binaries</strong>: the GitHub Release for that tag must be <strong>published</strong> (draft assets are not anonymous). Confirm <code>bin-v{version}.zip</code> is listed on the release, then retry. Use <code>--skip-bin</code> only when you will sideload <code>bin/</code> yourself.</li>
 </ul>
@@ -12954,7 +12957,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

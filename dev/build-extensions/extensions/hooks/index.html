@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../styles.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12519,14 +12519,14 @@ See <a href="../../scripting/dotnet/">Anatomy of .NET (C#, VB) Scripts</a>  for 
 <h3 id="command-before-execcmd-id"><code>command-before-exec[&lt;cmd-id&gt;].*</code></h3>
 <p>This hook is executed when the command with id <code>&lt;cmd-id&gt;</code> is being executed in Revit.</p>
 <p>For example:</p>
-<div class="language-text highlight"><pre><span></span><code>`command-before-exec[ID_INPLACE_COMPONENT].py`
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>`command-before-exec[ID_INPLACE_COMPONENT].py`
+</span></code></pre></div>
 <p>is executed just before the <strong>Model-In Place</strong> (<code>ID_INPLACE_COMPONENT</code>) tool is executed in Revit. You can use these hooks to notify users of certain standards before the user can use the tool.</p>
 <h3 id="command-can-execcmd-id"><code>command-can-exec[&lt;cmd-id&gt;].*</code></h3>
 <p>This hook is executed when Revit wants to know if the command with id <code>&lt;cmd-id&gt;</code> is available in the current context or not.</p>
 <p>For example:</p>
-<div class="language-text highlight"><pre><span></span><code>`command-can-exec[ID_INPLACE_COMPONENT].py`
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>`command-can-exec[ID_INPLACE_COMPONENT].py`
+</span></code></pre></div>
 <p>is executed, when the user switchs to the tab that contains the <strong>Model-In Place</strong> (<code>ID_INPLACE_COMPONENT</code>) tool. At this point, pyRevit calls this hook (initiated by the <code>CanExecute</code> event in Revit) to check whether this tools is available or not. The hook script needs to return <code>True</code> or <code>False</code> to Enable or Disable the tool in the Revit user interface.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">EXEC_PARAMS</span><span class="o">.</span><span class="n">event_args</span><span class="o">.</span><span class="n">ActiveDocument</span><span class="o">.</span><span class="n">Title</span><span class="p">)</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
@@ -12610,7 +12610,7 @@ See <a href="../../scripting/dotnet/">Anatomy of .NET (C#, VB) Scripts</a>  for 
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

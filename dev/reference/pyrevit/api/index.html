@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../styles.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12056,19 +12056,19 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/api.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_product_serial_number</span><span class="p">():</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="w">    </span><span class="sd">"""Return serial number of running host instance.</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="sd">        (str): Serial number</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="sd">    """</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="k">return</span> <span class="n">UIFrameworkServices</span><span class="o">.</span><span class="n">InfoCenterService</span><span class="o">.</span><span class="n">ProductSerialNumber</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.api.get_product_serial_number--source--__codelineno-0-47">47</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.api.get_product_serial_number--source--__span-0-41"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-41" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_product_serial_number</span><span class="p">():</span>
+</span><span id="pyrevit.api.get_product_serial_number--source--__span-0-42"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-42" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-42"></a><span class="w">    </span><span class="sd">"""Return serial number of running host instance.</span>
+</span><span id="pyrevit.api.get_product_serial_number--source--__span-0-43"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-43" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-43"></a>
+</span><span id="pyrevit.api.get_product_serial_number--source--__span-0-44"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-44" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-44"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.api.get_product_serial_number--source--__span-0-45"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-45" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-45"></a><span class="sd">        (str): Serial number</span>
+</span><span id="pyrevit.api.get_product_serial_number--source--__span-0-46"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-46" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-46"></a><span class="sd">    """</span>
+</span><span id="pyrevit.api.get_product_serial_number--source--__span-0-47"><a id="pyrevit.api.get_product_serial_number--source--__codelineno-0-47" name="pyrevit.api.get_product_serial_number--source--__codelineno-0-47"></a>    <span class="k">return</span> <span class="n">UIFrameworkServices</span><span class="o">.</span><span class="n">InfoCenterService</span><span class="o">.</span><span class="n">ProductSerialNumber</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12114,19 +12114,19 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/api.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_product_demo</span><span class="p">():</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="w">    </span><span class="sd">"""Determine if product is using demo license.</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">        (bool): True if product is using demo license</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">    """</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>    <span class="k">return</span> <span class="n">get_product_serial_number</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"000-00000000"</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pyrevit.api.is_product_demo--source--__codelineno-0-56">56</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.api.is_product_demo--source--__span-0-50"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-50" name="pyrevit.api.is_product_demo--source--__codelineno-0-50"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_product_demo</span><span class="p">():</span>
+</span><span id="pyrevit.api.is_product_demo--source--__span-0-51"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-51" name="pyrevit.api.is_product_demo--source--__codelineno-0-51"></a><span class="w">    </span><span class="sd">"""Determine if product is using demo license.</span>
+</span><span id="pyrevit.api.is_product_demo--source--__span-0-52"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-52" name="pyrevit.api.is_product_demo--source--__codelineno-0-52"></a>
+</span><span id="pyrevit.api.is_product_demo--source--__span-0-53"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-53" name="pyrevit.api.is_product_demo--source--__codelineno-0-53"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.api.is_product_demo--source--__span-0-54"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-54" name="pyrevit.api.is_product_demo--source--__codelineno-0-54"></a><span class="sd">        (bool): True if product is using demo license</span>
+</span><span id="pyrevit.api.is_product_demo--source--__span-0-55"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-55" name="pyrevit.api.is_product_demo--source--__codelineno-0-55"></a><span class="sd">    """</span>
+</span><span id="pyrevit.api.is_product_demo--source--__span-0-56"><a id="pyrevit.api.is_product_demo--source--__codelineno-0-56" name="pyrevit.api.is_product_demo--source--__codelineno-0-56"></a>    <span class="k">return</span> <span class="n">get_product_serial_number</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"000-00000000"</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12203,27 +12203,27 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/api.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_api_object</span><span class="p">(</span><span class="n">data_type</span><span class="p">):</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="w">    </span><span class="sd">"""Check if given object belongs to Revit API.</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">        data_type (object): Object to check</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">        (bool): True if object belongs to Revit API</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">    """</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data_type</span><span class="p">,</span> <span class="s2">"GetType"</span><span class="p">):</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>        <span class="k">return</span> <span class="s2">"Autodesk.Revit."</span> <span class="ow">in</span> <span class="n">data_type</span><span class="o">.</span><span class="n">GetType</span><span class="p">()</span><span class="o">.</span><span class="n">Namespace</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.api.is_api_object--source--__codelineno-0-69">69</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.api.is_api_object--source--__span-0-59"><a id="pyrevit.api.is_api_object--source--__codelineno-0-59" name="pyrevit.api.is_api_object--source--__codelineno-0-59"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_api_object</span><span class="p">(</span><span class="n">data_type</span><span class="p">):</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-60"><a id="pyrevit.api.is_api_object--source--__codelineno-0-60" name="pyrevit.api.is_api_object--source--__codelineno-0-60"></a><span class="w">    </span><span class="sd">"""Check if given object belongs to Revit API.</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-61"><a id="pyrevit.api.is_api_object--source--__codelineno-0-61" name="pyrevit.api.is_api_object--source--__codelineno-0-61"></a>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-62"><a id="pyrevit.api.is_api_object--source--__codelineno-0-62" name="pyrevit.api.is_api_object--source--__codelineno-0-62"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-63"><a id="pyrevit.api.is_api_object--source--__codelineno-0-63" name="pyrevit.api.is_api_object--source--__codelineno-0-63"></a><span class="sd">        data_type (object): Object to check</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-64"><a id="pyrevit.api.is_api_object--source--__codelineno-0-64" name="pyrevit.api.is_api_object--source--__codelineno-0-64"></a>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-65"><a id="pyrevit.api.is_api_object--source--__codelineno-0-65" name="pyrevit.api.is_api_object--source--__codelineno-0-65"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-66"><a id="pyrevit.api.is_api_object--source--__codelineno-0-66" name="pyrevit.api.is_api_object--source--__codelineno-0-66"></a><span class="sd">        (bool): True if object belongs to Revit API</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-67"><a id="pyrevit.api.is_api_object--source--__codelineno-0-67" name="pyrevit.api.is_api_object--source--__codelineno-0-67"></a><span class="sd">    """</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-68"><a id="pyrevit.api.is_api_object--source--__codelineno-0-68" name="pyrevit.api.is_api_object--source--__codelineno-0-68"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data_type</span><span class="p">,</span> <span class="s2">"GetType"</span><span class="p">):</span>
+</span><span id="pyrevit.api.is_api_object--source--__span-0-69"><a id="pyrevit.api.is_api_object--source--__codelineno-0-69" name="pyrevit.api.is_api_object--source--__codelineno-0-69"></a>        <span class="k">return</span> <span class="s2">"Autodesk.Revit."</span> <span class="ow">in</span> <span class="n">data_type</span><span class="o">.</span><span class="n">GetType</span><span class="p">()</span><span class="o">.</span><span class="n">Namespace</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12295,7 +12295,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

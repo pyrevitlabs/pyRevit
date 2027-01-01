@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12611,69 +12611,69 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-507">507</a></span>
-<span class="normal"><a href="#__codelineno-0-508">508</a></span>
-<span class="normal"><a href="#__codelineno-0-509">509</a></span>
-<span class="normal"><a href="#__codelineno-0-510">510</a></span>
-<span class="normal"><a href="#__codelineno-0-511">511</a></span>
-<span class="normal"><a href="#__codelineno-0-512">512</a></span>
-<span class="normal"><a href="#__codelineno-0-513">513</a></span>
-<span class="normal"><a href="#__codelineno-0-514">514</a></span>
-<span class="normal"><a href="#__codelineno-0-515">515</a></span>
-<span class="normal"><a href="#__codelineno-0-516">516</a></span>
-<span class="normal"><a href="#__codelineno-0-517">517</a></span>
-<span class="normal"><a href="#__codelineno-0-518">518</a></span>
-<span class="normal"><a href="#__codelineno-0-519">519</a></span>
-<span class="normal"><a href="#__codelineno-0-520">520</a></span>
-<span class="normal"><a href="#__codelineno-0-521">521</a></span>
-<span class="normal"><a href="#__codelineno-0-522">522</a></span>
-<span class="normal"><a href="#__codelineno-0-523">523</a></span>
-<span class="normal"><a href="#__codelineno-0-524">524</a></span>
-<span class="normal"><a href="#__codelineno-0-525">525</a></span>
-<span class="normal"><a href="#__codelineno-0-526">526</a></span>
-<span class="normal"><a href="#__codelineno-0-527">527</a></span>
-<span class="normal"><a href="#__codelineno-0-528">528</a></span>
-<span class="normal"><a href="#__codelineno-0-529">529</a></span>
-<span class="normal"><a href="#__codelineno-0-530">530</a></span>
-<span class="normal"><a href="#__codelineno-0-531">531</a></span>
-<span class="normal"><a href="#__codelineno-0-532">532</a></span>
-<span class="normal"><a href="#__codelineno-0-533">533</a></span>
-<span class="normal"><a href="#__codelineno-0-534">534</a></span>
-<span class="normal"><a href="#__codelineno-0-535">535</a></span>
-<span class="normal"><a href="#__codelineno-0-536">536</a></span>
-<span class="normal"><a href="#__codelineno-0-537">537</a></span>
-<span class="normal"><a href="#__codelineno-0-538">538</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-507"><a id="__codelineno-0-507" name="__codelineno-0-507"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_available</span><span class="p">():</span>
-</span><span id="__span-0-508"><a id="__codelineno-0-508" name="__codelineno-0-508"></a><span class="w">    </span><span class="sd">"""Check if ADC service is available.</span>
-</span><span id="__span-0-509"><a id="__codelineno-0-509" name="__codelineno-0-509"></a><span class="sd">    Falls back to process detection if API calls fail."""</span>
-</span><span id="__span-0-510"><a id="__codelineno-0-510" name="__codelineno-0-510"></a>    <span class="k">if</span> <span class="n">API_PUBLIC</span><span class="p">:</span>
-</span><span id="__span-0-511"><a id="__codelineno-0-511" name="__codelineno-0-511"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-512"><a id="__codelineno-0-512" name="__codelineno-0-512"></a>            <span class="n">client</span> <span class="o">=</span> <span class="n">_get_pub_client</span><span class="p">()</span>
-</span><span id="__span-0-513"><a id="__codelineno-0-513" name="__codelineno-0-513"></a>            <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-514"><a id="__codelineno-0-514" name="__codelineno-0-514"></a>                <span class="n">client</span><span class="o">.</span><span class="n">GetDesktopConnectorInfo</span><span class="p">()</span>
-</span><span id="__span-0-515"><a id="__codelineno-0-515" name="__codelineno-0-515"></a>                <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-0-516"><a id="__codelineno-0-516" name="__codelineno-0-516"></a>            <span class="k">finally</span><span class="p">:</span>
-</span><span id="__span-0-517"><a id="__codelineno-0-517" name="__codelineno-0-517"></a>                <span class="n">client</span><span class="o">.</span><span class="n">Dispose</span><span class="p">()</span>
-</span><span id="__span-0-518"><a id="__codelineno-0-518" name="__codelineno-0-518"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
-</span><span id="__span-0-519"><a id="__codelineno-0-519" name="__codelineno-0-519"></a>            <span class="k">pass</span>
-</span><span id="__span-0-520"><a id="__codelineno-0-520" name="__codelineno-0-520"></a>    <span class="k">if</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-521"><a id="__codelineno-0-521" name="__codelineno-0-521"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-522"><a id="__codelineno-0-522" name="__codelineno-0-522"></a>            <span class="n">_get_adc</span><span class="p">()</span><span class="o">.</span><span class="n">Discover</span><span class="p">()</span>
-</span><span id="__span-0-523"><a id="__codelineno-0-523" name="__codelineno-0-523"></a>            <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-0-524"><a id="__codelineno-0-524" name="__codelineno-0-524"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
-</span><span id="__span-0-525"><a id="__codelineno-0-525" name="__codelineno-0-525"></a>            <span class="k">pass</span>
-</span><span id="__span-0-526"><a id="__codelineno-0-526" name="__codelineno-0-526"></a>    <span class="c1"># Filesystem fallback: ADC process running + workspace dirs exist</span>
-</span><span id="__span-0-527"><a id="__codelineno-0-527" name="__codelineno-0-527"></a>    <span class="c1"># Verify workspace roots actually contain org subdirectories</span>
-</span><span id="__span-0-528"><a id="__codelineno-0-528" name="__codelineno-0-528"></a>    <span class="k">if</span> <span class="n">_adc_process_running</span><span class="p">():</span>
-</span><span id="__span-0-529"><a id="__codelineno-0-529" name="__codelineno-0-529"></a>        <span class="k">for</span> <span class="n">ws_root</span> <span class="ow">in</span> <span class="n">_find_workspace_roots</span><span class="p">():</span>
-</span><span id="__span-0-530"><a id="__codelineno-0-530" name="__codelineno-0-530"></a>            <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-531"><a id="__codelineno-0-531" name="__codelineno-0-531"></a>                <span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_os</span>
-</span><span id="__span-0-532"><a id="__codelineno-0-532" name="__codelineno-0-532"></a>
-</span><span id="__span-0-533"><a id="__codelineno-0-533" name="__codelineno-0-533"></a>                <span class="n">entries</span> <span class="o">=</span> <span class="n">_os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">ws_root</span><span class="p">)</span>
-</span><span id="__span-0-534"><a id="__codelineno-0-534" name="__codelineno-0-534"></a>                <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ws_root</span><span class="p">,</span> <span class="n">e</span><span class="p">))</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">):</span>
-</span><span id="__span-0-535"><a id="__codelineno-0-535" name="__codelineno-0-535"></a>                    <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-0-536"><a id="__codelineno-0-536" name="__codelineno-0-536"></a>            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="__span-0-537"><a id="__codelineno-0-537" name="__codelineno-0-537"></a>                <span class="k">pass</span>
-</span><span id="__span-0-538"><a id="__codelineno-0-538" name="__codelineno-0-538"></a>    <span class="k">return</span> <span class="kc">False</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-507">507</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-508">508</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-509">509</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-510">510</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-511">511</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-512">512</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-513">513</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-514">514</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-515">515</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-516">516</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-517">517</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-518">518</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-519">519</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-520">520</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-521">521</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-522">522</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-523">523</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-524">524</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-525">525</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-526">526</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-527">527</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-528">528</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-529">529</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-530">530</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-531">531</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-532">532</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-533">533</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-534">534</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-535">535</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-536">536</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-537">537</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_available--source--__codelineno-0-538">538</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.is_available--source--__span-0-507"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-507" name="pyrevit.interop.adc.is_available--source--__codelineno-0-507"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_available</span><span class="p">():</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-508"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-508" name="pyrevit.interop.adc.is_available--source--__codelineno-0-508"></a><span class="w">    </span><span class="sd">"""Check if ADC service is available.</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-509"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-509" name="pyrevit.interop.adc.is_available--source--__codelineno-0-509"></a><span class="sd">    Falls back to process detection if API calls fail."""</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-510"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-510" name="pyrevit.interop.adc.is_available--source--__codelineno-0-510"></a>    <span class="k">if</span> <span class="n">API_PUBLIC</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-511"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-511" name="pyrevit.interop.adc.is_available--source--__codelineno-0-511"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-512"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-512" name="pyrevit.interop.adc.is_available--source--__codelineno-0-512"></a>            <span class="n">client</span> <span class="o">=</span> <span class="n">_get_pub_client</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-513"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-513" name="pyrevit.interop.adc.is_available--source--__codelineno-0-513"></a>            <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-514"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-514" name="pyrevit.interop.adc.is_available--source--__codelineno-0-514"></a>                <span class="n">client</span><span class="o">.</span><span class="n">GetDesktopConnectorInfo</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-515"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-515" name="pyrevit.interop.adc.is_available--source--__codelineno-0-515"></a>                <span class="k">return</span> <span class="kc">True</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-516"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-516" name="pyrevit.interop.adc.is_available--source--__codelineno-0-516"></a>            <span class="k">finally</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-517"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-517" name="pyrevit.interop.adc.is_available--source--__codelineno-0-517"></a>                <span class="n">client</span><span class="o">.</span><span class="n">Dispose</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-518"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-518" name="pyrevit.interop.adc.is_available--source--__codelineno-0-518"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-519"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-519" name="pyrevit.interop.adc.is_available--source--__codelineno-0-519"></a>            <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-520"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-520" name="pyrevit.interop.adc.is_available--source--__codelineno-0-520"></a>    <span class="k">if</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-521"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-521" name="pyrevit.interop.adc.is_available--source--__codelineno-0-521"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-522"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-522" name="pyrevit.interop.adc.is_available--source--__codelineno-0-522"></a>            <span class="n">_get_adc</span><span class="p">()</span><span class="o">.</span><span class="n">Discover</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-523"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-523" name="pyrevit.interop.adc.is_available--source--__codelineno-0-523"></a>            <span class="k">return</span> <span class="kc">True</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-524"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-524" name="pyrevit.interop.adc.is_available--source--__codelineno-0-524"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-525"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-525" name="pyrevit.interop.adc.is_available--source--__codelineno-0-525"></a>            <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-526"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-526" name="pyrevit.interop.adc.is_available--source--__codelineno-0-526"></a>    <span class="c1"># Filesystem fallback: ADC process running + workspace dirs exist</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-527"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-527" name="pyrevit.interop.adc.is_available--source--__codelineno-0-527"></a>    <span class="c1"># Verify workspace roots actually contain org subdirectories</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-528"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-528" name="pyrevit.interop.adc.is_available--source--__codelineno-0-528"></a>    <span class="k">if</span> <span class="n">_adc_process_running</span><span class="p">():</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-529"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-529" name="pyrevit.interop.adc.is_available--source--__codelineno-0-529"></a>        <span class="k">for</span> <span class="n">ws_root</span> <span class="ow">in</span> <span class="n">_find_workspace_roots</span><span class="p">():</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-530"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-530" name="pyrevit.interop.adc.is_available--source--__codelineno-0-530"></a>            <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-531"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-531" name="pyrevit.interop.adc.is_available--source--__codelineno-0-531"></a>                <span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_os</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-532"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-532" name="pyrevit.interop.adc.is_available--source--__codelineno-0-532"></a>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-533"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-533" name="pyrevit.interop.adc.is_available--source--__codelineno-0-533"></a>                <span class="n">entries</span> <span class="o">=</span> <span class="n">_os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">ws_root</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-534"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-534" name="pyrevit.interop.adc.is_available--source--__codelineno-0-534"></a>                <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ws_root</span><span class="p">,</span> <span class="n">e</span><span class="p">))</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-535"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-535" name="pyrevit.interop.adc.is_available--source--__codelineno-0-535"></a>                    <span class="k">return</span> <span class="kc">True</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-536"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-536" name="pyrevit.interop.adc.is_available--source--__codelineno-0-536"></a>            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-537"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-537" name="pyrevit.interop.adc.is_available--source--__codelineno-0-537"></a>                <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.is_available--source--__span-0-538"><a id="pyrevit.interop.adc.is_available--source--__codelineno-0-538" name="pyrevit.interop.adc.is_available--source--__codelineno-0-538"></a>    <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12696,51 +12696,51 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-541">541</a></span>
-<span class="normal"><a href="#__codelineno-0-542">542</a></span>
-<span class="normal"><a href="#__codelineno-0-543">543</a></span>
-<span class="normal"><a href="#__codelineno-0-544">544</a></span>
-<span class="normal"><a href="#__codelineno-0-545">545</a></span>
-<span class="normal"><a href="#__codelineno-0-546">546</a></span>
-<span class="normal"><a href="#__codelineno-0-547">547</a></span>
-<span class="normal"><a href="#__codelineno-0-548">548</a></span>
-<span class="normal"><a href="#__codelineno-0-549">549</a></span>
-<span class="normal"><a href="#__codelineno-0-550">550</a></span>
-<span class="normal"><a href="#__codelineno-0-551">551</a></span>
-<span class="normal"><a href="#__codelineno-0-552">552</a></span>
-<span class="normal"><a href="#__codelineno-0-553">553</a></span>
-<span class="normal"><a href="#__codelineno-0-554">554</a></span>
-<span class="normal"><a href="#__codelineno-0-555">555</a></span>
-<span class="normal"><a href="#__codelineno-0-556">556</a></span>
-<span class="normal"><a href="#__codelineno-0-557">557</a></span>
-<span class="normal"><a href="#__codelineno-0-558">558</a></span>
-<span class="normal"><a href="#__codelineno-0-559">559</a></span>
-<span class="normal"><a href="#__codelineno-0-560">560</a></span>
-<span class="normal"><a href="#__codelineno-0-561">561</a></span>
-<span class="normal"><a href="#__codelineno-0-562">562</a></span>
-<span class="normal"><a href="#__codelineno-0-563">563</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-541"><a id="__codelineno-0-541" name="__codelineno-0-541"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_drive_paths</span><span class="p">():</span>
-</span><span id="__span-0-542"><a id="__codelineno-0-542" name="__codelineno-0-542"></a><span class="w">    </span><span class="sd">"""Get dict of local paths for ADC drives."""</span>
-</span><span id="__span-0-543"><a id="__codelineno-0-543" name="__codelineno-0-543"></a>    <span class="k">if</span> <span class="n">API_PUBLIC</span><span class="p">:</span>
-</span><span id="__span-0-544"><a id="__codelineno-0-544" name="__codelineno-0-544"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-545"><a id="__codelineno-0-545" name="__codelineno-0-545"></a>            <span class="k">return</span> <span class="p">{</span><span class="n">s</span><span class="o">.</span><span class="n">Name</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">Path</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">_get_pub_subscriptions</span><span class="p">()}</span>
-</span><span id="__span-0-546"><a id="__codelineno-0-546" name="__codelineno-0-546"></a>        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="__span-0-547"><a id="__codelineno-0-547" name="__codelineno-0-547"></a>            <span class="k">pass</span>
-</span><span id="__span-0-548"><a id="__codelineno-0-548" name="__codelineno-0-548"></a>    <span class="k">if</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-549"><a id="__codelineno-0-549" name="__codelineno-0-549"></a>        <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-550"><a id="__codelineno-0-550" name="__codelineno-0-550"></a>        <span class="k">return</span> <span class="p">{</span><span class="n">x</span><span class="o">.</span><span class="n">Name</span><span class="p">:</span> <span class="n">x</span><span class="o">.</span><span class="n">WorkspaceLocation</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">_get_drives_info</span><span class="p">(</span><span class="n">adc</span><span class="p">)}</span>
-</span><span id="__span-0-551"><a id="__codelineno-0-551" name="__codelineno-0-551"></a>    <span class="c1"># Filesystem fallback: list workspace root contents</span>
-</span><span id="__span-0-552"><a id="__codelineno-0-552" name="__codelineno-0-552"></a>    <span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_os</span>
-</span><span id="__span-0-553"><a id="__codelineno-0-553" name="__codelineno-0-553"></a>
-</span><span id="__span-0-554"><a id="__codelineno-0-554" name="__codelineno-0-554"></a>    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="__span-0-555"><a id="__codelineno-0-555" name="__codelineno-0-555"></a>    <span class="k">for</span> <span class="n">ws_root</span> <span class="ow">in</span> <span class="n">_find_workspace_roots</span><span class="p">():</span>
-</span><span id="__span-0-556"><a id="__codelineno-0-556" name="__codelineno-0-556"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-557"><a id="__codelineno-0-557" name="__codelineno-0-557"></a>            <span class="k">for</span> <span class="n">org</span> <span class="ow">in</span> <span class="n">_os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">ws_root</span><span class="p">):</span>
-</span><span id="__span-0-558"><a id="__codelineno-0-558" name="__codelineno-0-558"></a>                <span class="n">org_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ws_root</span><span class="p">,</span> <span class="n">org</span><span class="p">)</span>
-</span><span id="__span-0-559"><a id="__codelineno-0-559" name="__codelineno-0-559"></a>                <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">org_path</span><span class="p">):</span>
-</span><span id="__span-0-560"><a id="__codelineno-0-560" name="__codelineno-0-560"></a>                    <span class="n">result</span><span class="p">[</span><span class="n">org</span><span class="p">]</span> <span class="o">=</span> <span class="n">org_path</span>
-</span><span id="__span-0-561"><a id="__codelineno-0-561" name="__codelineno-0-561"></a>        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="__span-0-562"><a id="__codelineno-0-562" name="__codelineno-0-562"></a>            <span class="k">pass</span>
-</span><span id="__span-0-563"><a id="__codelineno-0-563" name="__codelineno-0-563"></a>    <span class="k">return</span> <span class="n">result</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-541">541</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-542">542</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-543">543</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-544">544</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-545">545</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-546">546</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-547">547</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-548">548</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-549">549</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-550">550</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-551">551</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-552">552</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-553">553</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-554">554</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-555">555</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-556">556</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-557">557</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-558">558</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-559">559</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-560">560</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-561">561</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-562">562</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-563">563</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-541"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-541" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-541"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_drive_paths</span><span class="p">():</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-542"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-542" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-542"></a><span class="w">    </span><span class="sd">"""Get dict of local paths for ADC drives."""</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-543"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-543" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-543"></a>    <span class="k">if</span> <span class="n">API_PUBLIC</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-544"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-544" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-544"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-545"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-545" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-545"></a>            <span class="k">return</span> <span class="p">{</span><span class="n">s</span><span class="o">.</span><span class="n">Name</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">Path</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">_get_pub_subscriptions</span><span class="p">()}</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-546"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-546" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-546"></a>        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-547"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-547" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-547"></a>            <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-548"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-548" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-548"></a>    <span class="k">if</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-549"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-549" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-549"></a>        <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-550"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-550" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-550"></a>        <span class="k">return</span> <span class="p">{</span><span class="n">x</span><span class="o">.</span><span class="n">Name</span><span class="p">:</span> <span class="n">x</span><span class="o">.</span><span class="n">WorkspaceLocation</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">_get_drives_info</span><span class="p">(</span><span class="n">adc</span><span class="p">)}</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-551"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-551" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-551"></a>    <span class="c1"># Filesystem fallback: list workspace root contents</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-552"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-552" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-552"></a>    <span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_os</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-553"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-553" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-553"></a>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-554"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-554" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-554"></a>    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-555"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-555" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-555"></a>    <span class="k">for</span> <span class="n">ws_root</span> <span class="ow">in</span> <span class="n">_find_workspace_roots</span><span class="p">():</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-556"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-556" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-556"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-557"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-557" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-557"></a>            <span class="k">for</span> <span class="n">org</span> <span class="ow">in</span> <span class="n">_os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">ws_root</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-558"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-558" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-558"></a>                <span class="n">org_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ws_root</span><span class="p">,</span> <span class="n">org</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-559"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-559" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-559"></a>                <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">org_path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-560"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-560" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-560"></a>                    <span class="n">result</span><span class="p">[</span><span class="n">org</span><span class="p">]</span> <span class="o">=</span> <span class="n">org_path</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-561"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-561" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-561"></a>        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-562"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-562" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-562"></a>            <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.get_drive_paths--source--__span-0-563"><a id="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-563" name="pyrevit.interop.adc.get_drive_paths--source--__codelineno-0-563"></a>    <span class="k">return</span> <span class="n">result</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12763,53 +12763,53 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-566">566</a></span>
-<span class="normal"><a href="#__codelineno-0-567">567</a></span>
-<span class="normal"><a href="#__codelineno-0-568">568</a></span>
-<span class="normal"><a href="#__codelineno-0-569">569</a></span>
-<span class="normal"><a href="#__codelineno-0-570">570</a></span>
-<span class="normal"><a href="#__codelineno-0-571">571</a></span>
-<span class="normal"><a href="#__codelineno-0-572">572</a></span>
-<span class="normal"><a href="#__codelineno-0-573">573</a></span>
-<span class="normal"><a href="#__codelineno-0-574">574</a></span>
-<span class="normal"><a href="#__codelineno-0-575">575</a></span>
-<span class="normal"><a href="#__codelineno-0-576">576</a></span>
-<span class="normal"><a href="#__codelineno-0-577">577</a></span>
-<span class="normal"><a href="#__codelineno-0-578">578</a></span>
-<span class="normal"><a href="#__codelineno-0-579">579</a></span>
-<span class="normal"><a href="#__codelineno-0-580">580</a></span>
-<span class="normal"><a href="#__codelineno-0-581">581</a></span>
-<span class="normal"><a href="#__codelineno-0-582">582</a></span>
-<span class="normal"><a href="#__codelineno-0-583">583</a></span>
-<span class="normal"><a href="#__codelineno-0-584">584</a></span>
-<span class="normal"><a href="#__codelineno-0-585">585</a></span>
-<span class="normal"><a href="#__codelineno-0-586">586</a></span>
-<span class="normal"><a href="#__codelineno-0-587">587</a></span>
-<span class="normal"><a href="#__codelineno-0-588">588</a></span>
-<span class="normal"><a href="#__codelineno-0-589">589</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-566"><a id="__codelineno-0-566" name="__codelineno-0-566"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_local_path</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-567"><a id="__codelineno-0-567" name="__codelineno-0-567"></a><span class="w">    </span><span class="sd">"""Convert ADC cloud drive path to local path."""</span>
-</span><span id="__span-0-568"><a id="__codelineno-0-568" name="__codelineno-0-568"></a>    <span class="c1"># Try Public API first (v2027+)</span>
-</span><span id="__span-0-569"><a id="__codelineno-0-569" name="__codelineno-0-569"></a>    <span class="k">if</span> <span class="n">API_PUBLIC</span><span class="p">:</span>
-</span><span id="__span-0-570"><a id="__codelineno-0-570" name="__codelineno-0-570"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-571"><a id="__codelineno-0-571" name="__codelineno-0-571"></a>            <span class="n">sub</span><span class="p">,</span> <span class="n">schema</span> <span class="o">=</span> <span class="n">_pub_drive_from_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-572"><a id="__codelineno-0-572" name="__codelineno-0-572"></a>            <span class="k">if</span> <span class="n">sub</span><span class="p">:</span>
-</span><span id="__span-0-573"><a id="__codelineno-0-573" name="__codelineno-0-573"></a>                <span class="k">return</span> <span class="n">_pub_drive_path_to_local</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-574"><a id="__codelineno-0-574" name="__codelineno-0-574"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
-</span><span id="__span-0-575"><a id="__codelineno-0-575" name="__codelineno-0-575"></a>            <span class="k">pass</span>
-</span><span id="__span-0-576"><a id="__codelineno-0-576" name="__codelineno-0-576"></a>    <span class="c1"># Try Legacy API</span>
-</span><span id="__span-0-577"><a id="__codelineno-0-577" name="__codelineno-0-577"></a>    <span class="k">if</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-578"><a id="__codelineno-0-578" name="__codelineno-0-578"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-579"><a id="__codelineno-0-579" name="__codelineno-0-579"></a>            <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-580"><a id="__codelineno-0-580" name="__codelineno-0-580"></a>            <span class="n">drv_info</span> <span class="o">=</span> <span class="n">_get_drive_from_path</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-581"><a id="__codelineno-0-581" name="__codelineno-0-581"></a>            <span class="k">if</span> <span class="n">drv_info</span><span class="p">:</span>
-</span><span id="__span-0-582"><a id="__codelineno-0-582" name="__codelineno-0-582"></a>                <span class="k">return</span> <span class="n">_drive_path_to_local_path</span><span class="p">(</span><span class="n">drv_info</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-583"><a id="__codelineno-0-583" name="__codelineno-0-583"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
-</span><span id="__span-0-584"><a id="__codelineno-0-584" name="__codelineno-0-584"></a>            <span class="k">pass</span>
-</span><span id="__span-0-585"><a id="__codelineno-0-585" name="__codelineno-0-585"></a>    <span class="c1"># Filesystem fallback</span>
-</span><span id="__span-0-586"><a id="__codelineno-0-586" name="__codelineno-0-586"></a>    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve_path_from_filesystem</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-587"><a id="__codelineno-0-587" name="__codelineno-0-587"></a>    <span class="k">if</span> <span class="n">resolved</span><span class="p">:</span>
-</span><span id="__span-0-588"><a id="__codelineno-0-588" name="__codelineno-0-588"></a>        <span class="k">return</span> <span class="n">resolved</span>
-</span><span id="__span-0-589"><a id="__codelineno-0-589" name="__codelineno-0-589"></a>    <span class="k">return</span> <span class="kc">None</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-566">566</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-567">567</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-568">568</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-569">569</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-570">570</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-571">571</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-572">572</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-573">573</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-574">574</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-575">575</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-576">576</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-577">577</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-578">578</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-579">579</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-580">580</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-581">581</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-582">582</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-583">583</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-584">584</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-585">585</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-586">586</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-587">587</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-588">588</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.get_local_path--source--__codelineno-0-589">589</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.get_local_path--source--__span-0-566"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-566" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-566"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_local_path</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-567"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-567" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-567"></a><span class="w">    </span><span class="sd">"""Convert ADC cloud drive path to local path."""</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-568"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-568" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-568"></a>    <span class="c1"># Try Public API first (v2027+)</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-569"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-569" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-569"></a>    <span class="k">if</span> <span class="n">API_PUBLIC</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-570"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-570" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-570"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-571"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-571" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-571"></a>            <span class="n">sub</span><span class="p">,</span> <span class="n">schema</span> <span class="o">=</span> <span class="n">_pub_drive_from_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-572"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-572" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-572"></a>            <span class="k">if</span> <span class="n">sub</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-573"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-573" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-573"></a>                <span class="k">return</span> <span class="n">_pub_drive_path_to_local</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-574"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-574" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-574"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-575"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-575" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-575"></a>            <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-576"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-576" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-576"></a>    <span class="c1"># Try Legacy API</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-577"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-577" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-577"></a>    <span class="k">if</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-578"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-578" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-578"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-579"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-579" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-579"></a>            <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-580"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-580" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-580"></a>            <span class="n">drv_info</span> <span class="o">=</span> <span class="n">_get_drive_from_path</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-581"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-581" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-581"></a>            <span class="k">if</span> <span class="n">drv_info</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-582"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-582" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-582"></a>                <span class="k">return</span> <span class="n">_drive_path_to_local_path</span><span class="p">(</span><span class="n">drv_info</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-583"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-583" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-583"></a>        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-584"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-584" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-584"></a>            <span class="k">pass</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-585"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-585" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-585"></a>    <span class="c1"># Filesystem fallback</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-586"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-586" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-586"></a>    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve_path_from_filesystem</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-587"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-587" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-587"></a>    <span class="k">if</span> <span class="n">resolved</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-588"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-588" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-588"></a>        <span class="k">return</span> <span class="n">resolved</span>
+</span><span id="pyrevit.interop.adc.get_local_path--source--__span-0-589"><a id="pyrevit.interop.adc.get_local_path--source--__codelineno-0-589" name="pyrevit.interop.adc.get_local_path--source--__codelineno-0-589"></a>    <span class="k">return</span> <span class="kc">None</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12832,19 +12832,19 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-592">592</a></span>
-<span class="normal"><a href="#__codelineno-0-593">593</a></span>
-<span class="normal"><a href="#__codelineno-0-594">594</a></span>
-<span class="normal"><a href="#__codelineno-0-595">595</a></span>
-<span class="normal"><a href="#__codelineno-0-596">596</a></span>
-<span class="normal"><a href="#__codelineno-0-597">597</a></span>
-<span class="normal"><a href="#__codelineno-0-598">598</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-592"><a id="__codelineno-0-592" name="__codelineno-0-592"></a><span class="k">def</span><span class="w"> </span><span class="nf">lock_file</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-593"><a id="__codelineno-0-593" name="__codelineno-0-593"></a><span class="w">    </span><span class="sd">"""Lock given file. No-op if only Public API available."""</span>
-</span><span id="__span-0-594"><a id="__codelineno-0-594" name="__codelineno-0-594"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-595"><a id="__codelineno-0-595" name="__codelineno-0-595"></a>        <span class="k">return</span>
-</span><span id="__span-0-596"><a id="__codelineno-0-596" name="__codelineno-0-596"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-597"><a id="__codelineno-0-597" name="__codelineno-0-597"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-598"><a id="__codelineno-0-598" name="__codelineno-0-598"></a>    <span class="n">adc</span><span class="o">.</span><span class="n">LockFile</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-592">592</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-593">593</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-594">594</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-595">595</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-596">596</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-597">597</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.lock_file--source--__codelineno-0-598">598</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.lock_file--source--__span-0-592"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-592" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-592"></a><span class="k">def</span><span class="w"> </span><span class="nf">lock_file</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.lock_file--source--__span-0-593"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-593" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-593"></a><span class="w">    </span><span class="sd">"""Lock given file. No-op if only Public API available."""</span>
+</span><span id="pyrevit.interop.adc.lock_file--source--__span-0-594"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-594" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-594"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.lock_file--source--__span-0-595"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-595" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-595"></a>        <span class="k">return</span>
+</span><span id="pyrevit.interop.adc.lock_file--source--__span-0-596"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-596" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-596"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.lock_file--source--__span-0-597"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-597" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-597"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.lock_file--source--__span-0-598"><a id="pyrevit.interop.adc.lock_file--source--__codelineno-0-598" name="pyrevit.interop.adc.lock_file--source--__codelineno-0-598"></a>    <span class="n">adc</span><span class="o">.</span><span class="n">LockFile</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12867,21 +12867,21 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-601">601</a></span>
-<span class="normal"><a href="#__codelineno-0-602">602</a></span>
-<span class="normal"><a href="#__codelineno-0-603">603</a></span>
-<span class="normal"><a href="#__codelineno-0-604">604</a></span>
-<span class="normal"><a href="#__codelineno-0-605">605</a></span>
-<span class="normal"><a href="#__codelineno-0-606">606</a></span>
-<span class="normal"><a href="#__codelineno-0-607">607</a></span>
-<span class="normal"><a href="#__codelineno-0-608">608</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-601"><a id="__codelineno-0-601" name="__codelineno-0-601"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_locked</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-602"><a id="__codelineno-0-602" name="__codelineno-0-602"></a><span class="w">    </span><span class="sd">"""Check if file is locked. Returns (False, None) if unavailable."""</span>
-</span><span id="__span-0-603"><a id="__codelineno-0-603" name="__codelineno-0-603"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-604"><a id="__codelineno-0-604" name="__codelineno-0-604"></a>        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="__span-0-605"><a id="__codelineno-0-605" name="__codelineno-0-605"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-606"><a id="__codelineno-0-606" name="__codelineno-0-606"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-607"><a id="__codelineno-0-607" name="__codelineno-0-607"></a>    <span class="n">lock_status</span> <span class="o">=</span> <span class="n">_get_item_lockstatus</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
-</span><span id="__span-0-608"><a id="__codelineno-0-608" name="__codelineno-0-608"></a>    <span class="k">return</span> <span class="n">lock_status</span><span class="o">.</span><span class="n">State</span> <span class="o">==</span> <span class="n">API</span><span class="o">.</span><span class="n">LockState</span><span class="o">.</span><span class="n">LockedByOther</span><span class="p">,</span> <span class="n">lock_status</span><span class="o">.</span><span class="n">LockOwner</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-601">601</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-602">602</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-603">603</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-604">604</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-605">605</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-606">606</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-607">607</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_locked--source--__codelineno-0-608">608</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.is_locked--source--__span-0-601"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-601" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-601"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_locked</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-602"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-602" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-602"></a><span class="w">    </span><span class="sd">"""Check if file is locked. Returns (False, None) if unavailable."""</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-603"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-603" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-603"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-604"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-604" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-604"></a>        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-605"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-605" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-605"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-606"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-606" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-606"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-607"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-607" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-607"></a>    <span class="n">lock_status</span> <span class="o">=</span> <span class="n">_get_item_lockstatus</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_locked--source--__span-0-608"><a id="pyrevit.interop.adc.is_locked--source--__codelineno-0-608" name="pyrevit.interop.adc.is_locked--source--__codelineno-0-608"></a>    <span class="k">return</span> <span class="n">lock_status</span><span class="o">.</span><span class="n">State</span> <span class="o">==</span> <span class="n">API</span><span class="o">.</span><span class="n">LockState</span><span class="o">.</span><span class="n">LockedByOther</span><span class="p">,</span> <span class="n">lock_status</span><span class="o">.</span><span class="n">LockOwner</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12904,19 +12904,19 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-611">611</a></span>
-<span class="normal"><a href="#__codelineno-0-612">612</a></span>
-<span class="normal"><a href="#__codelineno-0-613">613</a></span>
-<span class="normal"><a href="#__codelineno-0-614">614</a></span>
-<span class="normal"><a href="#__codelineno-0-615">615</a></span>
-<span class="normal"><a href="#__codelineno-0-616">616</a></span>
-<span class="normal"><a href="#__codelineno-0-617">617</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-611"><a id="__codelineno-0-611" name="__codelineno-0-611"></a><span class="k">def</span><span class="w"> </span><span class="nf">unlock_file</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-612"><a id="__codelineno-0-612" name="__codelineno-0-612"></a><span class="w">    </span><span class="sd">"""Unlock given file. No-op if only Public API available."""</span>
-</span><span id="__span-0-613"><a id="__codelineno-0-613" name="__codelineno-0-613"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-614"><a id="__codelineno-0-614" name="__codelineno-0-614"></a>        <span class="k">return</span>
-</span><span id="__span-0-615"><a id="__codelineno-0-615" name="__codelineno-0-615"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-616"><a id="__codelineno-0-616" name="__codelineno-0-616"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-617"><a id="__codelineno-0-617" name="__codelineno-0-617"></a>    <span class="n">adc</span><span class="o">.</span><span class="n">UnlockFile</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-611">611</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-612">612</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-613">613</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-614">614</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-615">615</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-616">616</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.unlock_file--source--__codelineno-0-617">617</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.unlock_file--source--__span-0-611"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-611" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-611"></a><span class="k">def</span><span class="w"> </span><span class="nf">unlock_file</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.unlock_file--source--__span-0-612"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-612" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-612"></a><span class="w">    </span><span class="sd">"""Unlock given file. No-op if only Public API available."""</span>
+</span><span id="pyrevit.interop.adc.unlock_file--source--__span-0-613"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-613" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-613"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.unlock_file--source--__span-0-614"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-614" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-614"></a>        <span class="k">return</span>
+</span><span id="pyrevit.interop.adc.unlock_file--source--__span-0-615"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-615" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-615"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.unlock_file--source--__span-0-616"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-616" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-616"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.unlock_file--source--__span-0-617"><a id="pyrevit.interop.adc.unlock_file--source--__codelineno-0-617" name="pyrevit.interop.adc.unlock_file--source--__codelineno-0-617"></a>    <span class="n">adc</span><span class="o">.</span><span class="n">UnlockFile</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12939,31 +12939,31 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-620">620</a></span>
-<span class="normal"><a href="#__codelineno-0-621">621</a></span>
-<span class="normal"><a href="#__codelineno-0-622">622</a></span>
-<span class="normal"><a href="#__codelineno-0-623">623</a></span>
-<span class="normal"><a href="#__codelineno-0-624">624</a></span>
-<span class="normal"><a href="#__codelineno-0-625">625</a></span>
-<span class="normal"><a href="#__codelineno-0-626">626</a></span>
-<span class="normal"><a href="#__codelineno-0-627">627</a></span>
-<span class="normal"><a href="#__codelineno-0-628">628</a></span>
-<span class="normal"><a href="#__codelineno-0-629">629</a></span>
-<span class="normal"><a href="#__codelineno-0-630">630</a></span>
-<span class="normal"><a href="#__codelineno-0-631">631</a></span>
-<span class="normal"><a href="#__codelineno-0-632">632</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-620"><a id="__codelineno-0-620" name="__codelineno-0-620"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_synced</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-621"><a id="__codelineno-0-621" name="__codelineno-0-621"></a><span class="w">    </span><span class="sd">"""Check if file is synchronized. Assumes True if unavailable."""</span>
-</span><span id="__span-0-622"><a id="__codelineno-0-622" name="__codelineno-0-622"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-623"><a id="__codelineno-0-623" name="__codelineno-0-623"></a>        <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-0-624"><a id="__codelineno-0-624" name="__codelineno-0-624"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-625"><a id="__codelineno-0-625" name="__codelineno-0-625"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-626"><a id="__codelineno-0-626" name="__codelineno-0-626"></a>    <span class="n">drive</span> <span class="o">=</span> <span class="n">_get_item_drive</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
-</span><span id="__span-0-627"><a id="__codelineno-0-627" name="__codelineno-0-627"></a>    <span class="n">prop_val</span> <span class="o">=</span> <span class="n">_get_item_property_id_value</span><span class="p">(</span>
-</span><span id="__span-0-628"><a id="__codelineno-0-628" name="__codelineno-0-628"></a>        <span class="n">adc</span><span class="p">,</span> <span class="n">drive</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="s2">"DesktopConnector.Core.LocalState"</span>
-</span><span id="__span-0-629"><a id="__codelineno-0-629" name="__codelineno-0-629"></a>    <span class="p">)</span>
-</span><span id="__span-0-630"><a id="__codelineno-0-630" name="__codelineno-0-630"></a>    <span class="k">if</span> <span class="n">prop_val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-631"><a id="__codelineno-0-631" name="__codelineno-0-631"></a>        <span class="n">prop_val</span> <span class="o">=</span> <span class="n">_get_item_property_id_value</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">drive</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="s2">"LocalState"</span><span class="p">)</span>
-</span><span id="__span-0-632"><a id="__codelineno-0-632" name="__codelineno-0-632"></a>    <span class="k">return</span> <span class="n">prop_val</span><span class="o">.</span><span class="n">Value</span> <span class="o">==</span> <span class="s2">"Cached"</span> <span class="ow">or</span> <span class="n">prop_val</span><span class="o">.</span><span class="n">Value</span> <span class="o">==</span> <span class="s2">"Synced"</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-620">620</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-621">621</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-622">622</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-623">623</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-624">624</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-625">625</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-626">626</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-627">627</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-628">628</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-629">629</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-630">630</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-631">631</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.is_synced--source--__codelineno-0-632">632</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.is_synced--source--__span-0-620"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-620" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-620"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_synced</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-621"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-621" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-621"></a><span class="w">    </span><span class="sd">"""Check if file is synchronized. Assumes True if unavailable."""</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-622"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-622" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-622"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-623"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-623" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-623"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-624"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-624" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-624"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-625"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-625" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-625"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-626"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-626" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-626"></a>    <span class="n">drive</span> <span class="o">=</span> <span class="n">_get_item_drive</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-627"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-627" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-627"></a>    <span class="n">prop_val</span> <span class="o">=</span> <span class="n">_get_item_property_id_value</span><span class="p">(</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-628"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-628" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-628"></a>        <span class="n">adc</span><span class="p">,</span> <span class="n">drive</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="s2">"DesktopConnector.Core.LocalState"</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-629"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-629" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-629"></a>    <span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-630"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-630" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-630"></a>    <span class="k">if</span> <span class="n">prop_val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-631"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-631" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-631"></a>        <span class="n">prop_val</span> <span class="o">=</span> <span class="n">_get_item_property_id_value</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">drive</span><span class="p">,</span> <span class="n">item</span><span class="p">,</span> <span class="s2">"LocalState"</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.is_synced--source--__span-0-632"><a id="pyrevit.interop.adc.is_synced--source--__codelineno-0-632" name="pyrevit.interop.adc.is_synced--source--__codelineno-0-632"></a>    <span class="k">return</span> <span class="n">prop_val</span><span class="o">.</span><span class="n">Value</span> <span class="o">==</span> <span class="s2">"Cached"</span> <span class="ow">or</span> <span class="n">prop_val</span><span class="o">.</span><span class="n">Value</span> <span class="o">==</span> <span class="s2">"Synced"</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12986,29 +12986,29 @@ Falls back to process detection if API calls fail.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/adc.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-635">635</a></span>
-<span class="normal"><a href="#__codelineno-0-636">636</a></span>
-<span class="normal"><a href="#__codelineno-0-637">637</a></span>
-<span class="normal"><a href="#__codelineno-0-638">638</a></span>
-<span class="normal"><a href="#__codelineno-0-639">639</a></span>
-<span class="normal"><a href="#__codelineno-0-640">640</a></span>
-<span class="normal"><a href="#__codelineno-0-641">641</a></span>
-<span class="normal"><a href="#__codelineno-0-642">642</a></span>
-<span class="normal"><a href="#__codelineno-0-643">643</a></span>
-<span class="normal"><a href="#__codelineno-0-644">644</a></span>
-<span class="normal"><a href="#__codelineno-0-645">645</a></span>
-<span class="normal"><a href="#__codelineno-0-646">646</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-635"><a id="__codelineno-0-635" name="__codelineno-0-635"></a><span class="k">def</span><span class="w"> </span><span class="nf">sync_file</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-</span><span id="__span-0-636"><a id="__codelineno-0-636" name="__codelineno-0-636"></a><span class="w">    </span><span class="sd">"""Force ADC to sync given file. No-op if only Public API available."""</span>
-</span><span id="__span-0-637"><a id="__codelineno-0-637" name="__codelineno-0-637"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
-</span><span id="__span-0-638"><a id="__codelineno-0-638" name="__codelineno-0-638"></a>        <span class="k">return</span>
-</span><span id="__span-0-639"><a id="__codelineno-0-639" name="__codelineno-0-639"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">force</span> <span class="ow">and</span> <span class="n">is_synced</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span id="__span-0-640"><a id="__codelineno-0-640" name="__codelineno-0-640"></a>        <span class="k">return</span>
-</span><span id="__span-0-641"><a id="__codelineno-0-641" name="__codelineno-0-641"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
-</span><span id="__span-0-642"><a id="__codelineno-0-642" name="__codelineno-0-642"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-643"><a id="__codelineno-0-643" name="__codelineno-0-643"></a>    <span class="n">local_path</span> <span class="o">=</span> <span class="n">_ensure_local_path</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
-</span><span id="__span-0-644"><a id="__codelineno-0-644" name="__codelineno-0-644"></a>    <span class="k">for</span> <span class="n">proc_id</span> <span class="ow">in</span> <span class="n">_get_all_processids</span><span class="p">():</span>
-</span><span id="__span-0-645"><a id="__codelineno-0-645" name="__codelineno-0-645"></a>        <span class="n">adc</span><span class="o">.</span><span class="n">FileClosedWithinRunningProcess</span><span class="p">(</span><span class="n">proc_id</span><span class="p">,</span> <span class="n">local_path</span><span class="p">)</span>
-</span><span id="__span-0-646"><a id="__codelineno-0-646" name="__codelineno-0-646"></a>    <span class="n">adc</span><span class="o">.</span><span class="n">SyncFiles</span><span class="p">([</span><span class="n">item</span><span class="o">.</span><span class="n">Id</span><span class="p">])</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-635">635</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-636">636</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-637">637</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-638">638</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-639">639</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-640">640</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-641">641</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-642">642</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-643">643</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-644">644</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-645">645</a></span>
+<span class="normal"><a href="#pyrevit.interop.adc.sync_file--source--__codelineno-0-646">646</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.adc.sync_file--source--__span-0-635"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-635" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-635"></a><span class="k">def</span><span class="w"> </span><span class="nf">sync_file</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-636"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-636" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-636"></a><span class="w">    </span><span class="sd">"""Force ADC to sync given file. No-op if only Public API available."""</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-637"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-637" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-637"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">API</span><span class="p">:</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-638"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-638" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-638"></a>        <span class="k">return</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-639"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-639" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-639"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">force</span> <span class="ow">and</span> <span class="n">is_synced</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-640"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-640" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-640"></a>        <span class="k">return</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-641"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-641" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-641"></a>    <span class="n">adc</span> <span class="o">=</span> <span class="n">_get_adc</span><span class="p">()</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-642"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-642" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-642"></a>    <span class="n">item</span> <span class="o">=</span> <span class="n">_get_item</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-643"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-643" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-643"></a>    <span class="n">local_path</span> <span class="o">=</span> <span class="n">_ensure_local_path</span><span class="p">(</span><span class="n">adc</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-644"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-644" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-644"></a>    <span class="k">for</span> <span class="n">proc_id</span> <span class="ow">in</span> <span class="n">_get_all_processids</span><span class="p">():</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-645"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-645" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-645"></a>        <span class="n">adc</span><span class="o">.</span><span class="n">FileClosedWithinRunningProcess</span><span class="p">(</span><span class="n">proc_id</span><span class="p">,</span> <span class="n">local_path</span><span class="p">)</span>
+</span><span id="pyrevit.interop.adc.sync_file--source--__span-0-646"><a id="pyrevit.interop.adc.sync_file--source--__codelineno-0-646" name="pyrevit.interop.adc.sync_file--source--__codelineno-0-646"></a>    <span class="n">adc</span><span class="o">.</span><span class="n">SyncFiles</span><span class="p">([</span><span class="n">item</span><span class="o">.</span><span class="n">Id</span><span class="p">])</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13080,7 +13080,7 @@ Falls back to process detection if API calls fail.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

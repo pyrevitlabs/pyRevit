@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12168,21 +12168,21 @@ api developers to define new apis</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/api.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a><span class="nd">@routes_api</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/status"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">])</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_status</span><span class="p">():</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""Get server status."""</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>    <span class="k">return</span> <span class="p">{</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a>        <span class="s2">"host"</span><span class="p">:</span> <span class="n">HOST_APP</span><span class="o">.</span><span class="n">pretty_name</span><span class="p">,</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>        <span class="s2">"username"</span><span class="p">:</span> <span class="n">HOST_APP</span><span class="o">.</span><span class="n">username</span><span class="p">,</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>        <span class="s2">"session_id"</span><span class="p">:</span> <span class="n">sessioninfo</span><span class="o">.</span><span class="n">get_session_uuid</span><span class="p">(),</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>    <span class="p">}</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_status--source--__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.api.get_status--source--__span-0-27"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-27" name="pyrevit.routes.api.get_status--source--__codelineno-0-27"></a><span class="nd">@routes_api</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/status"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">])</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-28"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-28" name="pyrevit.routes.api.get_status--source--__codelineno-0-28"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_status</span><span class="p">():</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-29"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-29" name="pyrevit.routes.api.get_status--source--__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""Get server status."""</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-30"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-30" name="pyrevit.routes.api.get_status--source--__codelineno-0-30"></a>    <span class="k">return</span> <span class="p">{</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-31"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-31" name="pyrevit.routes.api.get_status--source--__codelineno-0-31"></a>        <span class="s2">"host"</span><span class="p">:</span> <span class="n">HOST_APP</span><span class="o">.</span><span class="n">pretty_name</span><span class="p">,</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-32"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-32" name="pyrevit.routes.api.get_status--source--__codelineno-0-32"></a>        <span class="s2">"username"</span><span class="p">:</span> <span class="n">HOST_APP</span><span class="o">.</span><span class="n">username</span><span class="p">,</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-33"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-33" name="pyrevit.routes.api.get_status--source--__codelineno-0-33"></a>        <span class="s2">"session_id"</span><span class="p">:</span> <span class="n">sessioninfo</span><span class="o">.</span><span class="n">get_session_uuid</span><span class="p">(),</span>
+</span><span id="pyrevit.routes.api.get_status--source--__span-0-34"><a id="pyrevit.routes.api.get_status--source--__codelineno-0-34" name="pyrevit.routes.api.get_status--source--__codelineno-0-34"></a>    <span class="p">}</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12205,13 +12205,13 @@ api developers to define new apis</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/api.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a><span class="nd">@routes_api</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/sisters"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">])</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_sisters</span><span class="p">():</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a><span class="w">    </span><span class="sd">"""Get other servers running on the same machine."""</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">get_cache_data</span><span class="p">()</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">serverinfo</span><span class="o">.</span><span class="n">get_registered_servers</span><span class="p">()]</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.api.get_sisters--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters--source--__codelineno-0-41">41</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.api.get_sisters--source--__span-0-38"><a id="pyrevit.routes.api.get_sisters--source--__codelineno-0-38" name="pyrevit.routes.api.get_sisters--source--__codelineno-0-38"></a><span class="nd">@routes_api</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/sisters"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">])</span>
+</span><span id="pyrevit.routes.api.get_sisters--source--__span-0-39"><a id="pyrevit.routes.api.get_sisters--source--__codelineno-0-39" name="pyrevit.routes.api.get_sisters--source--__codelineno-0-39"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_sisters</span><span class="p">():</span>
+</span><span id="pyrevit.routes.api.get_sisters--source--__span-0-40"><a id="pyrevit.routes.api.get_sisters--source--__codelineno-0-40" name="pyrevit.routes.api.get_sisters--source--__codelineno-0-40"></a><span class="w">    </span><span class="sd">"""Get other servers running on the same machine."""</span>
+</span><span id="pyrevit.routes.api.get_sisters--source--__span-0-41"><a id="pyrevit.routes.api.get_sisters--source--__codelineno-0-41" name="pyrevit.routes.api.get_sisters--source--__codelineno-0-41"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">get_cache_data</span><span class="p">()</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">serverinfo</span><span class="o">.</span><span class="n">get_registered_servers</span><span class="p">()]</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12234,21 +12234,21 @@ api developers to define new apis</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/routes/api.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="nd">@routes_api</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/sisters/&lt;int:version&gt;"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">])</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_sisters_by_year</span><span class="p">(</span><span class="n">version</span><span class="p">):</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a><span class="w">    </span><span class="sd">"""Get servers of specific version, running on the same machine."""</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>    <span class="k">return</span> <span class="p">[</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>        <span class="n">x</span><span class="o">.</span><span class="n">get_cache_data</span><span class="p">()</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">serverinfo</span><span class="o">.</span><span class="n">get_registered_servers</span><span class="p">()</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">version</span><span class="p">)</span> <span class="o">==</span> <span class="n">version</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>    <span class="p">]</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-52">52</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-45"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-45" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-45"></a><span class="nd">@routes_api</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/sisters/&lt;int:version&gt;"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">])</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-46"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-46" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-46"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_sisters_by_year</span><span class="p">(</span><span class="n">version</span><span class="p">):</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-47"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-47" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-47"></a><span class="w">    </span><span class="sd">"""Get servers of specific version, running on the same machine."""</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-48"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-48" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-48"></a>    <span class="k">return</span> <span class="p">[</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-49"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-49" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-49"></a>        <span class="n">x</span><span class="o">.</span><span class="n">get_cache_data</span><span class="p">()</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-50"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-50" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-50"></a>        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">serverinfo</span><span class="o">.</span><span class="n">get_registered_servers</span><span class="p">()</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-51"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-51" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-51"></a>        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">version</span><span class="p">)</span> <span class="o">==</span> <span class="n">version</span>
+</span><span id="pyrevit.routes.api.get_sisters_by_year--source--__span-0-52"><a id="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-52" name="pyrevit.routes.api.get_sisters_by_year--source--__codelineno-0-52"></a>    <span class="p">]</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12320,7 +12320,7 @@ api developers to define new apis</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12125,25 +12125,25 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/upgrade.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-12">12</a></span>
-<span class="normal"><a href="#__codelineno-0-13">13</a></span>
-<span class="normal"><a href="#__codelineno-0-14">14</a></span>
-<span class="normal"><a href="#__codelineno-0-15">15</a></span>
-<span class="normal"><a href="#__codelineno-0-16">16</a></span>
-<span class="normal"><a href="#__codelineno-0-17">17</a></span>
-<span class="normal"><a href="#__codelineno-0-18">18</a></span>
-<span class="normal"><a href="#__codelineno-0-19">19</a></span>
-<span class="normal"><a href="#__codelineno-0-20">20</a></span>
-<span class="normal"><a href="#__codelineno-0-21">21</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove_leftover_temp_files</span><span class="p">():</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a><span class="w">    </span><span class="sd">"""4.8.5 had a bug that would create temp files with extension ..bak.</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14"></a>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a><span class="sd">    This cleans them up.</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a><span class="sd">    """</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a>    <span class="n">univ_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">appdata</span><span class="o">.</span><span class="n">get_universal_data_file</span><span class="p">(</span><span class="s2">"X"</span><span class="p">,</span> <span class="s2">"bak"</span><span class="p">))</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">univ_path</span><span class="p">):</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a>        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">univ_path</span><span class="p">):</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a>            <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"..bak"</span><span class="p">):</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21"></a>                <span class="n">appdata</span><span class="o">.</span><span class="n">garbage_data_file</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">univ_path</span><span class="p">,</span> <span class="n">entry</span><span class="p">))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-12">12</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-13">13</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-14">14</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-16">16</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-21">21</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-12"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-12" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">remove_leftover_temp_files</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-13"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-13" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-13"></a><span class="w">    </span><span class="sd">"""4.8.5 had a bug that would create temp files with extension ..bak.</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-14"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-14" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-14"></a>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-15"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-15" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-15"></a><span class="sd">    This cleans them up.</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-16"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-16" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-16"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-17"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-17" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-17"></a>    <span class="n">univ_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">appdata</span><span class="o">.</span><span class="n">get_universal_data_file</span><span class="p">(</span><span class="s2">"X"</span><span class="p">,</span> <span class="s2">"bak"</span><span class="p">))</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-18"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-18" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-18"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">univ_path</span><span class="p">):</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-19"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-19" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-19"></a>        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">univ_path</span><span class="p">):</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-20"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-20" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-20"></a>            <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"..bak"</span><span class="p">):</span>
+</span><span id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__span-0-21"><a id="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-21" name="pyrevit.versionmgr.upgrade.remove_leftover_temp_files--source--__codelineno-0-21"></a>                <span class="n">appdata</span><span class="o">.</span><span class="n">garbage_data_file</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">univ_path</span><span class="p">,</span> <span class="n">entry</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12172,43 +12172,43 @@ outcome than leaving a token where it is.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/upgrade.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a><span class="k">def</span><span class="w"> </span><span class="nf">encrypt_plaintext_extension_credentials</span><span class="p">():</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a><span class="w">    </span><span class="sd">"""Seal any extension credential still stored in plaintext in the config.</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a><span class="sd">    Runs here, once per session, rather than in the session manager: this module is</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a><span class="sd">    where pyRevit keeps one-time deployment migrations, and by the time it runs</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="sd">    the config is built and any pending upgrade has been applied.</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="sd">    A failure is logged and swallowed. A config that cannot be migrated is a</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a><span class="sd">    config that still works, and refusing to start Revit over it would be a worse</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a><span class="sd">    outcome than leaving a token where it is.</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="sd">    """</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit.coreutils</span><span class="w"> </span><span class="kn">import</span> <span class="n">credentials</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>        <span class="n">credentials</span><span class="o">.</span><span class="n">migrate_legacy_credentials</span><span class="p">()</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">migration_err</span><span class="p">:</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>            <span class="s2">"Could not encrypt the plaintext extension credentials: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">migration_err</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>        <span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-42">42</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-24"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-24" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-24"></a><span class="k">def</span><span class="w"> </span><span class="nf">encrypt_plaintext_extension_credentials</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-25"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-25" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-25"></a><span class="w">    </span><span class="sd">"""Seal any extension credential still stored in plaintext in the config.</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-26"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-26" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-26"></a>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-27"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-27" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-27"></a><span class="sd">    Runs here, once per session, rather than in the session manager: this module is</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-28"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-28" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-28"></a><span class="sd">    where pyRevit keeps one-time deployment migrations, and by the time it runs</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-29"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-29" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-29"></a><span class="sd">    the config is built and any pending upgrade has been applied.</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-30"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-30" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-30"></a>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-31"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-31" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-31"></a><span class="sd">    A failure is logged and swallowed. A config that cannot be migrated is a</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-32"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-32" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-32"></a><span class="sd">    config that still works, and refusing to start Revit over it would be a worse</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-33"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-33" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-33"></a><span class="sd">    outcome than leaving a token where it is.</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-34"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-34" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-34"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-35"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-35" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-35"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-36"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-36" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-36"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit.coreutils</span><span class="w"> </span><span class="kn">import</span> <span class="n">credentials</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-37"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-37" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-37"></a>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-38"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-38" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-38"></a>        <span class="n">credentials</span><span class="o">.</span><span class="n">migrate_legacy_credentials</span><span class="p">()</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-39"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-39" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-39"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">migration_err</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-40"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-40" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-40"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-41"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-41" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-41"></a>            <span class="s2">"Could not encrypt the plaintext extension credentials: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">migration_err</span>
+</span><span id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__span-0-42"><a id="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-42" name="pyrevit.versionmgr.upgrade.encrypt_plaintext_extension_credentials--source--__codelineno-0-42"></a>        <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12231,13 +12231,13 @@ outcome than leaving a token where it is.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/upgrade.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade_existing_pyrevit</span><span class="p">():</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="w">    </span><span class="sd">"""Upgrade existing pyRevit deployment."""</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="n">remove_leftover_temp_files</span><span class="p">()</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>    <span class="n">encrypt_plaintext_extension_credentials</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-48">48</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__span-0-45"><a id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-45" name="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-45"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade_existing_pyrevit</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__span-0-46"><a id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-46" name="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-46"></a><span class="w">    </span><span class="sd">"""Upgrade existing pyRevit deployment."""</span>
+</span><span id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__span-0-47"><a id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-47" name="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-47"></a>    <span class="n">remove_leftover_temp_files</span><span class="p">()</span>
+</span><span id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__span-0-48"><a id="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-48" name="pyrevit.versionmgr.upgrade.upgrade_existing_pyrevit--source--__codelineno-0-48"></a>    <span class="n">encrypt_plaintext_extension_credentials</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12309,7 +12309,7 @@ outcome than leaving a token where it is.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

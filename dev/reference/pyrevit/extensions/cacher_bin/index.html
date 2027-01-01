@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12186,27 +12186,27 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/extensions/cacher_bin.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-22">22</a></span>
-<span class="normal"><a href="#__codelineno-0-23">23</a></span>
-<span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22"></a><span class="k">def</span><span class="w"> </span><span class="nf">update_cache</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">):</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Writing cache for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">parsed_ext</span><span class="p">)</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a>        <span class="n">cache_file</span> <span class="o">=</span> <span class="n">_get_cache_file</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">)</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Cache file is: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">cache_file</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">bin_cache_file</span><span class="p">:</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a>            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">,</span> <span class="n">bin_cache_file</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>        <span class="k">raise</span> <span class="n">PyRevitException</span><span class="p">(</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a>            <span class="s2">"Error writing cache for: </span><span class="si">{}</span><span class="s2"> | </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>        <span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-32">32</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-22"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-22" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-22"></a><span class="k">def</span><span class="w"> </span><span class="nf">update_cache</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">):</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-23"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-23" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-23"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-24"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-24" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-24"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Writing cache for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">parsed_ext</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-25"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-25" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-25"></a>        <span class="n">cache_file</span> <span class="o">=</span> <span class="n">_get_cache_file</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-26"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-26" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-26"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Cache file is: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-27"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-27" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-27"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">cache_file</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">bin_cache_file</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-28"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-28" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-28"></a>            <span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">,</span> <span class="n">bin_cache_file</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-29"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-29" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-29"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-30"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-30" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-30"></a>        <span class="k">raise</span> <span class="n">PyRevitException</span><span class="p">(</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-31"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-31" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-31"></a>            <span class="s2">"Error writing cache for: </span><span class="si">{}</span><span class="s2"> | </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">parsed_ext</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.update_cache--source--__span-0-32"><a id="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-32" name="pyrevit.extensions.cacher_bin.update_cache--source--__codelineno-0-32"></a>        <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12227,39 +12227,39 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/extensions/cacher_bin.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_cached_extension</span><span class="p">(</span><span class="n">installed_ext</span><span class="p">):</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>    <span class="k">for</span> <span class="n">loaded_ext</span> <span class="ow">in</span> <span class="n">loaded_extensions</span><span class="p">:</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>        <span class="k">if</span> <span class="n">loaded_ext</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">installed_ext</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>            <span class="k">return</span> <span class="n">loaded_ext</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Reading cache for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">installed_ext</span><span class="p">)</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>        <span class="n">cache_file</span> <span class="o">=</span> <span class="n">_get_cache_file</span><span class="p">(</span><span class="n">installed_ext</span><span class="p">)</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Cache file is: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">cache_file</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">bin_cache_file</span><span class="p">:</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>            <span class="n">unpickled_pkg</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">bin_cache_file</span><span class="p">)</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>        <span class="k">raise</span> <span class="n">PyRevitException</span><span class="p">(</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>            <span class="s2">"Error reading cache for: </span><span class="si">{}</span><span class="s2"> | </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">installed_ext</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>        <span class="p">)</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>    <span class="k">return</span> <span class="n">unpickled_pkg</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-51">51</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-35"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-35" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-35"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_cached_extension</span><span class="p">(</span><span class="n">installed_ext</span><span class="p">):</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-36"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-36" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-36"></a>    <span class="k">for</span> <span class="n">loaded_ext</span> <span class="ow">in</span> <span class="n">loaded_extensions</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-37"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-37" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-37"></a>        <span class="k">if</span> <span class="n">loaded_ext</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">installed_ext</span><span class="o">.</span><span class="n">name</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-38"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-38" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-38"></a>            <span class="k">return</span> <span class="n">loaded_ext</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-39"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-39" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-39"></a>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-40"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-40" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-40"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-41"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-41" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-41"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Reading cache for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">installed_ext</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-42"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-42" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-42"></a>        <span class="n">cache_file</span> <span class="o">=</span> <span class="n">_get_cache_file</span><span class="p">(</span><span class="n">installed_ext</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-43"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-43" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-43"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Cache file is: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">cache_file</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-44"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-44" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-44"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">cache_file</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">bin_cache_file</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-45"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-45" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-45"></a>            <span class="n">unpickled_pkg</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">bin_cache_file</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-46"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-46" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-46"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-47"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-47" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-47"></a>        <span class="k">raise</span> <span class="n">PyRevitException</span><span class="p">(</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-48"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-48" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-48"></a>            <span class="s2">"Error reading cache for: </span><span class="si">{}</span><span class="s2"> | </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">installed_ext</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-49"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-49" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-49"></a>        <span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-50"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-50" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-50"></a>
+</span><span id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__span-0-51"><a id="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-51" name="pyrevit.extensions.cacher_bin.get_cached_extension--source--__codelineno-0-51"></a>    <span class="k">return</span> <span class="n">unpickled_pkg</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12280,73 +12280,73 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/extensions/cacher_bin.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#__codelineno-0-87">87</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_cache_valid</span><span class="p">(</span><span class="n">extension</span><span class="p">):</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>        <span class="n">cached_ext</span> <span class="o">=</span> <span class="n">get_cached_extension</span><span class="p">(</span><span class="n">extension</span><span class="p">)</span>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a>            <span class="s2">"Extension cache directory is: </span><span class="si">%s</span><span class="s2"> for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="o">.</span><span class="n">directory</span><span class="p">,</span> <span class="n">extension</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a>        <span class="p">)</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a>        <span class="n">cache_dir_valid</span> <span class="o">=</span> <span class="n">cached_ext</span><span class="o">.</span><span class="n">directory</span> <span class="o">==</span> <span class="n">extension</span><span class="o">.</span><span class="n">directory</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a>            <span class="s2">"Extension cache version is: </span><span class="si">%s</span><span class="s2"> for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="o">.</span><span class="n">pyrvt_version</span><span class="p">,</span> <span class="n">extension</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>        <span class="p">)</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>        <span class="n">cache_version_valid</span> <span class="o">=</span> <span class="n">cached_ext</span><span class="o">.</span><span class="n">pyrvt_version</span> <span class="o">==</span> <span class="n">extension</span><span class="o">.</span><span class="n">pyrvt_version</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>            <span class="s2">"Extension hash value is: </span><span class="si">%s</span><span class="s2"> for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="o">.</span><span class="n">dir_hash_value</span><span class="p">,</span> <span class="n">extension</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>        <span class="p">)</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>        <span class="n">cache_hash_valid</span> <span class="o">=</span> <span class="n">cached_ext</span><span class="o">.</span><span class="n">dir_hash_value</span> <span class="o">==</span> <span class="n">extension</span><span class="o">.</span><span class="n">dir_hash_value</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a>        <span class="n">cache_valid</span> <span class="o">=</span> <span class="n">cache_dir_valid</span> <span class="ow">and</span> <span class="n">cache_version_valid</span> <span class="ow">and</span> <span class="n">cache_hash_valid</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>        <span class="c1"># add loaded package to list so it can be recovered later</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>        <span class="k">if</span> <span class="n">cache_valid</span><span class="p">:</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>            <span class="n">loaded_extensions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cached_ext</span><span class="p">)</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>        <span class="c1"># cache is valid if both version and hash value match</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>        <span class="k">return</span> <span class="n">cache_valid</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>    <span class="k">except</span> <span class="n">PyRevitException</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Error reading cache file or file is not available: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Error determining cache validity: </span><span class="si">%s</span><span class="s2"> | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a>        <span class="k">return</span> <span class="kc">False</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-84">84</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-86">86</a></span>
+<span class="normal"><a href="#pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-87">87</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-54"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-54" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-54"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_cache_valid</span><span class="p">(</span><span class="n">extension</span><span class="p">):</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-55"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-55" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-55"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-56"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-56" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-56"></a>        <span class="n">cached_ext</span> <span class="o">=</span> <span class="n">get_cached_extension</span><span class="p">(</span><span class="n">extension</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-57"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-57" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-57"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-58"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-58" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-58"></a>            <span class="s2">"Extension cache directory is: </span><span class="si">%s</span><span class="s2"> for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="o">.</span><span class="n">directory</span><span class="p">,</span> <span class="n">extension</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-59"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-59" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-59"></a>        <span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-60"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-60" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-60"></a>        <span class="n">cache_dir_valid</span> <span class="o">=</span> <span class="n">cached_ext</span><span class="o">.</span><span class="n">directory</span> <span class="o">==</span> <span class="n">extension</span><span class="o">.</span><span class="n">directory</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-61"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-61" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-61"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-62"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-62" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-62"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-63"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-63" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-63"></a>            <span class="s2">"Extension cache version is: </span><span class="si">%s</span><span class="s2"> for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="o">.</span><span class="n">pyrvt_version</span><span class="p">,</span> <span class="n">extension</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-64"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-64" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-64"></a>        <span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-65"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-65" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-65"></a>        <span class="n">cache_version_valid</span> <span class="o">=</span> <span class="n">cached_ext</span><span class="o">.</span><span class="n">pyrvt_version</span> <span class="o">==</span> <span class="n">extension</span><span class="o">.</span><span class="n">pyrvt_version</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-66"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-66" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-66"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-67"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-67" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-67"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-68"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-68" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-68"></a>            <span class="s2">"Extension hash value is: </span><span class="si">%s</span><span class="s2"> for: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="o">.</span><span class="n">dir_hash_value</span><span class="p">,</span> <span class="n">extension</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-69"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-69" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-69"></a>        <span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-70"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-70" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-70"></a>        <span class="n">cache_hash_valid</span> <span class="o">=</span> <span class="n">cached_ext</span><span class="o">.</span><span class="n">dir_hash_value</span> <span class="o">==</span> <span class="n">extension</span><span class="o">.</span><span class="n">dir_hash_value</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-71"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-71" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-71"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-72"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-72" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-72"></a>        <span class="n">cache_valid</span> <span class="o">=</span> <span class="n">cache_dir_valid</span> <span class="ow">and</span> <span class="n">cache_version_valid</span> <span class="ow">and</span> <span class="n">cache_hash_valid</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-73"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-73" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-73"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-74"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-74" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-74"></a>        <span class="c1"># add loaded package to list so it can be recovered later</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-75"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-75" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-75"></a>        <span class="k">if</span> <span class="n">cache_valid</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-76"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-76" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-76"></a>            <span class="n">loaded_extensions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cached_ext</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-77"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-77" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-77"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-78"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-78" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-78"></a>        <span class="c1"># cache is valid if both version and hash value match</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-79"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-79" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-79"></a>        <span class="k">return</span> <span class="n">cache_valid</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-80"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-80" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-80"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-81"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-81" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-81"></a>    <span class="k">except</span> <span class="n">PyRevitException</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-82"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-82" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-82"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Error reading cache file or file is not available: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-83"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-83" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-83"></a>        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-84"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-84" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-84"></a>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-85"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-85" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-85"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-86"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-86" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-86"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Error determining cache validity: </span><span class="si">%s</span><span class="s2"> | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">extension</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+</span><span id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__span-0-87"><a id="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-87" name="pyrevit.extensions.cacher_bin.is_cache_valid--source--__codelineno-0-87"></a>        <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12418,7 +12418,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

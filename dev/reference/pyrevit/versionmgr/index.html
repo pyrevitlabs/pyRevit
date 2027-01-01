@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../styles.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12092,61 +12092,61 @@ is the same class of stale report this module exists to prevent.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/__init__.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">parse_version_string</span><span class="p">(</span><span class="n">version_string</span><span class="p">):</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a><span class="w">    </span><span class="sd">"""Split a version string into (major, minor, patch, metadata) parts.</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="sd">    The whole value has to be a version. An unanchored match would let a malformed</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a><span class="sd">    session value contribute a version to the string the About window shows, which</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="sd">    is the same class of stale report this module exists to prevent.</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a><span class="sd">        version_string (str): version string, e.g. "7.0.0.26273+1554"</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="sd">        (tuple): (int, int, int, str) parts, or None if the string is not a version</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a><span class="sd">    """</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">version_string</span><span class="p">:</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>        <span class="n">matches</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">VERSION_REGEX</span><span class="p">,</span> <span class="n">safe_strtype</span><span class="p">(</span><span class="n">version_string</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>    <span class="k">except</span> <span class="p">(</span><span class="ne">IndexError</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">error</span><span class="p">):</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>        <span class="n">major</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">patch</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a>    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a>    <span class="n">metadata</span> <span class="o">=</span> <span class="n">matches</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">matches</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a>    <span class="k">return</span> <span class="n">major</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">patch</span><span class="p">,</span> <span class="n">metadata</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.parse_version_string--source--__codelineno-0-58">58</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-31"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-31" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">parse_version_string</span><span class="p">(</span><span class="n">version_string</span><span class="p">):</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-32"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-32" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-32"></a><span class="w">    </span><span class="sd">"""Split a version string into (major, minor, patch, metadata) parts.</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-33"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-33" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-33"></a>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-34"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-34" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-34"></a><span class="sd">    The whole value has to be a version. An unanchored match would let a malformed</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-35"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-35" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-35"></a><span class="sd">    session value contribute a version to the string the About window shows, which</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-36"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-36" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-36"></a><span class="sd">    is the same class of stale report this module exists to prevent.</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-37"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-37" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-37"></a>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-38"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-38" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-38"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-39"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-39" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-39"></a><span class="sd">        version_string (str): version string, e.g. "7.0.0.26273+1554"</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-40"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-40" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-40"></a>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-41"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-41" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-41"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-42"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-42" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-42"></a><span class="sd">        (tuple): (int, int, int, str) parts, or None if the string is not a version</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-43"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-43" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-43"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-44"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-44" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-44"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">version_string</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-45"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-45" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-45"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-46"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-46" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-46"></a>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-47"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-47" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-47"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-48"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-48" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-48"></a>        <span class="n">matches</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">VERSION_REGEX</span><span class="p">,</span> <span class="n">safe_strtype</span><span class="p">(</span><span class="n">version_string</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-49"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-49" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-49"></a>    <span class="k">except</span> <span class="p">(</span><span class="ne">IndexError</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">error</span><span class="p">):</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-50"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-50" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-50"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-51"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-51" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-51"></a>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-52"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-52" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-52"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-53"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-53" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-53"></a>        <span class="n">major</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">patch</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">matches</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-54"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-54" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-54"></a>    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-55"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-55" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-55"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-56"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-56" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-56"></a>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-57"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-57" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-57"></a>    <span class="n">metadata</span> <span class="o">=</span> <span class="n">matches</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">matches</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span id="pyrevit.versionmgr.parse_version_string--source--__span-0-58"><a id="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-58" name="pyrevit.versionmgr.parse_version_string--source--__codelineno-0-58"></a>    <span class="k">return</span> <span class="n">major</span><span class="p">,</span> <span class="n">minor</span><span class="p">,</span> <span class="n">patch</span><span class="p">,</span> <span class="n">metadata</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12196,37 +12196,37 @@ whenever the clone's <code>bin/</code> came from a release image or from CI arti
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/__init__.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_loaded_build_version</span><span class="p">():</span>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="w">    </span><span class="sd">"""Version of the build the running session loaded, or None.</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">    The loader seeds ``PYREVIT_VERSION`` from the informational version of the loaded</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    pyRevit Runtime assembly, so this is the build actually executing in Revit. The</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">    version file in the clone describes the checkout instead, and the two disagree</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">    whenever the clone's ``bin/`` came from a release image or from CI artifacts.</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">        (str): version string of the loaded build, or None outside a session</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="sd">    """</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>        <span class="k">return</span> <span class="n">envvars</span><span class="o">.</span><span class="n">get_pyrevit_env_var</span><span class="p">(</span><span class="n">envvars</span><span class="o">.</span><span class="n">VERSION_ENVVAR</span><span class="p">)</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">env_err</span><span class="p">:</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Can not read the session build version. | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">env_err</span><span class="p">)</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>    <span class="k">return</span> <span class="kc">None</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-76">76</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-61"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-61" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-61"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_loaded_build_version</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-62"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-62" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-62"></a><span class="w">    </span><span class="sd">"""Version of the build the running session loaded, or None.</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-63"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-63" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-63"></a>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-64"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-64" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-64"></a><span class="sd">    The loader seeds ``PYREVIT_VERSION`` from the informational version of the loaded</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-65"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-65" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-65"></a><span class="sd">    pyRevit Runtime assembly, so this is the build actually executing in Revit. The</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-66"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-66" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-66"></a><span class="sd">    version file in the clone describes the checkout instead, and the two disagree</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-67"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-67" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-67"></a><span class="sd">    whenever the clone's ``bin/`` came from a release image or from CI artifacts.</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-68"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-68" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-68"></a>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-69"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-69" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-69"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-70"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-70" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-70"></a><span class="sd">        (str): version string of the loaded build, or None outside a session</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-71"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-71" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-71"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-72"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-72" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-72"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-73"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-73" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-73"></a>        <span class="k">return</span> <span class="n">envvars</span><span class="o">.</span><span class="n">get_pyrevit_env_var</span><span class="p">(</span><span class="n">envvars</span><span class="o">.</span><span class="n">VERSION_ENVVAR</span><span class="p">)</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-74"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-74" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-74"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">env_err</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-75"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-75" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-75"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Can not read the session build version. | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">env_err</span><span class="p">)</span>
+</span><span id="pyrevit.versionmgr.get_loaded_build_version--source--__span-0-76"><a id="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-76" name="pyrevit.versionmgr.get_loaded_build_version--source--__codelineno-0-76"></a>    <span class="k">return</span> <span class="kc">None</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12258,7 +12258,7 @@ whenever the clone's <code>bin/</code> came from a release image or from CI arti
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="RepoInfo(repo) (pyrevit.coreutils.git.RepoInfo)" href="../coreutils/git/#pyrevit.coreutils.git.RepoInfo">RepoInfo</a></code>
+                  <code>RepoInfo</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12272,25 +12272,25 @@ whenever the clone's <code>bin/</code> came from a release image or from CI arti
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/__init__.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-142">142</a></span>
-<span class="normal"><a href="#__codelineno-0-143">143</a></span>
-<span class="normal"><a href="#__codelineno-0-144">144</a></span>
-<span class="normal"><a href="#__codelineno-0-145">145</a></span>
-<span class="normal"><a href="#__codelineno-0-146">146</a></span>
-<span class="normal"><a href="#__codelineno-0-147">147</a></span>
-<span class="normal"><a href="#__codelineno-0-148">148</a></span>
-<span class="normal"><a href="#__codelineno-0-149">149</a></span>
-<span class="normal"><a href="#__codelineno-0-150">150</a></span>
-<span class="normal"><a href="#__codelineno-0-151">151</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-142"><a id="__codelineno-0-142" name="__codelineno-0-142"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pyrevit_repo</span><span class="p">():</span>
-</span><span id="__span-0-143"><a id="__codelineno-0-143" name="__codelineno-0-143"></a><span class="w">    </span><span class="sd">"""Return pyRevit repository.</span>
-</span><span id="__span-0-144"><a id="__codelineno-0-144" name="__codelineno-0-144"></a>
-</span><span id="__span-0-145"><a id="__codelineno-0-145" name="__codelineno-0-145"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-146"><a id="__codelineno-0-146" name="__codelineno-0-146"></a><span class="sd">        (pyrevit.coreutils.git.RepoInfo): repo wrapper object</span>
-</span><span id="__span-0-147"><a id="__codelineno-0-147" name="__codelineno-0-147"></a><span class="sd">    """</span>
-</span><span id="__span-0-148"><a id="__codelineno-0-148" name="__codelineno-0-148"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-149"><a id="__codelineno-0-149" name="__codelineno-0-149"></a>        <span class="k">return</span> <span class="n">git</span><span class="o">.</span><span class="n">get_repo</span><span class="p">(</span><span class="n">HOME_DIR</span><span class="p">)</span>
-</span><span id="__span-0-150"><a id="__codelineno-0-150" name="__codelineno-0-150"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">repo_err</span><span class="p">:</span>
-</span><span id="__span-0-151"><a id="__codelineno-0-151" name="__codelineno-0-151"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Can not create repo from directory: </span><span class="si">%s</span><span class="s2"> | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">HOME_DIR</span><span class="p">,</span> <span class="n">repo_err</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-142">142</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-147">147</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-148">148</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-149">149</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-150">150</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-151">151</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-142"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-142" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-142"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pyrevit_repo</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-143"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-143" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-143"></a><span class="w">    </span><span class="sd">"""Return pyRevit repository.</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-144"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-144" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-144"></a>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-145"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-145" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-145"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-146"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-146" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-146"></a><span class="sd">        (pyrevit.coreutils.git.RepoInfo): repo wrapper object</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-147"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-147" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-147"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-148"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-148" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-148"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-149"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-149" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-149"></a>        <span class="k">return</span> <span class="n">git</span><span class="o">.</span><span class="n">get_repo</span><span class="p">(</span><span class="n">HOME_DIR</span><span class="p">)</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-150"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-150" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-150"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">repo_err</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_repo--source--__span-0-151"><a id="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-151" name="pyrevit.versionmgr.get_pyrevit_repo--source--__codelineno-0-151"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Can not create repo from directory: </span><span class="si">%s</span><span class="s2"> | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">HOME_DIR</span><span class="p">,</span> <span class="n">repo_err</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12338,37 +12338,37 @@ falling back on the clone's version file when no session is running.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/__init__.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-154">154</a></span>
-<span class="normal"><a href="#__codelineno-0-155">155</a></span>
-<span class="normal"><a href="#__codelineno-0-156">156</a></span>
-<span class="normal"><a href="#__codelineno-0-157">157</a></span>
-<span class="normal"><a href="#__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#__codelineno-0-160">160</a></span>
-<span class="normal"><a href="#__codelineno-0-161">161</a></span>
-<span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span>
-<span class="normal"><a href="#__codelineno-0-164">164</a></span>
-<span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span>
-<span class="normal"><a href="#__codelineno-0-167">167</a></span>
-<span class="normal"><a href="#__codelineno-0-168">168</a></span>
-<span class="normal"><a href="#__codelineno-0-169">169</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-154"><a id="__codelineno-0-154" name="__codelineno-0-154"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pyrevit_version</span><span class="p">():</span>
-</span><span id="__span-0-155"><a id="__codelineno-0-155" name="__codelineno-0-155"></a><span class="w">    </span><span class="sd">"""Return information about active pyRevit version.</span>
-</span><span id="__span-0-156"><a id="__codelineno-0-156" name="__codelineno-0-156"></a>
-</span><span id="__span-0-157"><a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="sd">    The version reported is the one stamped into the assemblies the session loaded,</span>
-</span><span id="__span-0-158"><a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="sd">    falling back on the clone's version file when no session is running.</span>
-</span><span id="__span-0-159"><a id="__codelineno-0-159" name="__codelineno-0-159"></a>
-</span><span id="__span-0-160"><a id="__codelineno-0-160" name="__codelineno-0-160"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-161"><a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">        (_PyRevitVersion): version wrapper object</span>
-</span><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">    """</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-164"><a id="__codelineno-0-164" name="__codelineno-0-164"></a>        <span class="n">commit_hash</span> <span class="o">=</span> <span class="n">get_pyrevit_repo</span><span class="p">()</span><span class="o">.</span><span class="n">last_commit_hash</span>
-</span><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ver_err</span><span class="p">:</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Can not get pyRevit patch number. | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">ver_err</span><span class="p">)</span>
-</span><span id="__span-0-167"><a id="__codelineno-0-167" name="__codelineno-0-167"></a>        <span class="n">commit_hash</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span id="__span-0-168"><a id="__codelineno-0-168" name="__codelineno-0-168"></a>
-</span><span id="__span-0-169"><a id="__codelineno-0-169" name="__codelineno-0-169"></a>    <span class="k">return</span> <span class="n">_PyRevitVersion</span><span class="p">(</span><span class="n">commit_hash</span><span class="p">,</span> <span class="n">get_loaded_build_version</span><span class="p">())</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-154">154</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-155">155</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-169">169</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-154"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-154" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-154"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pyrevit_version</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-155"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-155" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-155"></a><span class="w">    </span><span class="sd">"""Return information about active pyRevit version.</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-156"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-156" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-156"></a>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-157"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-157" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-157"></a><span class="sd">    The version reported is the one stamped into the assemblies the session loaded,</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-158"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-158" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-158"></a><span class="sd">    falling back on the clone's version file when no session is running.</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-159"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-159" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-159"></a>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-160"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-160" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-160"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-161"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-161" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-161"></a><span class="sd">        (_PyRevitVersion): version wrapper object</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-162"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-162" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-162"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-163"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-163" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-163"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-164"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-164" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-164"></a>        <span class="n">commit_hash</span> <span class="o">=</span> <span class="n">get_pyrevit_repo</span><span class="p">()</span><span class="o">.</span><span class="n">last_commit_hash</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-165"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-165" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-165"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ver_err</span><span class="p">:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-166"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-166" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-166"></a>        <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Can not get pyRevit patch number. | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">ver_err</span><span class="p">)</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-167"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-167" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-167"></a>        <span class="n">commit_hash</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-168"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-168" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-168"></a>
+</span><span id="pyrevit.versionmgr.get_pyrevit_version--source--__span-0-169"><a id="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-169" name="pyrevit.versionmgr.get_pyrevit_version--source--__codelineno-0-169"></a>    <span class="k">return</span> <span class="n">_PyRevitVersion</span><span class="p">(</span><span class="n">commit_hash</span><span class="p">,</span> <span class="n">get_loaded_build_version</span><span class="p">())</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12414,19 +12414,19 @@ falling back on the clone's version file when no session is running.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/versionmgr/__init__.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-172">172</a></span>
-<span class="normal"><a href="#__codelineno-0-173">173</a></span>
-<span class="normal"><a href="#__codelineno-0-174">174</a></span>
-<span class="normal"><a href="#__codelineno-0-175">175</a></span>
-<span class="normal"><a href="#__codelineno-0-176">176</a></span>
-<span class="normal"><a href="#__codelineno-0-177">177</a></span>
-<span class="normal"><a href="#__codelineno-0-178">178</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-172"><a id="__codelineno-0-172" name="__codelineno-0-172"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pyrevit_cli_version</span><span class="p">():</span>
-</span><span id="__span-0-173"><a id="__codelineno-0-173" name="__codelineno-0-173"></a><span class="w">    </span><span class="sd">"""Return version of shipped pyRevit CLI utility.</span>
-</span><span id="__span-0-174"><a id="__codelineno-0-174" name="__codelineno-0-174"></a>
-</span><span id="__span-0-175"><a id="__codelineno-0-175" name="__codelineno-0-175"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-176"><a id="__codelineno-0-176" name="__codelineno-0-176"></a><span class="sd">        (str): version string of pyRevit CLI utility binary</span>
-</span><span id="__span-0-177"><a id="__codelineno-0-177" name="__codelineno-0-177"></a><span class="sd">    """</span>
-</span><span id="__span-0-178"><a id="__codelineno-0-178" name="__codelineno-0-178"></a>    <span class="k">return</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">get_exe_version</span><span class="p">(</span><span class="n">PYREVIT_CLI_PATH</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-172">172</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-173">173</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-174">174</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-175">175</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-176">176</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-177">177</a></span>
+<span class="normal"><a href="#pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-178">178</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-172"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-172" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-172"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pyrevit_cli_version</span><span class="p">():</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-173"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-173" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-173"></a><span class="w">    </span><span class="sd">"""Return version of shipped pyRevit CLI utility.</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-174"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-174" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-174"></a>
+</span><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-175"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-175" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-175"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-176"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-176" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-176"></a><span class="sd">        (str): version string of pyRevit CLI utility binary</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-177"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-177" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-177"></a><span class="sd">    """</span>
+</span><span id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__span-0-178"><a id="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-178" name="pyrevit.versionmgr.get_pyrevit_cli_version--source--__codelineno-0-178"></a>    <span class="k">return</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">get_exe_version</span><span class="p">(</span><span class="n">PYREVIT_CLI_PATH</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12498,7 +12498,7 @@ falling back on the clone's version file when no session is running.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12313,7 +12313,7 @@ selected with one link.</p>
                 <code>element_ids</code>
             </td>
             <td>
-                  <code><span title="ElementId">ElementId</span> | <span title="list">list</span>[<span title="ElementId">ElementId</span>]</code>
+                  <code>ElementId | <span title="list">list</span>[ElementId]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12396,141 +12396,141 @@ the url and no <code>register_ids</code> was given</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/output/linkmaker.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-48"> 48</a></span>
-<span class="normal"><a href="#__codelineno-0-49"> 49</a></span>
-<span class="normal"><a href="#__codelineno-0-50"> 50</a></span>
-<span class="normal"><a href="#__codelineno-0-51"> 51</a></span>
-<span class="normal"><a href="#__codelineno-0-52"> 52</a></span>
-<span class="normal"><a href="#__codelineno-0-53"> 53</a></span>
-<span class="normal"><a href="#__codelineno-0-54"> 54</a></span>
-<span class="normal"><a href="#__codelineno-0-55"> 55</a></span>
-<span class="normal"><a href="#__codelineno-0-56"> 56</a></span>
-<span class="normal"><a href="#__codelineno-0-57"> 57</a></span>
-<span class="normal"><a href="#__codelineno-0-58"> 58</a></span>
-<span class="normal"><a href="#__codelineno-0-59"> 59</a></span>
-<span class="normal"><a href="#__codelineno-0-60"> 60</a></span>
-<span class="normal"><a href="#__codelineno-0-61"> 61</a></span>
-<span class="normal"><a href="#__codelineno-0-62"> 62</a></span>
-<span class="normal"><a href="#__codelineno-0-63"> 63</a></span>
-<span class="normal"><a href="#__codelineno-0-64"> 64</a></span>
-<span class="normal"><a href="#__codelineno-0-65"> 65</a></span>
-<span class="normal"><a href="#__codelineno-0-66"> 66</a></span>
-<span class="normal"><a href="#__codelineno-0-67"> 67</a></span>
-<span class="normal"><a href="#__codelineno-0-68"> 68</a></span>
-<span class="normal"><a href="#__codelineno-0-69"> 69</a></span>
-<span class="normal"><a href="#__codelineno-0-70"> 70</a></span>
-<span class="normal"><a href="#__codelineno-0-71"> 71</a></span>
-<span class="normal"><a href="#__codelineno-0-72"> 72</a></span>
-<span class="normal"><a href="#__codelineno-0-73"> 73</a></span>
-<span class="normal"><a href="#__codelineno-0-74"> 74</a></span>
-<span class="normal"><a href="#__codelineno-0-75"> 75</a></span>
-<span class="normal"><a href="#__codelineno-0-76"> 76</a></span>
-<span class="normal"><a href="#__codelineno-0-77"> 77</a></span>
-<span class="normal"><a href="#__codelineno-0-78"> 78</a></span>
-<span class="normal"><a href="#__codelineno-0-79"> 79</a></span>
-<span class="normal"><a href="#__codelineno-0-80"> 80</a></span>
-<span class="normal"><a href="#__codelineno-0-81"> 81</a></span>
-<span class="normal"><a href="#__codelineno-0-82"> 82</a></span>
-<span class="normal"><a href="#__codelineno-0-83"> 83</a></span>
-<span class="normal"><a href="#__codelineno-0-84"> 84</a></span>
-<span class="normal"><a href="#__codelineno-0-85"> 85</a></span>
-<span class="normal"><a href="#__codelineno-0-86"> 86</a></span>
-<span class="normal"><a href="#__codelineno-0-87"> 87</a></span>
-<span class="normal"><a href="#__codelineno-0-88"> 88</a></span>
-<span class="normal"><a href="#__codelineno-0-89"> 89</a></span>
-<span class="normal"><a href="#__codelineno-0-90"> 90</a></span>
-<span class="normal"><a href="#__codelineno-0-91"> 91</a></span>
-<span class="normal"><a href="#__codelineno-0-92"> 92</a></span>
-<span class="normal"><a href="#__codelineno-0-93"> 93</a></span>
-<span class="normal"><a href="#__codelineno-0-94"> 94</a></span>
-<span class="normal"><a href="#__codelineno-0-95"> 95</a></span>
-<span class="normal"><a href="#__codelineno-0-96"> 96</a></span>
-<span class="normal"><a href="#__codelineno-0-97"> 97</a></span>
-<span class="normal"><a href="#__codelineno-0-98"> 98</a></span>
-<span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#__codelineno-0-101">101</a></span>
-<span class="normal"><a href="#__codelineno-0-102">102</a></span>
-<span class="normal"><a href="#__codelineno-0-103">103</a></span>
-<span class="normal"><a href="#__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#__codelineno-0-105">105</a></span>
-<span class="normal"><a href="#__codelineno-0-106">106</a></span>
-<span class="normal"><a href="#__codelineno-0-107">107</a></span>
-<span class="normal"><a href="#__codelineno-0-108">108</a></span>
-<span class="normal"><a href="#__codelineno-0-109">109</a></span>
-<span class="normal"><a href="#__codelineno-0-110">110</a></span>
-<span class="normal"><a href="#__codelineno-0-111">111</a></span>
-<span class="normal"><a href="#__codelineno-0-112">112</a></span>
-<span class="normal"><a href="#__codelineno-0-113">113</a></span>
-<span class="normal"><a href="#__codelineno-0-114">114</a></span>
-<span class="normal"><a href="#__codelineno-0-115">115</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="k">def</span><span class="w"> </span><span class="nf">make_link</span><span class="p">(</span><span class="n">element_ids</span><span class="p">,</span> <span class="n">contents</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">register_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a><span class="w">    </span><span class="sd">"""Create link for given element ids.</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="sd">    This link is a special format link with revit:// scheme that is handled</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="sd">    by the output window to select the provided element ids in current project.</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="sd">    Scripts should not call this function directly. Creating clickable element</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">    links is handled by the output wrapper object through the :func:`linkify`</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">    method.</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">    Ids that fit in a url (under :data:`MAX_INLINE_QUERY_LENGTH` characters) are</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">    embedded in the link itself. Longer lists are handed to ``register_ids`` and</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">    the link carries the token it returns, so any number of elements can be</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    selected with one link.</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">        element_ids (ElementId | list[ElementId]): single or multiple ids</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">        contents (str): label of the link. defaults to the list of ids, or to</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">            the element count when the ids are registered</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a><span class="sd">        register_ids (callable): receives the comma separated id values and</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">            returns the token the output window resolves back to them. Only</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="sd">            called when the ids do not fit in the url</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">    Raises:</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="sd">        ValueError: when an item is not an ElementId, or the ids do not fit in</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="sd">            the url and no ``register_ids`` was given</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    Examples:</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">        ```python</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="sd">        output = pyrevit.output.get_output()</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">        for idx, elid in enumerate(element_ids):</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="sd">            print('{}: {}'.format(idx+1, output.linkify(elid)))</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="sd">        ```</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="sd">    """</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>    <span class="n">get_elementid_value</span> <span class="o">=</span> <span class="n">get_elementid_value_func</span><span class="p">()</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>            <span class="n">strids</span> <span class="o">=</span> <span class="p">[</span><span class="n">safe_strtype</span><span class="p">(</span><span class="n">get_elementid_value</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">element_ids</span><span class="p">]</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>        <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a>            <span class="n">strids</span> <span class="o">=</span> <span class="p">[</span><span class="n">safe_strtype</span><span class="p">(</span><span class="n">get_elementid_value</span><span class="p">(</span><span class="n">element_ids</span><span class="p">))]</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a>    <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
-</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"One or more items are not ElementIds"</span><span class="p">)</span>
-</span><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89"></a>
-</span><span id="__span-0-90"><a id="__codelineno-0-90" name="__codelineno-0-90"></a>    <span class="n">elementquery</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"element[]=</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">strid</span><span class="p">)</span> <span class="k">for</span> <span class="n">strid</span> <span class="ow">in</span> <span class="n">strids</span><span class="p">)</span>
-</span><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a>
-</span><span id="__span-0-92"><a id="__codelineno-0-92" name="__codelineno-0-92"></a>    <span class="n">reviturl</span> <span class="o">=</span> <span class="s2">"&amp;"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">elementquery</span><span class="p">)</span>
-</span><span id="__span-0-93"><a id="__codelineno-0-93" name="__codelineno-0-93"></a>    <span class="n">link_title</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">strids</span><span class="p">)</span>
-</span><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reviturl</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MAX_INLINE_QUERY_LENGTH</span><span class="p">:</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>        <span class="k">if</span> <span class="n">register_ids</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98"></a>                <span class="s2">"</span><span class="si">{}</span><span class="s2"> element ids do not fit in one link and no register_ids "</span>
-</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a>                <span class="s2">"was given"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">strids</span><span class="p">))</span>
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a>            <span class="p">)</span>
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a>        <span class="n">reviturl</span> <span class="o">=</span> <span class="s2">"elements=</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">register_ids</span><span class="p">(</span><span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">strids</span><span class="p">)))</span>
-</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102"></a>        <span class="n">link_title</span> <span class="o">=</span> <span class="s2">"</span><span class="si">{}</span><span class="s2"> elements"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">strids</span><span class="p">))</span>
-</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a>
-</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="n">base_link</span> <span class="o">=</span> <span class="s1">'href="</span><span class="si">{}{}{}</span><span class="s1">&amp;show={{}}"'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105"></a>        <span class="n">PROTOCOL_NAME</span><span class="p">,</span> <span class="s2">"&amp;command=select&amp;"</span><span class="p">,</span> <span class="n">reviturl</span>
-</span><span id="__span-0-106"><a id="__codelineno-0-106" name="__codelineno-0-106"></a>    <span class="p">)</span>
-</span><span id="__span-0-107"><a id="__codelineno-0-107" name="__codelineno-0-107"></a>    <span class="n">linkattrs_select</span> <span class="o">=</span> <span class="n">base_link</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"false"</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">APPEND_SELECTION_ONCLICK</span>
-</span><span id="__span-0-108"><a id="__codelineno-0-108" name="__codelineno-0-108"></a>    <span class="n">linkattrs_show</span> <span class="o">=</span> <span class="n">base_link</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"true"</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">APPEND_SELECTION_ONCLICK</span>
-</span><span id="__span-0-109"><a id="__codelineno-0-109" name="__codelineno-0-109"></a>
-</span><span id="__span-0-110"><a id="__codelineno-0-110" name="__codelineno-0-110"></a>    <span class="k">return</span> <span class="n">DEFAULT_LINK</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-</span><span id="__span-0-111"><a id="__codelineno-0-111" name="__codelineno-0-111"></a>        <span class="n">attrs_select</span><span class="o">=</span><span class="n">linkattrs_select</span><span class="p">,</span>
-</span><span id="__span-0-112"><a id="__codelineno-0-112" name="__codelineno-0-112"></a>        <span class="n">attrs_show</span><span class="o">=</span><span class="n">linkattrs_show</span><span class="p">,</span>
-</span><span id="__span-0-113"><a id="__codelineno-0-113" name="__codelineno-0-113"></a>        <span class="n">ids</span><span class="o">=</span><span class="n">contents</span> <span class="ow">or</span> <span class="n">link_title</span><span class="p">,</span>
-</span><span id="__span-0-114"><a id="__codelineno-0-114" name="__codelineno-0-114"></a>        <span class="n">show_icon</span><span class="o">=</span><span class="n">LINK_SHOW_ICON</span><span class="p">,</span>
-</span><span id="__span-0-115"><a id="__codelineno-0-115" name="__codelineno-0-115"></a>    <span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-48"> 48</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-49"> 49</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-50"> 50</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-51"> 51</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-52"> 52</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-53"> 53</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-54"> 54</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-55"> 55</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-56"> 56</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-57"> 57</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-58"> 58</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-59"> 59</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-60"> 60</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-61"> 61</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-62"> 62</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-63"> 63</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-64"> 64</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-65"> 65</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-66"> 66</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-67"> 67</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-68"> 68</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-69"> 69</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-70"> 70</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-71"> 71</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-72"> 72</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-73"> 73</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-74"> 74</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-75"> 75</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-76"> 76</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-77"> 77</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-78"> 78</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-79"> 79</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-80"> 80</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-81"> 81</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-82"> 82</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-83"> 83</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-84"> 84</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-85"> 85</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-86"> 86</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#pyrevit.output.linkmaker.make_link--source--__codelineno-0-115">115</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.output.linkmaker.make_link--source--__span-0-48"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-48" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-48"></a><span class="k">def</span><span class="w"> </span><span class="nf">make_link</span><span class="p">(</span><span class="n">element_ids</span><span class="p">,</span> <span class="n">contents</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">register_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-49"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-49" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-49"></a><span class="w">    </span><span class="sd">"""Create link for given element ids.</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-50"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-50" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-50"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-51"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-51" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-51"></a><span class="sd">    This link is a special format link with revit:// scheme that is handled</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-52"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-52" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-52"></a><span class="sd">    by the output window to select the provided element ids in current project.</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-53"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-53" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-53"></a><span class="sd">    Scripts should not call this function directly. Creating clickable element</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-54"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-54" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-54"></a><span class="sd">    links is handled by the output wrapper object through the :func:`linkify`</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-55"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-55" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-55"></a><span class="sd">    method.</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-56"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-56" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-56"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-57"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-57" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-57"></a><span class="sd">    Ids that fit in a url (under :data:`MAX_INLINE_QUERY_LENGTH` characters) are</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-58"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-58" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-58"></a><span class="sd">    embedded in the link itself. Longer lists are handed to ``register_ids`` and</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-59"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-59" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-59"></a><span class="sd">    the link carries the token it returns, so any number of elements can be</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-60"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-60" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-60"></a><span class="sd">    selected with one link.</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-61"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-61" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-61"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-62"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-62" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-62"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-63"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-63" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-63"></a><span class="sd">        element_ids (ElementId | list[ElementId]): single or multiple ids</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-64"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-64" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-64"></a><span class="sd">        contents (str): label of the link. defaults to the list of ids, or to</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-65"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-65" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-65"></a><span class="sd">            the element count when the ids are registered</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-66"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-66" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-66"></a><span class="sd">        register_ids (callable): receives the comma separated id values and</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-67"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-67" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-67"></a><span class="sd">            returns the token the output window resolves back to them. Only</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-68"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-68" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-68"></a><span class="sd">            called when the ids do not fit in the url</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-69"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-69" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-69"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-70"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-70" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-70"></a><span class="sd">    Raises:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-71"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-71" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-71"></a><span class="sd">        ValueError: when an item is not an ElementId, or the ids do not fit in</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-72"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-72" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-72"></a><span class="sd">            the url and no ``register_ids`` was given</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-73"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-73" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-73"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-74"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-74" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-74"></a><span class="sd">    Examples:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-75"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-75" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-75"></a><span class="sd">        ```python</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-76"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-76" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-76"></a><span class="sd">        output = pyrevit.output.get_output()</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-77"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-77" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-77"></a><span class="sd">        for idx, elid in enumerate(element_ids):</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-78"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-78" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-78"></a><span class="sd">            print('{}: {}'.format(idx+1, output.linkify(elid)))</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-79"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-79" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-79"></a><span class="sd">        ```</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-80"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-80" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-80"></a><span class="sd">    """</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-81"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-81" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-81"></a>    <span class="n">get_elementid_value</span> <span class="o">=</span> <span class="n">get_elementid_value_func</span><span class="p">()</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-82"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-82" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-82"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-83"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-83" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-83"></a>        <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-84"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-84" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-84"></a>            <span class="n">strids</span> <span class="o">=</span> <span class="p">[</span><span class="n">safe_strtype</span><span class="p">(</span><span class="n">get_elementid_value</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">element_ids</span><span class="p">]</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-85"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-85" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-85"></a>        <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-86"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-86" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-86"></a>            <span class="n">strids</span> <span class="o">=</span> <span class="p">[</span><span class="n">safe_strtype</span><span class="p">(</span><span class="n">get_elementid_value</span><span class="p">(</span><span class="n">element_ids</span><span class="p">))]</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-87"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-87" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-87"></a>    <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-88"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-88" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-88"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"One or more items are not ElementIds"</span><span class="p">)</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-89"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-89" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-89"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-90"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-90" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-90"></a>    <span class="n">elementquery</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"element[]=</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">strid</span><span class="p">)</span> <span class="k">for</span> <span class="n">strid</span> <span class="ow">in</span> <span class="n">strids</span><span class="p">)</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-91"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-91" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-91"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-92"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-92" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-92"></a>    <span class="n">reviturl</span> <span class="o">=</span> <span class="s2">"&amp;"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">elementquery</span><span class="p">)</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-93"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-93" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-93"></a>    <span class="n">link_title</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">strids</span><span class="p">)</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-94"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-94" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-94"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-95"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-95" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-95"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">reviturl</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">MAX_INLINE_QUERY_LENGTH</span><span class="p">:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-96"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-96" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-96"></a>        <span class="k">if</span> <span class="n">register_ids</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-97"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-97" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-97"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-98"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-98" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-98"></a>                <span class="s2">"</span><span class="si">{}</span><span class="s2"> element ids do not fit in one link and no register_ids "</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-99"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-99" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-99"></a>                <span class="s2">"was given"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">strids</span><span class="p">))</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-100"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-100" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-100"></a>            <span class="p">)</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-101"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-101" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-101"></a>        <span class="n">reviturl</span> <span class="o">=</span> <span class="s2">"elements=</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">register_ids</span><span class="p">(</span><span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">strids</span><span class="p">)))</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-102"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-102" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-102"></a>        <span class="n">link_title</span> <span class="o">=</span> <span class="s2">"</span><span class="si">{}</span><span class="s2"> elements"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">strids</span><span class="p">))</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-103"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-103" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-103"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-104"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-104" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-104"></a>    <span class="n">base_link</span> <span class="o">=</span> <span class="s1">'href="</span><span class="si">{}{}{}</span><span class="s1">&amp;show={{}}"'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-105"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-105" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-105"></a>        <span class="n">PROTOCOL_NAME</span><span class="p">,</span> <span class="s2">"&amp;command=select&amp;"</span><span class="p">,</span> <span class="n">reviturl</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-106"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-106" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-106"></a>    <span class="p">)</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-107"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-107" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-107"></a>    <span class="n">linkattrs_select</span> <span class="o">=</span> <span class="n">base_link</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"false"</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">APPEND_SELECTION_ONCLICK</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-108"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-108" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-108"></a>    <span class="n">linkattrs_show</span> <span class="o">=</span> <span class="n">base_link</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"true"</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">APPEND_SELECTION_ONCLICK</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-109"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-109" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-109"></a>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-110"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-110" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-110"></a>    <span class="k">return</span> <span class="n">DEFAULT_LINK</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-111"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-111" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-111"></a>        <span class="n">attrs_select</span><span class="o">=</span><span class="n">linkattrs_select</span><span class="p">,</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-112"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-112" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-112"></a>        <span class="n">attrs_show</span><span class="o">=</span><span class="n">linkattrs_show</span><span class="p">,</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-113"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-113" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-113"></a>        <span class="n">ids</span><span class="o">=</span><span class="n">contents</span> <span class="ow">or</span> <span class="n">link_title</span><span class="p">,</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-114"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-114" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-114"></a>        <span class="n">show_icon</span><span class="o">=</span><span class="n">LINK_SHOW_ICON</span><span class="p">,</span>
+</span><span id="pyrevit.output.linkmaker.make_link--source--__span-0-115"><a id="pyrevit.output.linkmaker.make_link--source--__codelineno-0-115" name="pyrevit.output.linkmaker.make_link--source--__codelineno-0-115"></a>    <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12602,7 +12602,7 @@ the url and no <code>register_ids</code> was given</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

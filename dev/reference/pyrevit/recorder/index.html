@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../styles.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12049,21 +12049,21 @@ recorder.mark("my-extension", {"step": "placed sheets", "count": 12})</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/recorder.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_recording</span><span class="p">():</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a><span class="w">    </span><span class="sd">"""Whether a recording is active.</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a><span class="sd">        bool: True from the moment a recording starts until it stops.</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a><span class="sd">    """</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="n">recorder_type</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">()</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">recorder_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">recorder_type</span><span class="o">.</span><span class="n">IsRecording</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.recorder.is_recording--source--__codelineno-0-48">48</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.recorder.is_recording--source--__span-0-41"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-41" name="pyrevit.recorder.is_recording--source--__codelineno-0-41"></a><span class="k">def</span><span class="w"> </span><span class="nf">is_recording</span><span class="p">():</span>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-42"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-42" name="pyrevit.recorder.is_recording--source--__codelineno-0-42"></a><span class="w">    </span><span class="sd">"""Whether a recording is active.</span>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-43"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-43" name="pyrevit.recorder.is_recording--source--__codelineno-0-43"></a>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-44"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-44" name="pyrevit.recorder.is_recording--source--__codelineno-0-44"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-45"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-45" name="pyrevit.recorder.is_recording--source--__codelineno-0-45"></a><span class="sd">        bool: True from the moment a recording starts until it stops.</span>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-46"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-46" name="pyrevit.recorder.is_recording--source--__codelineno-0-46"></a><span class="sd">    """</span>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-47"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-47" name="pyrevit.recorder.is_recording--source--__codelineno-0-47"></a>    <span class="n">recorder_type</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">()</span>
+</span><span id="pyrevit.recorder.is_recording--source--__span-0-48"><a id="pyrevit.recorder.is_recording--source--__codelineno-0-48" name="pyrevit.recorder.is_recording--source--__codelineno-0-48"></a>    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">recorder_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">recorder_type</span><span class="o">.</span><span class="n">IsRecording</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12136,45 +12136,45 @@ serializable are stored as their <code>str</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/recorder.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="k">def</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="w">    </span><span class="sd">"""Emit a structured breadcrumb into the active recording.</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a><span class="sd">    Does nothing when no recording is active, and never raises: a tracing</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a><span class="sd">    failure must not break the extension that emits it.</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="sd">        source (str): who emits the breadcrumb, such as the extension or tool name.</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">        data (object): JSON-serializable details; values that are not</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">            serializable are stored as their ``str``.</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">    """</span>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a>        <span class="n">recorder_type</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">()</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>        <span class="k">if</span> <span class="n">recorder_type</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">recorder_type</span><span class="o">.</span><span class="n">IsRecording</span><span class="p">:</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>            <span class="k">return</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"upper"</span><span class="p">):</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>            <span class="n">source</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>        <span class="n">recorder_type</span><span class="o">.</span><span class="n">Mark</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">_serialize</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>        <span class="k">return</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.recorder.mark--source--__codelineno-0-70">70</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.recorder.mark--source--__span-0-51"><a id="pyrevit.recorder.mark--source--__codelineno-0-51" name="pyrevit.recorder.mark--source--__codelineno-0-51"></a><span class="k">def</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-52"><a id="pyrevit.recorder.mark--source--__codelineno-0-52" name="pyrevit.recorder.mark--source--__codelineno-0-52"></a><span class="w">    </span><span class="sd">"""Emit a structured breadcrumb into the active recording.</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-53"><a id="pyrevit.recorder.mark--source--__codelineno-0-53" name="pyrevit.recorder.mark--source--__codelineno-0-53"></a>
+</span><span id="pyrevit.recorder.mark--source--__span-0-54"><a id="pyrevit.recorder.mark--source--__codelineno-0-54" name="pyrevit.recorder.mark--source--__codelineno-0-54"></a><span class="sd">    Does nothing when no recording is active, and never raises: a tracing</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-55"><a id="pyrevit.recorder.mark--source--__codelineno-0-55" name="pyrevit.recorder.mark--source--__codelineno-0-55"></a><span class="sd">    failure must not break the extension that emits it.</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-56"><a id="pyrevit.recorder.mark--source--__codelineno-0-56" name="pyrevit.recorder.mark--source--__codelineno-0-56"></a>
+</span><span id="pyrevit.recorder.mark--source--__span-0-57"><a id="pyrevit.recorder.mark--source--__codelineno-0-57" name="pyrevit.recorder.mark--source--__codelineno-0-57"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-58"><a id="pyrevit.recorder.mark--source--__codelineno-0-58" name="pyrevit.recorder.mark--source--__codelineno-0-58"></a><span class="sd">        source (str): who emits the breadcrumb, such as the extension or tool name.</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-59"><a id="pyrevit.recorder.mark--source--__codelineno-0-59" name="pyrevit.recorder.mark--source--__codelineno-0-59"></a><span class="sd">        data (object): JSON-serializable details; values that are not</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-60"><a id="pyrevit.recorder.mark--source--__codelineno-0-60" name="pyrevit.recorder.mark--source--__codelineno-0-60"></a><span class="sd">            serializable are stored as their ``str``.</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-61"><a id="pyrevit.recorder.mark--source--__codelineno-0-61" name="pyrevit.recorder.mark--source--__codelineno-0-61"></a><span class="sd">    """</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-62"><a id="pyrevit.recorder.mark--source--__codelineno-0-62" name="pyrevit.recorder.mark--source--__codelineno-0-62"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-63"><a id="pyrevit.recorder.mark--source--__codelineno-0-63" name="pyrevit.recorder.mark--source--__codelineno-0-63"></a>        <span class="n">recorder_type</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">()</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-64"><a id="pyrevit.recorder.mark--source--__codelineno-0-64" name="pyrevit.recorder.mark--source--__codelineno-0-64"></a>        <span class="k">if</span> <span class="n">recorder_type</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">recorder_type</span><span class="o">.</span><span class="n">IsRecording</span><span class="p">:</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-65"><a id="pyrevit.recorder.mark--source--__codelineno-0-65" name="pyrevit.recorder.mark--source--__codelineno-0-65"></a>            <span class="k">return</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-66"><a id="pyrevit.recorder.mark--source--__codelineno-0-66" name="pyrevit.recorder.mark--source--__codelineno-0-66"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"upper"</span><span class="p">):</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-67"><a id="pyrevit.recorder.mark--source--__codelineno-0-67" name="pyrevit.recorder.mark--source--__codelineno-0-67"></a>            <span class="n">source</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-68"><a id="pyrevit.recorder.mark--source--__codelineno-0-68" name="pyrevit.recorder.mark--source--__codelineno-0-68"></a>        <span class="n">recorder_type</span><span class="o">.</span><span class="n">Mark</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">_serialize</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-69"><a id="pyrevit.recorder.mark--source--__codelineno-0-69" name="pyrevit.recorder.mark--source--__codelineno-0-69"></a>    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="pyrevit.recorder.mark--source--__span-0-70"><a id="pyrevit.recorder.mark--source--__codelineno-0-70" name="pyrevit.recorder.mark--source--__codelineno-0-70"></a>        <span class="k">return</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12246,7 +12246,7 @@ serializable are stored as their <code>str</code>.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

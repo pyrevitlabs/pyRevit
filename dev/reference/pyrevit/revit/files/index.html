@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12168,33 +12168,33 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/files.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-17">17</a></span>
-<span class="normal"><a href="#__codelineno-0-18">18</a></span>
-<span class="normal"><a href="#__codelineno-0-19">19</a></span>
-<span class="normal"><a href="#__codelineno-0-20">20</a></span>
-<span class="normal"><a href="#__codelineno-0-21">21</a></span>
-<span class="normal"><a href="#__codelineno-0-22">22</a></span>
-<span class="normal"><a href="#__codelineno-0-23">23</a></span>
-<span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">cleanup_backups</span><span class="p">(</span><span class="n">main_revitfile</span><span class="p">):</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18"></a><span class="w">    </span><span class="sd">"""Remove all incremental saves of the given Revit file."""</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a>    <span class="n">file_dir</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">main_revitfile</span><span class="p">)</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a>    <span class="n">fname</span><span class="p">,</span> <span class="n">fext</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">main_revitfile</span><span class="p">))</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21"></a>    <span class="n">backup_fname</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"</span><span class="si">{}</span><span class="s2">\.\d\d\d\d\.</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">fext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">""</span><span class="p">)))</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22"></a>    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">file_dir</span><span class="p">):</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23"></a>        <span class="k">if</span> <span class="n">backup_fname</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a>            <span class="n">file_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">file_dir</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a>            <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a>                <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a>            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">osremove_err</span><span class="p">:</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a>                <span class="n">mlogger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a>                    <span class="s2">"Error backup file cleanup on: </span><span class="si">%s</span><span class="s2"> | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">osremove_err</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>                <span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.cleanup_backups--source--__codelineno-0-30">30</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-17"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-17" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">cleanup_backups</span><span class="p">(</span><span class="n">main_revitfile</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-18"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-18" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-18"></a><span class="w">    </span><span class="sd">"""Remove all incremental saves of the given Revit file."""</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-19"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-19" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-19"></a>    <span class="n">file_dir</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">main_revitfile</span><span class="p">)</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-20"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-20" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-20"></a>    <span class="n">fname</span><span class="p">,</span> <span class="n">fext</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">main_revitfile</span><span class="p">))</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-21"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-21" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-21"></a>    <span class="n">backup_fname</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"</span><span class="si">{}</span><span class="s2">\.\d\d\d\d\.</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="n">fext</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">""</span><span class="p">)))</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-22"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-22" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-22"></a>    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">file_dir</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-23"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-23" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-23"></a>        <span class="k">if</span> <span class="n">backup_fname</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-24"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-24" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-24"></a>            <span class="n">file_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">file_dir</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-25"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-25" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-25"></a>            <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-26"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-26" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-26"></a>                <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-27"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-27" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-27"></a>            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">osremove_err</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-28"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-28" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-28"></a>                <span class="n">mlogger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-29"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-29" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-29"></a>                    <span class="s2">"Error backup file cleanup on: </span><span class="si">%s</span><span class="s2"> | </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">osremove_err</span>
+</span><span id="pyrevit.revit.files.cleanup_backups--source--__span-0-30"><a id="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-30" name="pyrevit.revit.files.cleanup_backups--source--__codelineno-0-30"></a>                <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12248,37 +12248,37 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/files.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a><span class="k">def</span><span class="w"> </span><span class="nf">correct_text_encoding</span><span class="p">(</span><span class="n">filename</span><span class="p">):</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a><span class="w">    </span><span class="sd">"""Convert encoding of text file generated by Revit to UTF-8.</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="sd">        filename (str): file path</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a><span class="sd">    """</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>    <span class="n">fcontent</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>    <span class="k">if</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">check_encoding_bom</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">bom_bytes</span><span class="o">=</span><span class="n">codecs</span><span class="o">.</span><span class="n">BOM_UTF16</span><span class="p">):</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>        <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="s2">"utf_16_le"</span><span class="p">)</span> <span class="k">as</span> <span class="n">oldf</span><span class="p">:</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>            <span class="n">fcontent</span> <span class="o">=</span> <span class="n">oldf</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>    <span class="k">elif</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">check_encoding_bom</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">bom_bytes</span><span class="o">=</span><span class="n">codecs</span><span class="o">.</span><span class="n">BOM_UTF8</span><span class="p">):</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>        <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="s2">"utf_8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">oldf</span><span class="p">:</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>            <span class="n">fcontent</span> <span class="o">=</span> <span class="n">oldf</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">newf</span><span class="p">:</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>        <span class="n">newf</span><span class="o">.</span><span class="n">writelines</span><span class="p">(</span><span class="n">fcontent</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-48">48</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-33"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-33" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-33"></a><span class="k">def</span><span class="w"> </span><span class="nf">correct_text_encoding</span><span class="p">(</span><span class="n">filename</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-34"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-34" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-34"></a><span class="w">    </span><span class="sd">"""Convert encoding of text file generated by Revit to UTF-8.</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-35"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-35" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-35"></a>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-36"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-36" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-36"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-37"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-37" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-37"></a><span class="sd">        filename (str): file path</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-38"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-38" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-38"></a><span class="sd">    """</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-39"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-39" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-39"></a>    <span class="n">fcontent</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-40"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-40" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-40"></a>    <span class="k">if</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">check_encoding_bom</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">bom_bytes</span><span class="o">=</span><span class="n">codecs</span><span class="o">.</span><span class="n">BOM_UTF16</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-41"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-41" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-41"></a>        <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="s2">"utf_16_le"</span><span class="p">)</span> <span class="k">as</span> <span class="n">oldf</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-42"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-42" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-42"></a>            <span class="n">fcontent</span> <span class="o">=</span> <span class="n">oldf</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-43"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-43" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-43"></a>    <span class="k">elif</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">check_encoding_bom</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">bom_bytes</span><span class="o">=</span><span class="n">codecs</span><span class="o">.</span><span class="n">BOM_UTF8</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-44"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-44" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-44"></a>        <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="s2">"utf_8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">oldf</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-45"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-45" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-45"></a>            <span class="n">fcontent</span> <span class="o">=</span> <span class="n">oldf</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-46"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-46" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-46"></a>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-47"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-47" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-47"></a>    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">newf</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.correct_text_encoding--source--__span-0-48"><a id="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-48" name="pyrevit.revit.files.correct_text_encoding--source--__codelineno-0-48"></a>        <span class="n">newf</span><span class="o">.</span><span class="n">writelines</span><span class="p">(</span><span class="n">fcontent</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12301,13 +12301,13 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/files.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="k">def</span><span class="w"> </span><span class="nf">read_text</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a><span class="w">    </span><span class="sd">"""Safely read text files with Revit encoding."""</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="s2">"utf_16_le"</span><span class="p">)</span> <span class="k">as</span> <span class="n">text_file</span><span class="p">:</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a>        <span class="k">return</span> <span class="n">text_file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.files.read_text--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.read_text--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.read_text--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.read_text--source--__codelineno-0-54">54</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.files.read_text--source--__span-0-51"><a id="pyrevit.revit.files.read_text--source--__codelineno-0-51" name="pyrevit.revit.files.read_text--source--__codelineno-0-51"></a><span class="k">def</span><span class="w"> </span><span class="nf">read_text</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.read_text--source--__span-0-52"><a id="pyrevit.revit.files.read_text--source--__codelineno-0-52" name="pyrevit.revit.files.read_text--source--__codelineno-0-52"></a><span class="w">    </span><span class="sd">"""Safely read text files with Revit encoding."""</span>
+</span><span id="pyrevit.revit.files.read_text--source--__span-0-53"><a id="pyrevit.revit.files.read_text--source--__codelineno-0-53" name="pyrevit.revit.files.read_text--source--__codelineno-0-53"></a>    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="s2">"utf_16_le"</span><span class="p">)</span> <span class="k">as</span> <span class="n">text_file</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.read_text--source--__span-0-54"><a id="pyrevit.revit.files.read_text--source--__codelineno-0-54" name="pyrevit.revit.files.read_text--source--__codelineno-0-54"></a>        <span class="k">return</span> <span class="n">text_file</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12330,15 +12330,15 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/files.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="k">def</span><span class="w"> </span><span class="nf">write_text</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">contents</span><span class="p">):</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="w">    </span><span class="sd">"""Safely write text files with Revit encoding."""</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a>    <span class="c1"># if 'utf_16_le' is specified, codecs will not write the BOM</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a>    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="s2">"utf_16"</span><span class="p">)</span> <span class="k">as</span> <span class="n">text_file</span><span class="p">:</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>        <span class="n">text_file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">contents</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.files.write_text--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.write_text--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.write_text--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.write_text--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.write_text--source--__codelineno-0-61">61</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.files.write_text--source--__span-0-57"><a id="pyrevit.revit.files.write_text--source--__codelineno-0-57" name="pyrevit.revit.files.write_text--source--__codelineno-0-57"></a><span class="k">def</span><span class="w"> </span><span class="nf">write_text</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">contents</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.write_text--source--__span-0-58"><a id="pyrevit.revit.files.write_text--source--__codelineno-0-58" name="pyrevit.revit.files.write_text--source--__codelineno-0-58"></a><span class="w">    </span><span class="sd">"""Safely write text files with Revit encoding."""</span>
+</span><span id="pyrevit.revit.files.write_text--source--__span-0-59"><a id="pyrevit.revit.files.write_text--source--__codelineno-0-59" name="pyrevit.revit.files.write_text--source--__codelineno-0-59"></a>    <span class="c1"># if 'utf_16_le' is specified, codecs will not write the BOM</span>
+</span><span id="pyrevit.revit.files.write_text--source--__span-0-60"><a id="pyrevit.revit.files.write_text--source--__codelineno-0-60" name="pyrevit.revit.files.write_text--source--__codelineno-0-60"></a>    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="s2">"utf_16"</span><span class="p">)</span> <span class="k">as</span> <span class="n">text_file</span><span class="p">:</span>
+</span><span id="pyrevit.revit.files.write_text--source--__span-0-61"><a id="pyrevit.revit.files.write_text--source--__codelineno-0-61" name="pyrevit.revit.files.write_text--source--__codelineno-0-61"></a>        <span class="n">text_file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">contents</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12401,7 +12401,7 @@
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="RevitModelFile">RevitModelFile</span></code>
+                  <code>RevitModelFile</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12415,25 +12415,25 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/files.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_file_info</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="w">    </span><span class="sd">"""Returns file information.</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="sd">        filepath (str): file path</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="sd">        (RevitModelFile): file information</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="sd">    """</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="k">return</span> <span class="n">TargetApps</span><span class="o">.</span><span class="n">Revit</span><span class="o">.</span><span class="n">RevitModelFile</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.revit.files.get_file_info--source--__codelineno-0-73">73</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.files.get_file_info--source--__span-0-64"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-64" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-64"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_file_info</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-65"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-65" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-65"></a><span class="w">    </span><span class="sd">"""Returns file information.</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-66"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-66" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-66"></a>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-67"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-67" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-67"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-68"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-68" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-68"></a><span class="sd">        filepath (str): file path</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-69"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-69" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-69"></a>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-70"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-70" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-70"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-71"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-71" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-71"></a><span class="sd">        (RevitModelFile): file information</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-72"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-72" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-72"></a><span class="sd">    """</span>
+</span><span id="pyrevit.revit.files.get_file_info--source--__span-0-73"><a id="pyrevit.revit.files.get_file_info--source--__codelineno-0-73" name="pyrevit.revit.files.get_file_info--source--__codelineno-0-73"></a>    <span class="k">return</span> <span class="n">TargetApps</span><span class="o">.</span><span class="n">Revit</span><span class="o">.</span><span class="n">RevitModelFile</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12505,7 +12505,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12216,9 +12216,9 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/interop/stl.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-10">10</a></span>
-<span class="normal"><a href="#__codelineno-0-11">11</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">triangles</span> <span class="o">=</span> <span class="p">[]</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.stl.STLMesh--source--__codelineno-0-10">10</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh--source--__codelineno-0-11">11</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.stl.STLMesh--source--__span-0-10"><a id="pyrevit.interop.stl.STLMesh--source--__codelineno-0-10" name="pyrevit.interop.stl.STLMesh--source--__codelineno-0-10"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.STLMesh--source--__span-0-11"><a id="pyrevit.interop.stl.STLMesh--source--__codelineno-0-11" name="pyrevit.interop.stl.STLMesh--source--__codelineno-0-11"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">triangles</span> <span class="o">=</span> <span class="p">[]</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -12316,21 +12316,21 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/stl.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-13">13</a></span>
-<span class="normal"><a href="#__codelineno-0-14">14</a></span>
-<span class="normal"><a href="#__codelineno-0-15">15</a></span>
-<span class="normal"><a href="#__codelineno-0-16">16</a></span>
-<span class="normal"><a href="#__codelineno-0-17">17</a></span>
-<span class="normal"><a href="#__codelineno-0-18">18</a></span>
-<span class="normal"><a href="#__codelineno-0-19">19</a></span>
-<span class="normal"><a href="#__codelineno-0-20">20</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_triangle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">normal</span><span class="p">,</span> <span class="n">vertices</span><span class="p">):</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14"></a><span class="w">    </span><span class="sd">"""Add a triangle to the mesh.</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a><span class="sd">        normal: tuple of 3 floats (nx, ny, nz)</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18"></a><span class="sd">        vertices: list of 3 tuples, each with 3 floats (x, y, z)</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a><span class="sd">    """</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">triangles</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"normal"</span><span class="p">:</span> <span class="n">normal</span><span class="p">,</span> <span class="s2">"vertices"</span><span class="p">:</span> <span class="n">vertices</span><span class="p">})</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-13">13</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-14">14</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-16">16</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-20">20</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-13"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-13" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_triangle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">normal</span><span class="p">,</span> <span class="n">vertices</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-14"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-14" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-14"></a><span class="w">    </span><span class="sd">"""Add a triangle to the mesh.</span>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-15"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-15" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-15"></a>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-16"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-16" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-16"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-17"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-17" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-17"></a><span class="sd">        normal: tuple of 3 floats (nx, ny, nz)</span>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-18"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-18" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-18"></a><span class="sd">        vertices: list of 3 tuples, each with 3 floats (x, y, z)</span>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-19"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-19" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-19"></a><span class="sd">    """</span>
+</span><span id="pyrevit.interop.stl.STLMesh.add_triangle--source--__span-0-20"><a id="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-20" name="pyrevit.interop.stl.STLMesh.add_triangle--source--__codelineno-0-20"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">triangles</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"normal"</span><span class="p">:</span> <span class="n">normal</span><span class="p">,</span> <span class="s2">"vertices"</span><span class="p">:</span> <span class="n">vertices</span><span class="p">})</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12414,67 +12414,67 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/stl.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-23">23</a></span>
-<span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23"></a><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a><span class="w">    </span><span class="sd">"""Load an STL file (binary or ASCII).</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a><span class="sd">        filepath: path to the STL file</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a><span class="sd">        STLMesh object containing the mesh data</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="sd">    """</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>        <span class="k">raise</span> <span class="ne">IOError</span><span class="p">(</span><span class="s2">"File not found: </span><span class="si">{0}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">filepath</span><span class="p">))</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a>    <span class="c1"># Try to determine if file is binary or ASCII</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>        <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">80</span><span class="p">)</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>        <span class="c1"># ASCII files start with "solid"</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"solid"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">header</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"SOLID"</span><span class="p">):</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>            <span class="c1"># Could be ASCII, but need to verify</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>            <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>            <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>                <span class="c1"># Try reading as ASCII</span>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>                <span class="n">first_line</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readline</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">)</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>                <span class="k">if</span> <span class="n">first_line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"solid"</span><span class="p">):</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>                    <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>                    <span class="k">return</span> <span class="n">_load_ascii</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>            <span class="k">except</span> <span class="p">(</span><span class="ne">UnicodeDecodeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>                <span class="k">pass</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>        <span class="c1"># If not ASCII, load as binary</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>        <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>        <span class="k">return</span> <span class="n">_load_binary</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.load--source--__codelineno-0-53">53</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.stl.load--source--__span-0-23"><a id="pyrevit.interop.stl.load--source--__codelineno-0-23" name="pyrevit.interop.stl.load--source--__codelineno-0-23"></a><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-24"><a id="pyrevit.interop.stl.load--source--__codelineno-0-24" name="pyrevit.interop.stl.load--source--__codelineno-0-24"></a><span class="w">    </span><span class="sd">"""Load an STL file (binary or ASCII).</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-25"><a id="pyrevit.interop.stl.load--source--__codelineno-0-25" name="pyrevit.interop.stl.load--source--__codelineno-0-25"></a>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-26"><a id="pyrevit.interop.stl.load--source--__codelineno-0-26" name="pyrevit.interop.stl.load--source--__codelineno-0-26"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-27"><a id="pyrevit.interop.stl.load--source--__codelineno-0-27" name="pyrevit.interop.stl.load--source--__codelineno-0-27"></a><span class="sd">        filepath: path to the STL file</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-28"><a id="pyrevit.interop.stl.load--source--__codelineno-0-28" name="pyrevit.interop.stl.load--source--__codelineno-0-28"></a>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-29"><a id="pyrevit.interop.stl.load--source--__codelineno-0-29" name="pyrevit.interop.stl.load--source--__codelineno-0-29"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-30"><a id="pyrevit.interop.stl.load--source--__codelineno-0-30" name="pyrevit.interop.stl.load--source--__codelineno-0-30"></a><span class="sd">        STLMesh object containing the mesh data</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-31"><a id="pyrevit.interop.stl.load--source--__codelineno-0-31" name="pyrevit.interop.stl.load--source--__codelineno-0-31"></a><span class="sd">    """</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-32"><a id="pyrevit.interop.stl.load--source--__codelineno-0-32" name="pyrevit.interop.stl.load--source--__codelineno-0-32"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-33"><a id="pyrevit.interop.stl.load--source--__codelineno-0-33" name="pyrevit.interop.stl.load--source--__codelineno-0-33"></a>        <span class="k">raise</span> <span class="ne">IOError</span><span class="p">(</span><span class="s2">"File not found: </span><span class="si">{0}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">filepath</span><span class="p">))</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-34"><a id="pyrevit.interop.stl.load--source--__codelineno-0-34" name="pyrevit.interop.stl.load--source--__codelineno-0-34"></a>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-35"><a id="pyrevit.interop.stl.load--source--__codelineno-0-35" name="pyrevit.interop.stl.load--source--__codelineno-0-35"></a>    <span class="c1"># Try to determine if file is binary or ASCII</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-36"><a id="pyrevit.interop.stl.load--source--__codelineno-0-36" name="pyrevit.interop.stl.load--source--__codelineno-0-36"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-37"><a id="pyrevit.interop.stl.load--source--__codelineno-0-37" name="pyrevit.interop.stl.load--source--__codelineno-0-37"></a>        <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">80</span><span class="p">)</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-38"><a id="pyrevit.interop.stl.load--source--__codelineno-0-38" name="pyrevit.interop.stl.load--source--__codelineno-0-38"></a>        <span class="c1"># ASCII files start with "solid"</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-39"><a id="pyrevit.interop.stl.load--source--__codelineno-0-39" name="pyrevit.interop.stl.load--source--__codelineno-0-39"></a>        <span class="k">if</span> <span class="n">header</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"solid"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">header</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"SOLID"</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-40"><a id="pyrevit.interop.stl.load--source--__codelineno-0-40" name="pyrevit.interop.stl.load--source--__codelineno-0-40"></a>            <span class="c1"># Could be ASCII, but need to verify</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-41"><a id="pyrevit.interop.stl.load--source--__codelineno-0-41" name="pyrevit.interop.stl.load--source--__codelineno-0-41"></a>            <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-42"><a id="pyrevit.interop.stl.load--source--__codelineno-0-42" name="pyrevit.interop.stl.load--source--__codelineno-0-42"></a>            <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-43"><a id="pyrevit.interop.stl.load--source--__codelineno-0-43" name="pyrevit.interop.stl.load--source--__codelineno-0-43"></a>                <span class="c1"># Try reading as ASCII</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-44"><a id="pyrevit.interop.stl.load--source--__codelineno-0-44" name="pyrevit.interop.stl.load--source--__codelineno-0-44"></a>                <span class="n">first_line</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readline</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"ascii"</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"strict"</span><span class="p">)</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-45"><a id="pyrevit.interop.stl.load--source--__codelineno-0-45" name="pyrevit.interop.stl.load--source--__codelineno-0-45"></a>                <span class="k">if</span> <span class="n">first_line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"solid"</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-46"><a id="pyrevit.interop.stl.load--source--__codelineno-0-46" name="pyrevit.interop.stl.load--source--__codelineno-0-46"></a>                    <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-47"><a id="pyrevit.interop.stl.load--source--__codelineno-0-47" name="pyrevit.interop.stl.load--source--__codelineno-0-47"></a>                    <span class="k">return</span> <span class="n">_load_ascii</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-48"><a id="pyrevit.interop.stl.load--source--__codelineno-0-48" name="pyrevit.interop.stl.load--source--__codelineno-0-48"></a>            <span class="k">except</span> <span class="p">(</span><span class="ne">UnicodeDecodeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-49"><a id="pyrevit.interop.stl.load--source--__codelineno-0-49" name="pyrevit.interop.stl.load--source--__codelineno-0-49"></a>                <span class="k">pass</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-50"><a id="pyrevit.interop.stl.load--source--__codelineno-0-50" name="pyrevit.interop.stl.load--source--__codelineno-0-50"></a>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-51"><a id="pyrevit.interop.stl.load--source--__codelineno-0-51" name="pyrevit.interop.stl.load--source--__codelineno-0-51"></a>        <span class="c1"># If not ASCII, load as binary</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-52"><a id="pyrevit.interop.stl.load--source--__codelineno-0-52" name="pyrevit.interop.stl.load--source--__codelineno-0-52"></a>        <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="pyrevit.interop.stl.load--source--__span-0-53"><a id="pyrevit.interop.stl.load--source--__codelineno-0-53" name="pyrevit.interop.stl.load--source--__codelineno-0-53"></a>        <span class="k">return</span> <span class="n">_load_binary</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12542,59 +12542,59 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/interop/stl.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#__codelineno-0-160">160</a></span>
-<span class="normal"><a href="#__codelineno-0-161">161</a></span>
-<span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span>
-<span class="normal"><a href="#__codelineno-0-164">164</a></span>
-<span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span>
-<span class="normal"><a href="#__codelineno-0-167">167</a></span>
-<span class="normal"><a href="#__codelineno-0-168">168</a></span>
-<span class="normal"><a href="#__codelineno-0-169">169</a></span>
-<span class="normal"><a href="#__codelineno-0-170">170</a></span>
-<span class="normal"><a href="#__codelineno-0-171">171</a></span>
-<span class="normal"><a href="#__codelineno-0-172">172</a></span>
-<span class="normal"><a href="#__codelineno-0-173">173</a></span>
-<span class="normal"><a href="#__codelineno-0-174">174</a></span>
-<span class="normal"><a href="#__codelineno-0-175">175</a></span>
-<span class="normal"><a href="#__codelineno-0-176">176</a></span>
-<span class="normal"><a href="#__codelineno-0-177">177</a></span>
-<span class="normal"><a href="#__codelineno-0-178">178</a></span>
-<span class="normal"><a href="#__codelineno-0-179">179</a></span>
-<span class="normal"><a href="#__codelineno-0-180">180</a></span>
-<span class="normal"><a href="#__codelineno-0-181">181</a></span>
-<span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-158"><a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump</span><span class="p">(</span><span class="n">outputfile</span><span class="p">,</span> <span class="n">mesh</span><span class="p">):</span>
-</span><span id="__span-0-159"><a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="w">    </span><span class="sd">"""Save mesh to binary STL file.</span>
-</span><span id="__span-0-160"><a id="__codelineno-0-160" name="__codelineno-0-160"></a>
-</span><span id="__span-0-161"><a id="__codelineno-0-161" name="__codelineno-0-161"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="sd">        outputfile: path to output file</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a><span class="sd">        mesh: STLMesh object to save</span>
-</span><span id="__span-0-164"><a id="__codelineno-0-164" name="__codelineno-0-164"></a><span class="sd">    """</span>
-</span><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">outputfile</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a>        <span class="c1"># Write 80-byte header</span>
-</span><span id="__span-0-167"><a id="__codelineno-0-167" name="__codelineno-0-167"></a>        <span class="n">header</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"Binary STL file generated by pyRevit"</span>
-</span><span id="__span-0-168"><a id="__codelineno-0-168" name="__codelineno-0-168"></a>        <span class="n">header</span> <span class="o">=</span> <span class="n">header</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">" "</span> <span class="o">*</span> <span class="p">(</span><span class="mi">80</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">))</span>
-</span><span id="__span-0-169"><a id="__codelineno-0-169" name="__codelineno-0-169"></a>        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">header</span><span class="p">[:</span><span class="mi">80</span><span class="p">])</span>
-</span><span id="__span-0-170"><a id="__codelineno-0-170" name="__codelineno-0-170"></a>
-</span><span id="__span-0-171"><a id="__codelineno-0-171" name="__codelineno-0-171"></a>        <span class="c1"># Write triangle count</span>
-</span><span id="__span-0-172"><a id="__codelineno-0-172" name="__codelineno-0-172"></a>        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;I"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">triangles</span><span class="p">)))</span>
-</span><span id="__span-0-173"><a id="__codelineno-0-173" name="__codelineno-0-173"></a>
-</span><span id="__span-0-174"><a id="__codelineno-0-174" name="__codelineno-0-174"></a>        <span class="c1"># Write each triangle</span>
-</span><span id="__span-0-175"><a id="__codelineno-0-175" name="__codelineno-0-175"></a>        <span class="k">for</span> <span class="n">triangle</span> <span class="ow">in</span> <span class="n">mesh</span><span class="o">.</span><span class="n">triangles</span><span class="p">:</span>
-</span><span id="__span-0-176"><a id="__codelineno-0-176" name="__codelineno-0-176"></a>            <span class="c1"># Write normal</span>
-</span><span id="__span-0-177"><a id="__codelineno-0-177" name="__codelineno-0-177"></a>            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;3f"</span><span class="p">,</span> <span class="o">*</span><span class="n">triangle</span><span class="p">[</span><span class="s2">"normal"</span><span class="p">]))</span>
-</span><span id="__span-0-178"><a id="__codelineno-0-178" name="__codelineno-0-178"></a>
-</span><span id="__span-0-179"><a id="__codelineno-0-179" name="__codelineno-0-179"></a>            <span class="c1"># Write vertices</span>
-</span><span id="__span-0-180"><a id="__codelineno-0-180" name="__codelineno-0-180"></a>            <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">triangle</span><span class="p">[</span><span class="s2">"vertices"</span><span class="p">]:</span>
-</span><span id="__span-0-181"><a id="__codelineno-0-181" name="__codelineno-0-181"></a>                <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;3f"</span><span class="p">,</span> <span class="o">*</span><span class="n">vertex</span><span class="p">))</span>
-</span><span id="__span-0-182"><a id="__codelineno-0-182" name="__codelineno-0-182"></a>
-</span><span id="__span-0-183"><a id="__codelineno-0-183" name="__codelineno-0-183"></a>            <span class="c1"># Write attribute byte count (0)</span>
-</span><span id="__span-0-184"><a id="__codelineno-0-184" name="__codelineno-0-184"></a>            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;H"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-169">169</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-170">170</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-171">171</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-172">172</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-173">173</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-174">174</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-175">175</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-176">176</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-177">177</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-178">178</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-179">179</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-180">180</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#pyrevit.interop.stl.dump--source--__codelineno-0-184">184</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.interop.stl.dump--source--__span-0-158"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-158" name="pyrevit.interop.stl.dump--source--__codelineno-0-158"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump</span><span class="p">(</span><span class="n">outputfile</span><span class="p">,</span> <span class="n">mesh</span><span class="p">):</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-159"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-159" name="pyrevit.interop.stl.dump--source--__codelineno-0-159"></a><span class="w">    </span><span class="sd">"""Save mesh to binary STL file.</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-160"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-160" name="pyrevit.interop.stl.dump--source--__codelineno-0-160"></a>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-161"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-161" name="pyrevit.interop.stl.dump--source--__codelineno-0-161"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-162"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-162" name="pyrevit.interop.stl.dump--source--__codelineno-0-162"></a><span class="sd">        outputfile: path to output file</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-163"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-163" name="pyrevit.interop.stl.dump--source--__codelineno-0-163"></a><span class="sd">        mesh: STLMesh object to save</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-164"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-164" name="pyrevit.interop.stl.dump--source--__codelineno-0-164"></a><span class="sd">    """</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-165"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-165" name="pyrevit.interop.stl.dump--source--__codelineno-0-165"></a>    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">outputfile</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-166"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-166" name="pyrevit.interop.stl.dump--source--__codelineno-0-166"></a>        <span class="c1"># Write 80-byte header</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-167"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-167" name="pyrevit.interop.stl.dump--source--__codelineno-0-167"></a>        <span class="n">header</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"Binary STL file generated by pyRevit"</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-168"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-168" name="pyrevit.interop.stl.dump--source--__codelineno-0-168"></a>        <span class="n">header</span> <span class="o">=</span> <span class="n">header</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">" "</span> <span class="o">*</span> <span class="p">(</span><span class="mi">80</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">))</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-169"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-169" name="pyrevit.interop.stl.dump--source--__codelineno-0-169"></a>        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">header</span><span class="p">[:</span><span class="mi">80</span><span class="p">])</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-170"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-170" name="pyrevit.interop.stl.dump--source--__codelineno-0-170"></a>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-171"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-171" name="pyrevit.interop.stl.dump--source--__codelineno-0-171"></a>        <span class="c1"># Write triangle count</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-172"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-172" name="pyrevit.interop.stl.dump--source--__codelineno-0-172"></a>        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;I"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">triangles</span><span class="p">)))</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-173"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-173" name="pyrevit.interop.stl.dump--source--__codelineno-0-173"></a>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-174"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-174" name="pyrevit.interop.stl.dump--source--__codelineno-0-174"></a>        <span class="c1"># Write each triangle</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-175"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-175" name="pyrevit.interop.stl.dump--source--__codelineno-0-175"></a>        <span class="k">for</span> <span class="n">triangle</span> <span class="ow">in</span> <span class="n">mesh</span><span class="o">.</span><span class="n">triangles</span><span class="p">:</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-176"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-176" name="pyrevit.interop.stl.dump--source--__codelineno-0-176"></a>            <span class="c1"># Write normal</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-177"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-177" name="pyrevit.interop.stl.dump--source--__codelineno-0-177"></a>            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;3f"</span><span class="p">,</span> <span class="o">*</span><span class="n">triangle</span><span class="p">[</span><span class="s2">"normal"</span><span class="p">]))</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-178"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-178" name="pyrevit.interop.stl.dump--source--__codelineno-0-178"></a>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-179"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-179" name="pyrevit.interop.stl.dump--source--__codelineno-0-179"></a>            <span class="c1"># Write vertices</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-180"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-180" name="pyrevit.interop.stl.dump--source--__codelineno-0-180"></a>            <span class="k">for</span> <span class="n">vertex</span> <span class="ow">in</span> <span class="n">triangle</span><span class="p">[</span><span class="s2">"vertices"</span><span class="p">]:</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-181"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-181" name="pyrevit.interop.stl.dump--source--__codelineno-0-181"></a>                <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;3f"</span><span class="p">,</span> <span class="o">*</span><span class="n">vertex</span><span class="p">))</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-182"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-182" name="pyrevit.interop.stl.dump--source--__codelineno-0-182"></a>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-183"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-183" name="pyrevit.interop.stl.dump--source--__codelineno-0-183"></a>            <span class="c1"># Write attribute byte count (0)</span>
+</span><span id="pyrevit.interop.stl.dump--source--__span-0-184"><a id="pyrevit.interop.stl.dump--source--__codelineno-0-184" name="pyrevit.interop.stl.dump--source--__codelineno-0-184"></a>            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"&lt;H"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12666,7 +12666,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12419,11 +12419,11 @@ defined below need be used.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a><span class="k">def</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""Set a new state."""</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-30">30</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.State.set--source--__span-0-28"><a id="pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-28" name="pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-28"></a><span class="k">def</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.set--source--__span-0-29"><a id="pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-29" name="pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""Set a new state."""</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.set--source--__span-0-30"><a id="pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-30" name="pyrevit.coreutils.markdown.blockparser.State.set--source--__codelineno-0-30"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12446,11 +12446,11 @@ defined below need be used.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a><span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a><span class="w">    </span><span class="sd">"""Step back one step in nested state."""</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.State.reset--source--__span-0-32"><a id="pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-32" name="pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-32"></a><span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.reset--source--__span-0-33"><a id="pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-33" name="pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-33"></a><span class="w">    </span><span class="sd">"""Step back one step in nested state."""</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.reset--source--__span-0-34"><a id="pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-34" name="pyrevit.coreutils.markdown.blockparser.State.reset--source--__codelineno-0-34"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12473,17 +12473,17 @@ defined below need be used.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">isstate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a><span class="w">    </span><span class="sd">"""Test that top (current) level is of given state."""</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>        <span class="k">return</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">state</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>        <span class="k">return</span> <span class="kc">False</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-41">41</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__span-0-36"><a id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-36" name="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">isstate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__span-0-37"><a id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-37" name="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-37"></a><span class="w">    </span><span class="sd">"""Test that top (current) level is of given state."""</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__span-0-38"><a id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-38" name="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-38"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__span-0-39"><a id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-39" name="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-39"></a>        <span class="k">return</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">state</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__span-0-40"><a id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-40" name="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-40"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__span-0-41"><a id="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-41" name="pyrevit.coreutils.markdown.blockparser.State.isstate--source--__codelineno-0-41"></a>        <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12525,13 +12525,13 @@ looping through them and creating an ElementTree object.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">markdown</span><span class="p">):</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">blockprocessors</span> <span class="o">=</span> <span class="n">odict</span><span class="o">.</span><span class="n">OrderedDict</span><span class="p">()</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="n">State</span><span class="p">()</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">markdown</span> <span class="o">=</span> <span class="n">markdown</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-54">54</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__span-0-51"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-51" name="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-51"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">markdown</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__span-0-52"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-52" name="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-52"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">blockprocessors</span> <span class="o">=</span> <span class="n">odict</span><span class="o">.</span><span class="n">OrderedDict</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__span-0-53"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-53" name="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-53"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="n">State</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__span-0-54"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-54" name="pyrevit.coreutils.markdown.blockparser.BlockParser--source--__codelineno-0-54"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">markdown</span> <span class="o">=</span> <span class="n">markdown</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -12628,33 +12628,33 @@ as the parent. The ElementTree object is returned.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a><span class="k">def</span><span class="w"> </span><span class="nf">parseDocument</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lines</span><span class="p">):</span>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="w">    </span><span class="sd">"""Parse a markdown document into an ElementTree.</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a><span class="sd">    Given a list of lines, an ElementTree object (not just a parent</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    Element) is created and the root element is passed to the parser</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">    as the parent. The ElementTree object is returned.</span>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">    This should only be called on an entire document, not pieces.</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    """</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>    <span class="c1"># Create a ElementTree from the lines</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">util</span><span class="o">.</span><span class="n">etree</span><span class="o">.</span><span class="n">Element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">markdown</span><span class="o">.</span><span class="n">doc_tag</span><span class="p">)</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">parseChunk</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="k">return</span> <span class="n">util</span><span class="o">.</span><span class="n">etree</span><span class="o">.</span><span class="n">ElementTree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-69">69</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-56"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-56" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-56"></a><span class="k">def</span><span class="w"> </span><span class="nf">parseDocument</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lines</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-57"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-57" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-57"></a><span class="w">    </span><span class="sd">"""Parse a markdown document into an ElementTree.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-58"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-58" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-58"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-59"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-59" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-59"></a><span class="sd">    Given a list of lines, an ElementTree object (not just a parent</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-60"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-60" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-60"></a><span class="sd">    Element) is created and the root element is passed to the parser</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-61"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-61" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-61"></a><span class="sd">    as the parent. The ElementTree object is returned.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-62"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-62" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-62"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-63"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-63" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-63"></a><span class="sd">    This should only be called on an entire document, not pieces.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-64"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-64" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-64"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-65"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-65" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-65"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-66"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-66" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-66"></a>    <span class="c1"># Create a ElementTree from the lines</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-67"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-67" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-67"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">util</span><span class="o">.</span><span class="n">etree</span><span class="o">.</span><span class="n">Element</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">markdown</span><span class="o">.</span><span class="n">doc_tag</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-68"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-68" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-68"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">parseChunk</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__span-0-69"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-69" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseDocument--source--__codelineno-0-69"></a>    <span class="k">return</span> <span class="n">util</span><span class="o">.</span><span class="n">etree</span><span class="o">.</span><span class="n">ElementTree</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12683,31 +12683,31 @@ Nothing is returned.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">def</span><span class="w"> </span><span class="nf">parseChunk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="w">    </span><span class="sd">"""Parse a chunk of markdown text and attach to given etree node.</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    While the ``text`` argument is generally assumed to contain multiple</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">    blocks which will be split on blank lines, it could contain only one</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="sd">    block. Generally, this method would be called by extensions when</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">    block parsing is required.</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="sd">    The ``parent`` etree Element passed in is altered in place.</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="sd">    Nothing is returned.</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="sd">    """</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">parseBlocks</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-71"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-71" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-71"></a><span class="k">def</span><span class="w"> </span><span class="nf">parseChunk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-72"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-72" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-72"></a><span class="w">    </span><span class="sd">"""Parse a chunk of markdown text and attach to given etree node.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-73"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-73" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-73"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-74"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-74" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-74"></a><span class="sd">    While the ``text`` argument is generally assumed to contain multiple</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-75"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-75" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-75"></a><span class="sd">    blocks which will be split on blank lines, it could contain only one</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-76"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-76" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-76"></a><span class="sd">    block. Generally, this method would be called by extensions when</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-77"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-77" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-77"></a><span class="sd">    block parsing is required.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-78"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-78" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-78"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-79"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-79" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-79"></a><span class="sd">    The ``parent`` etree Element passed in is altered in place.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-80"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-80" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-80"></a><span class="sd">    Nothing is returned.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-81"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-81" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-81"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-82"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-82" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-82"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__span-0-83"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-83" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseChunk--source--__codelineno-0-83"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">parseBlocks</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12737,43 +12737,43 @@ parse a nested block.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/markdown/blockparser.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-85"> 85</a></span>
-<span class="normal"><a href="#__codelineno-0-86"> 86</a></span>
-<span class="normal"><a href="#__codelineno-0-87"> 87</a></span>
-<span class="normal"><a href="#__codelineno-0-88"> 88</a></span>
-<span class="normal"><a href="#__codelineno-0-89"> 89</a></span>
-<span class="normal"><a href="#__codelineno-0-90"> 90</a></span>
-<span class="normal"><a href="#__codelineno-0-91"> 91</a></span>
-<span class="normal"><a href="#__codelineno-0-92"> 92</a></span>
-<span class="normal"><a href="#__codelineno-0-93"> 93</a></span>
-<span class="normal"><a href="#__codelineno-0-94"> 94</a></span>
-<span class="normal"><a href="#__codelineno-0-95"> 95</a></span>
-<span class="normal"><a href="#__codelineno-0-96"> 96</a></span>
-<span class="normal"><a href="#__codelineno-0-97"> 97</a></span>
-<span class="normal"><a href="#__codelineno-0-98"> 98</a></span>
-<span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#__codelineno-0-101">101</a></span>
-<span class="normal"><a href="#__codelineno-0-102">102</a></span>
-<span class="normal"><a href="#__codelineno-0-103">103</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="k">def</span><span class="w"> </span><span class="nf">parseBlocks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">,</span> <span class="n">blocks</span><span class="p">):</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="w">    </span><span class="sd">"""Process blocks of markdown text and attach to given etree node.</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a>
-</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">    Given a list of ``blocks``, each blockprocessor is stepped through</span>
-</span><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">    until there are no blocks left. While an extension could potentially</span>
-</span><span id="__span-0-90"><a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">    call this method directly, it's generally expected to be used</span>
-</span><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a><span class="sd">    internally.</span>
-</span><span id="__span-0-92"><a id="__codelineno-0-92" name="__codelineno-0-92"></a>
-</span><span id="__span-0-93"><a id="__codelineno-0-93" name="__codelineno-0-93"></a><span class="sd">    This is a public method as an extension may need to add/alter</span>
-</span><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="sd">    additional BlockProcessors which call this method to recursively</span>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="sd">    parse a nested block.</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">    """</span>
-</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98"></a>    <span class="k">while</span> <span class="n">blocks</span><span class="p">:</span>
-</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a>        <span class="k">for</span> <span class="n">processor</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">blockprocessors</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a>            <span class="k">if</span> <span class="n">processor</span><span class="o">.</span><span class="n">test</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a>                <span class="k">if</span> <span class="n">processor</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">blocks</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span><span class="p">:</span>
-</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102"></a>                    <span class="c1"># run returns True or None</span>
-</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a>                    <span class="k">break</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-85"> 85</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-86"> 86</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-103">103</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-85"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-85" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-85"></a><span class="k">def</span><span class="w"> </span><span class="nf">parseBlocks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="p">,</span> <span class="n">blocks</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-86"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-86" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-86"></a><span class="w">    </span><span class="sd">"""Process blocks of markdown text and attach to given etree node.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-87"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-87" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-87"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-88"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-88" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-88"></a><span class="sd">    Given a list of ``blocks``, each blockprocessor is stepped through</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-89"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-89" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-89"></a><span class="sd">    until there are no blocks left. While an extension could potentially</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-90"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-90" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-90"></a><span class="sd">    call this method directly, it's generally expected to be used</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-91"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-91" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-91"></a><span class="sd">    internally.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-92"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-92" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-92"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-93"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-93" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-93"></a><span class="sd">    This is a public method as an extension may need to add/alter</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-94"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-94" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-94"></a><span class="sd">    additional BlockProcessors which call this method to recursively</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-95"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-95" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-95"></a><span class="sd">    parse a nested block.</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-96"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-96" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-96"></a>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-97"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-97" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-97"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-98"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-98" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-98"></a>    <span class="k">while</span> <span class="n">blocks</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-99"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-99" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-99"></a>        <span class="k">for</span> <span class="n">processor</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">blockprocessors</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-100"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-100" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-100"></a>            <span class="k">if</span> <span class="n">processor</span><span class="o">.</span><span class="n">test</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">blocks</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-101"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-101" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-101"></a>                <span class="k">if</span> <span class="n">processor</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">blocks</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-102"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-102" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-102"></a>                    <span class="c1"># run returns True or None</span>
+</span><span id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__span-0-103"><a id="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-103" name="pyrevit.coreutils.markdown.blockparser.BlockParser.parseBlocks--source--__codelineno-0-103"></a>                    <span class="k">break</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12854,7 +12854,7 @@ parse a nested block.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

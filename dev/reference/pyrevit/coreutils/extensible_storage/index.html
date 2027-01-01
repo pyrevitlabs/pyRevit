@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12507,52 +12507,52 @@ that means writing SchemaBuilder/Entity boilerplate -- a GUID, field
 types, access levels, generic Get[T]/Set[T] calls -- every time a tool
 needs to remember something about an element. This module wraps that
 boilerplate behind two things:</p>
-<div class="language-text highlight"><pre><span></span><code>* BaseSchema -- a plain class a tool subclasses to *declare* its
-  schema (GUID, name, vendor id, fields) instead of building one
-  by hand.
-* ElementDataStorage -- reads/writes/clears an element's Entity for
-  a given schema as a plain dict, so callers never touch
-  SchemaBuilder, Entity, or Get[T]/Set[T] directly.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>* BaseSchema -- a plain class a tool subclasses to *declare* its
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  schema (GUID, name, vendor id, fields) instead of building one
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  by hand.
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>* ElementDataStorage -- reads/writes/clears an element's Entity for
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  a given schema as a plain dict, so callers never touch
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  SchemaBuilder, Entity, or Get[T]/Set[T] directly.
+</span></code></pre></div>
 <p>Only "simple" fields (a single value per field -- str, System.Int32,
 float, bool, DB.ElementId, System.Guid, etc.) and "array" fields (an ordered
 list of one of those types -- e.g. every ElementId a tool generated)
 are covered directly. A schema that also needs SchemaBuilder.AddMapField
 can add it via the BaseSchema.extend_builder hook (see below).</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>from pyrevit import DB
-from pyrevit.coreutils import extensible_storage
-
-class MyToolLinkSchema(extensible_storage.BaseSchema):
-    guid = "a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab"
-    schema_name = "MyToolElementLink"
-    vendor_id = "mytool"
-    fields = {"LinkedId": DB.ElementId}
-
-storage = extensible_storage.ElementDataStorage(MyToolLinkSchema)
-
-with revit.Transaction("Link elements"):
-    storage.set_data(some_element, LinkedId=other_element.Id)
-
-data = storage.get_data(some_element)
-if data:
-    linked_id = data["LinkedId"]
-
-# A list-valued field works the same way, just declared under
-# array_fields instead of fields:
-
-class MyToolManagedElementsSchema(extensible_storage.BaseSchema):
-    guid = "a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab"
-    schema_name = "MyToolManagedElements"
-    vendor_id = "mytool"
-    array_fields = {"ManagedIds": DB.ElementId}
-
-managed = extensible_storage.ElementDataStorage(MyToolManagedElementsSchema)
-managed.set_data(some_view, ManagedIds=[a.Id, b.Id, c.Id])
-data = managed.get_data(some_view)
-if data:
-    ids = data["ManagedIds"]   # list of ElementId
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>from pyrevit import DB
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>from pyrevit.coreutils import extensible_storage
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>class MyToolLinkSchema(extensible_storage.BaseSchema):
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    guid = "a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab"
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    schema_name = "MyToolElementLink"
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    vendor_id = "mytool"
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    fields = {"LinkedId": DB.ElementId}
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>storage = extensible_storage.ElementDataStorage(MyToolLinkSchema)
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>with revit.Transaction("Link elements"):
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    storage.set_data(some_element, LinkedId=other_element.Id)
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>data = storage.get_data(some_element)
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>if data:
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    linked_id = data["LinkedId"]
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a># A list-valued field works the same way, just declared under
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a># array_fields instead of fields:
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>class MyToolManagedElementsSchema(extensible_storage.BaseSchema):
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    guid = "a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab"
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>    schema_name = "MyToolManagedElements"
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>    vendor_id = "mytool"
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>    array_fields = {"ManagedIds": DB.ElementId}
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>managed = extensible_storage.ElementDataStorage(MyToolManagedElementsSchema)
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>managed.set_data(some_view, ManagedIds=[a.Id, b.Id, c.Id])
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>data = managed.get_data(some_view)
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>if data:
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>    ids = data["ManagedIds"]   # list of ElementId
+</span></code></pre></div>
 
 
 
@@ -12883,29 +12883,29 @@ No-op by default.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/extensible_storage.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-103">103</a></span>
-<span class="normal"><a href="#__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#__codelineno-0-105">105</a></span>
-<span class="normal"><a href="#__codelineno-0-106">106</a></span>
-<span class="normal"><a href="#__codelineno-0-107">107</a></span>
-<span class="normal"><a href="#__codelineno-0-108">108</a></span>
-<span class="normal"><a href="#__codelineno-0-109">109</a></span>
-<span class="normal"><a href="#__codelineno-0-110">110</a></span>
-<span class="normal"><a href="#__codelineno-0-111">111</a></span>
-<span class="normal"><a href="#__codelineno-0-112">112</a></span>
-<span class="normal"><a href="#__codelineno-0-113">113</a></span>
-<span class="normal"><a href="#__codelineno-0-114">114</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a><span class="nd">@classmethod</span>
-</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a><span class="k">def</span><span class="w"> </span><span class="nf">extend_builder</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">builder</span><span class="p">):</span>
-</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105"></a><span class="w">    </span><span class="sd">"""Override to add anything SchemaBuilder supports beyond</span>
-</span><span id="__span-0-106"><a id="__codelineno-0-106" name="__codelineno-0-106"></a><span class="sd">    simple and array fields -- i.e. builder.AddMapField(...) --</span>
-</span><span id="__span-0-107"><a id="__codelineno-0-107" name="__codelineno-0-107"></a><span class="sd">    before the schema is finished. Called once, right before</span>
-</span><span id="__span-0-108"><a id="__codelineno-0-108" name="__codelineno-0-108"></a><span class="sd">    Finish(), only when the schema is being newly registered.</span>
-</span><span id="__span-0-109"><a id="__codelineno-0-109" name="__codelineno-0-109"></a><span class="sd">    No-op by default.</span>
-</span><span id="__span-0-110"><a id="__codelineno-0-110" name="__codelineno-0-110"></a>
-</span><span id="__span-0-111"><a id="__codelineno-0-111" name="__codelineno-0-111"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-112"><a id="__codelineno-0-112" name="__codelineno-0-112"></a><span class="sd">        builder: DB.ExtensibleStorage.SchemaBuilder being built</span>
-</span><span id="__span-0-113"><a id="__codelineno-0-113" name="__codelineno-0-113"></a><span class="sd">    """</span>
-</span><span id="__span-0-114"><a id="__codelineno-0-114" name="__codelineno-0-114"></a>    <span class="k">pass</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-114">114</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-103"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-103" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-103"></a><span class="nd">@classmethod</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-104"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-104" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-104"></a><span class="k">def</span><span class="w"> </span><span class="nf">extend_builder</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">builder</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-105"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-105" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-105"></a><span class="w">    </span><span class="sd">"""Override to add anything SchemaBuilder supports beyond</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-106"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-106" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-106"></a><span class="sd">    simple and array fields -- i.e. builder.AddMapField(...) --</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-107"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-107" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-107"></a><span class="sd">    before the schema is finished. Called once, right before</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-108"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-108" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-108"></a><span class="sd">    Finish(), only when the schema is being newly registered.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-109"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-109" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-109"></a><span class="sd">    No-op by default.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-110"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-110" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-110"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-111"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-111" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-111"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-112"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-112" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-112"></a><span class="sd">        builder: DB.ExtensibleStorage.SchemaBuilder being built</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-113"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-113" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-113"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__span-0-114"><a id="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-114" name="pyrevit.coreutils.extensible_storage.BaseSchema.extend_builder--source--__codelineno-0-114"></a>    <span class="k">pass</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12980,55 +12980,55 @@ read/write</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/extensible_storage.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-122">122</a></span>
-<span class="normal"><a href="#__codelineno-0-123">123</a></span>
-<span class="normal"><a href="#__codelineno-0-124">124</a></span>
-<span class="normal"><a href="#__codelineno-0-125">125</a></span>
-<span class="normal"><a href="#__codelineno-0-126">126</a></span>
-<span class="normal"><a href="#__codelineno-0-127">127</a></span>
-<span class="normal"><a href="#__codelineno-0-128">128</a></span>
-<span class="normal"><a href="#__codelineno-0-129">129</a></span>
-<span class="normal"><a href="#__codelineno-0-130">130</a></span>
-<span class="normal"><a href="#__codelineno-0-131">131</a></span>
-<span class="normal"><a href="#__codelineno-0-132">132</a></span>
-<span class="normal"><a href="#__codelineno-0-133">133</a></span>
-<span class="normal"><a href="#__codelineno-0-134">134</a></span>
-<span class="normal"><a href="#__codelineno-0-135">135</a></span>
-<span class="normal"><a href="#__codelineno-0-136">136</a></span>
-<span class="normal"><a href="#__codelineno-0-137">137</a></span>
-<span class="normal"><a href="#__codelineno-0-138">138</a></span>
-<span class="normal"><a href="#__codelineno-0-139">139</a></span>
-<span class="normal"><a href="#__codelineno-0-140">140</a></span>
-<span class="normal"><a href="#__codelineno-0-141">141</a></span>
-<span class="normal"><a href="#__codelineno-0-142">142</a></span>
-<span class="normal"><a href="#__codelineno-0-143">143</a></span>
-<span class="normal"><a href="#__codelineno-0-144">144</a></span>
-<span class="normal"><a href="#__codelineno-0-145">145</a></span>
-<span class="normal"><a href="#__codelineno-0-146">146</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-122"><a id="__codelineno-0-122" name="__codelineno-0-122"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">schema_cls</span><span class="p">):</span>
-</span><span id="__span-0-123"><a id="__codelineno-0-123" name="__codelineno-0-123"></a><span class="w">    </span><span class="sd">"""</span>
-</span><span id="__span-0-124"><a id="__codelineno-0-124" name="__codelineno-0-124"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-125"><a id="__codelineno-0-125" name="__codelineno-0-125"></a><span class="sd">        schema_cls: a BaseSchema subclass describing the schema to</span>
-</span><span id="__span-0-126"><a id="__codelineno-0-126" name="__codelineno-0-126"></a><span class="sd">            read/write</span>
-</span><span id="__span-0-127"><a id="__codelineno-0-127" name="__codelineno-0-127"></a><span class="sd">    """</span>
-</span><span id="__span-0-128"><a id="__codelineno-0-128" name="__codelineno-0-128"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">guid</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">schema_name</span><span class="p">:</span>
-</span><span id="__span-0-129"><a id="__codelineno-0-129" name="__codelineno-0-129"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="__span-0-130"><a id="__codelineno-0-130" name="__codelineno-0-130"></a>            <span class="s2">"</span><span class="si">{0}</span><span class="s2"> must define both 'guid' and 'schema_name'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-</span><span id="__span-0-131"><a id="__codelineno-0-131" name="__codelineno-0-131"></a>                <span class="n">schema_cls</span><span class="o">.</span><span class="vm">__name__</span>
-</span><span id="__span-0-132"><a id="__codelineno-0-132" name="__codelineno-0-132"></a>            <span class="p">)</span>
-</span><span id="__span-0-133"><a id="__codelineno-0-133" name="__codelineno-0-133"></a>        <span class="p">)</span>
-</span><span id="__span-0-134"><a id="__codelineno-0-134" name="__codelineno-0-134"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">fields</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="p">:</span>
-</span><span id="__span-0-135"><a id="__codelineno-0-135" name="__codelineno-0-135"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="__span-0-136"><a id="__codelineno-0-136" name="__codelineno-0-136"></a>            <span class="s2">"</span><span class="si">{0}</span><span class="s2"> must define at least one field"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">schema_cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
-</span><span id="__span-0-137"><a id="__codelineno-0-137" name="__codelineno-0-137"></a>        <span class="p">)</span>
-</span><span id="__span-0-138"><a id="__codelineno-0-138" name="__codelineno-0-138"></a>    <span class="n">overlap</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="p">)</span>
-</span><span id="__span-0-139"><a id="__codelineno-0-139" name="__codelineno-0-139"></a>    <span class="k">if</span> <span class="n">overlap</span><span class="p">:</span>
-</span><span id="__span-0-140"><a id="__codelineno-0-140" name="__codelineno-0-140"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="__span-0-141"><a id="__codelineno-0-141" name="__codelineno-0-141"></a>            <span class="s2">"</span><span class="si">{0}</span><span class="s2"> declares </span><span class="si">{1}</span><span class="s2"> in both 'fields' and 'array_fields'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-</span><span id="__span-0-142"><a id="__codelineno-0-142" name="__codelineno-0-142"></a>                <span class="n">schema_cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span>
-</span><span id="__span-0-143"><a id="__codelineno-0-143" name="__codelineno-0-143"></a>            <span class="p">)</span>
-</span><span id="__span-0-144"><a id="__codelineno-0-144" name="__codelineno-0-144"></a>        <span class="p">)</span>
-</span><span id="__span-0-145"><a id="__codelineno-0-145" name="__codelineno-0-145"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span> <span class="o">=</span> <span class="n">schema_cls</span>
-</span><span id="__span-0-146"><a id="__codelineno-0-146" name="__codelineno-0-146"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_schema</span> <span class="o">=</span> <span class="kc">None</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-135">135</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-136">136</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-137">137</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-138">138</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-142">142</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-146">146</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-122"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-122" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-122"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">schema_cls</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-123"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-123" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-123"></a><span class="w">    </span><span class="sd">"""</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-124"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-124" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-124"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-125"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-125" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-125"></a><span class="sd">        schema_cls: a BaseSchema subclass describing the schema to</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-126"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-126" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-126"></a><span class="sd">            read/write</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-127"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-127" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-127"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-128"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-128" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-128"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">guid</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">schema_name</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-129"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-129" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-129"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-130"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-130" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-130"></a>            <span class="s2">"</span><span class="si">{0}</span><span class="s2"> must define both 'guid' and 'schema_name'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-131"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-131" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-131"></a>                <span class="n">schema_cls</span><span class="o">.</span><span class="vm">__name__</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-132"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-132" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-132"></a>            <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-133"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-133" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-133"></a>        <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-134"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-134" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-134"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">fields</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-135"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-135" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-135"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-136"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-136" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-136"></a>            <span class="s2">"</span><span class="si">{0}</span><span class="s2"> must define at least one field"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">schema_cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-137"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-137" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-137"></a>        <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-138"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-138" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-138"></a>    <span class="n">overlap</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-139"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-139" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-139"></a>    <span class="k">if</span> <span class="n">overlap</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-140"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-140" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-140"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-141"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-141" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-141"></a>            <span class="s2">"</span><span class="si">{0}</span><span class="s2"> declares </span><span class="si">{1}</span><span class="s2"> in both 'fields' and 'array_fields'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-142"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-142" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-142"></a>                <span class="n">schema_cls</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-143"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-143" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-143"></a>            <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-144"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-144" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-144"></a>        <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-145"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-145" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-145"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span> <span class="o">=</span> <span class="n">schema_cls</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__span-0-146"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-146" name="pyrevit.coreutils.extensible_storage.ElementDataStorage--source--__codelineno-0-146"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_schema</span> <span class="o">=</span> <span class="kc">None</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13086,21 +13086,21 @@ schema.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/extensible_storage.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-157">157</a></span>
-<span class="normal"><a href="#__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#__codelineno-0-160">160</a></span>
-<span class="normal"><a href="#__codelineno-0-161">161</a></span>
-<span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span>
-<span class="normal"><a href="#__codelineno-0-164">164</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-157"><a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">):</span>
-</span><span id="__span-0-158"><a id="__codelineno-0-158" name="__codelineno-0-158"></a><span class="w">    </span><span class="sd">"""bool: whether `element` currently has an Entity for this</span>
-</span><span id="__span-0-159"><a id="__codelineno-0-159" name="__codelineno-0-159"></a><span class="sd">    schema."""</span>
-</span><span id="__span-0-160"><a id="__codelineno-0-160" name="__codelineno-0-160"></a>    <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_schema</span><span class="p">()</span>
-</span><span id="__span-0-161"><a id="__codelineno-0-161" name="__codelineno-0-161"></a>    <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a>        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a>    <span class="n">entity</span> <span class="o">=</span> <span class="n">element</span><span class="o">.</span><span class="n">GetEntity</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
-</span><span id="__span-0-164"><a id="__codelineno-0-164" name="__codelineno-0-164"></a>    <span class="k">return</span> <span class="n">entity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entity</span><span class="o">.</span><span class="n">IsValid</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-164">164</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-157"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-157" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-157"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-158"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-158" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-158"></a><span class="w">    </span><span class="sd">"""bool: whether `element` currently has an Entity for this</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-159"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-159" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-159"></a><span class="sd">    schema."""</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-160"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-160" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-160"></a>    <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_schema</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-161"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-161" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-161"></a>    <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-162"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-162" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-162"></a>        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-163"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-163" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-163"></a>    <span class="n">entity</span> <span class="o">=</span> <span class="n">element</span><span class="o">.</span><span class="n">GetEntity</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__span-0-164"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-164" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.has_data--source--__codelineno-0-164"></a>    <span class="k">return</span> <span class="n">entity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entity</span><span class="o">.</span><span class="n">IsValid</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13179,61 +13179,61 @@ written anywhere in this document at all</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/extensible_storage.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-166">166</a></span>
-<span class="normal"><a href="#__codelineno-0-167">167</a></span>
-<span class="normal"><a href="#__codelineno-0-168">168</a></span>
-<span class="normal"><a href="#__codelineno-0-169">169</a></span>
-<span class="normal"><a href="#__codelineno-0-170">170</a></span>
-<span class="normal"><a href="#__codelineno-0-171">171</a></span>
-<span class="normal"><a href="#__codelineno-0-172">172</a></span>
-<span class="normal"><a href="#__codelineno-0-173">173</a></span>
-<span class="normal"><a href="#__codelineno-0-174">174</a></span>
-<span class="normal"><a href="#__codelineno-0-175">175</a></span>
-<span class="normal"><a href="#__codelineno-0-176">176</a></span>
-<span class="normal"><a href="#__codelineno-0-177">177</a></span>
-<span class="normal"><a href="#__codelineno-0-178">178</a></span>
-<span class="normal"><a href="#__codelineno-0-179">179</a></span>
-<span class="normal"><a href="#__codelineno-0-180">180</a></span>
-<span class="normal"><a href="#__codelineno-0-181">181</a></span>
-<span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#__codelineno-0-185">185</a></span>
-<span class="normal"><a href="#__codelineno-0-186">186</a></span>
-<span class="normal"><a href="#__codelineno-0-187">187</a></span>
-<span class="normal"><a href="#__codelineno-0-188">188</a></span>
-<span class="normal"><a href="#__codelineno-0-189">189</a></span>
-<span class="normal"><a href="#__codelineno-0-190">190</a></span>
-<span class="normal"><a href="#__codelineno-0-191">191</a></span>
-<span class="normal"><a href="#__codelineno-0-192">192</a></span>
-<span class="normal"><a href="#__codelineno-0-193">193</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">):</span>
-</span><span id="__span-0-167"><a id="__codelineno-0-167" name="__codelineno-0-167"></a><span class="w">    </span><span class="sd">"""Read this schema's data off `element`.</span>
-</span><span id="__span-0-168"><a id="__codelineno-0-168" name="__codelineno-0-168"></a>
-</span><span id="__span-0-169"><a id="__codelineno-0-169" name="__codelineno-0-169"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-170"><a id="__codelineno-0-170" name="__codelineno-0-170"></a><span class="sd">        element: DB.Element to read from</span>
-</span><span id="__span-0-171"><a id="__codelineno-0-171" name="__codelineno-0-171"></a>
-</span><span id="__span-0-172"><a id="__codelineno-0-172" name="__codelineno-0-172"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-173"><a id="__codelineno-0-173" name="__codelineno-0-173"></a><span class="sd">        dict: {field_name: value} for every field declared on the</span>
-</span><span id="__span-0-174"><a id="__codelineno-0-174" name="__codelineno-0-174"></a><span class="sd">            schema (default-valued for any field never explicitly</span>
-</span><span id="__span-0-175"><a id="__codelineno-0-175" name="__codelineno-0-175"></a><span class="sd">            set), or None if `element` has no Entity for this</span>
-</span><span id="__span-0-176"><a id="__codelineno-0-176" name="__codelineno-0-176"></a><span class="sd">            schema -- including if the schema has never been</span>
-</span><span id="__span-0-177"><a id="__codelineno-0-177" name="__codelineno-0-177"></a><span class="sd">            written anywhere in this document at all</span>
-</span><span id="__span-0-178"><a id="__codelineno-0-178" name="__codelineno-0-178"></a><span class="sd">    """</span>
-</span><span id="__span-0-179"><a id="__codelineno-0-179" name="__codelineno-0-179"></a>    <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_schema</span><span class="p">()</span>
-</span><span id="__span-0-180"><a id="__codelineno-0-180" name="__codelineno-0-180"></a>    <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-181"><a id="__codelineno-0-181" name="__codelineno-0-181"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-0-182"><a id="__codelineno-0-182" name="__codelineno-0-182"></a>
-</span><span id="__span-0-183"><a id="__codelineno-0-183" name="__codelineno-0-183"></a>    <span class="n">entity</span> <span class="o">=</span> <span class="n">element</span><span class="o">.</span><span class="n">GetEntity</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
-</span><span id="__span-0-184"><a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">entity</span><span class="o">.</span><span class="n">IsValid</span><span class="p">():</span>
-</span><span id="__span-0-185"><a id="__codelineno-0-185" name="__codelineno-0-185"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-0-186"><a id="__codelineno-0-186" name="__codelineno-0-186"></a>
-</span><span id="__span-0-187"><a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="n">data</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="__span-0-188"><a id="__codelineno-0-188" name="__codelineno-0-188"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-0-189"><a id="__codelineno-0-189" name="__codelineno-0-189"></a>        <span class="n">data</span><span class="p">[</span><span class="n">field_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">entity</span><span class="o">.</span><span class="n">Get</span><span class="p">[</span><span class="n">field_type</span><span class="p">](</span><span class="n">field_name</span><span class="p">)</span>
-</span><span id="__span-0-190"><a id="__codelineno-0-190" name="__codelineno-0-190"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-0-191"><a id="__codelineno-0-191" name="__codelineno-0-191"></a>        <span class="n">values</span> <span class="o">=</span> <span class="n">entity</span><span class="o">.</span><span class="n">Get</span><span class="p">[</span><span class="n">IList</span><span class="p">[</span><span class="n">field_type</span><span class="p">]](</span><span class="n">field_name</span><span class="p">)</span>
-</span><span id="__span-0-192"><a id="__codelineno-0-192" name="__codelineno-0-192"></a>        <span class="n">data</span><span class="p">[</span><span class="n">field_name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
-</span><span id="__span-0-193"><a id="__codelineno-0-193" name="__codelineno-0-193"></a>    <span class="k">return</span> <span class="n">data</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-169">169</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-170">170</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-171">171</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-172">172</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-173">173</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-174">174</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-175">175</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-176">176</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-177">177</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-178">178</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-179">179</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-180">180</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-184">184</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-185">185</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-186">186</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-187">187</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-188">188</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-190">190</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-191">191</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-192">192</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-193">193</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-166"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-166" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-166"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-167"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-167" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-167"></a><span class="w">    </span><span class="sd">"""Read this schema's data off `element`.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-168"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-168" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-168"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-169"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-169" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-169"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-170"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-170" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-170"></a><span class="sd">        element: DB.Element to read from</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-171"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-171" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-171"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-172"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-172" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-172"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-173"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-173" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-173"></a><span class="sd">        dict: {field_name: value} for every field declared on the</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-174"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-174" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-174"></a><span class="sd">            schema (default-valued for any field never explicitly</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-175"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-175" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-175"></a><span class="sd">            set), or None if `element` has no Entity for this</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-176"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-176" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-176"></a><span class="sd">            schema -- including if the schema has never been</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-177"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-177" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-177"></a><span class="sd">            written anywhere in this document at all</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-178"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-178" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-178"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-179"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-179" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-179"></a>    <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_schema</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-180"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-180" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-180"></a>    <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-181"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-181" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-181"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-182"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-182" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-182"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-183"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-183" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-183"></a>    <span class="n">entity</span> <span class="o">=</span> <span class="n">element</span><span class="o">.</span><span class="n">GetEntity</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-184"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-184" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-184"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">entity</span><span class="o">.</span><span class="n">IsValid</span><span class="p">():</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-185"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-185" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-185"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-186"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-186" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-186"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-187"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-187" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-187"></a>    <span class="n">data</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-188"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-188" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-188"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-189"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-189" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-189"></a>        <span class="n">data</span><span class="p">[</span><span class="n">field_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">entity</span><span class="o">.</span><span class="n">Get</span><span class="p">[</span><span class="n">field_type</span><span class="p">](</span><span class="n">field_name</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-190"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-190" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-190"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-191"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-191" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-191"></a>        <span class="n">values</span> <span class="o">=</span> <span class="n">entity</span><span class="o">.</span><span class="n">Get</span><span class="p">[</span><span class="n">IList</span><span class="p">[</span><span class="n">field_type</span><span class="p">]](</span><span class="n">field_name</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-192"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-192" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-192"></a>        <span class="n">data</span><span class="p">[</span><span class="n">field_name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__span-0-193"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-193" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.get_data--source--__codelineno-0-193"></a>    <span class="k">return</span> <span class="n">data</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13310,79 +13310,79 @@ field raises KeyError</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/extensible_storage.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-195">195</a></span>
-<span class="normal"><a href="#__codelineno-0-196">196</a></span>
-<span class="normal"><a href="#__codelineno-0-197">197</a></span>
-<span class="normal"><a href="#__codelineno-0-198">198</a></span>
-<span class="normal"><a href="#__codelineno-0-199">199</a></span>
-<span class="normal"><a href="#__codelineno-0-200">200</a></span>
-<span class="normal"><a href="#__codelineno-0-201">201</a></span>
-<span class="normal"><a href="#__codelineno-0-202">202</a></span>
-<span class="normal"><a href="#__codelineno-0-203">203</a></span>
-<span class="normal"><a href="#__codelineno-0-204">204</a></span>
-<span class="normal"><a href="#__codelineno-0-205">205</a></span>
-<span class="normal"><a href="#__codelineno-0-206">206</a></span>
-<span class="normal"><a href="#__codelineno-0-207">207</a></span>
-<span class="normal"><a href="#__codelineno-0-208">208</a></span>
-<span class="normal"><a href="#__codelineno-0-209">209</a></span>
-<span class="normal"><a href="#__codelineno-0-210">210</a></span>
-<span class="normal"><a href="#__codelineno-0-211">211</a></span>
-<span class="normal"><a href="#__codelineno-0-212">212</a></span>
-<span class="normal"><a href="#__codelineno-0-213">213</a></span>
-<span class="normal"><a href="#__codelineno-0-214">214</a></span>
-<span class="normal"><a href="#__codelineno-0-215">215</a></span>
-<span class="normal"><a href="#__codelineno-0-216">216</a></span>
-<span class="normal"><a href="#__codelineno-0-217">217</a></span>
-<span class="normal"><a href="#__codelineno-0-218">218</a></span>
-<span class="normal"><a href="#__codelineno-0-219">219</a></span>
-<span class="normal"><a href="#__codelineno-0-220">220</a></span>
-<span class="normal"><a href="#__codelineno-0-221">221</a></span>
-<span class="normal"><a href="#__codelineno-0-222">222</a></span>
-<span class="normal"><a href="#__codelineno-0-223">223</a></span>
-<span class="normal"><a href="#__codelineno-0-224">224</a></span>
-<span class="normal"><a href="#__codelineno-0-225">225</a></span>
-<span class="normal"><a href="#__codelineno-0-226">226</a></span>
-<span class="normal"><a href="#__codelineno-0-227">227</a></span>
-<span class="normal"><a href="#__codelineno-0-228">228</a></span>
-<span class="normal"><a href="#__codelineno-0-229">229</a></span>
-<span class="normal"><a href="#__codelineno-0-230">230</a></span>
-<span class="normal"><a href="#__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-195"><a id="__codelineno-0-195" name="__codelineno-0-195"></a><span class="k">def</span><span class="w"> </span><span class="nf">set_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">,</span> <span class="o">**</span><span class="n">field_values</span><span class="p">):</span>
-</span><span id="__span-0-196"><a id="__codelineno-0-196" name="__codelineno-0-196"></a><span class="w">    </span><span class="sd">"""Write (or overwrite) this schema's Entity on `element`.</span>
-</span><span id="__span-0-197"><a id="__codelineno-0-197" name="__codelineno-0-197"></a>
-</span><span id="__span-0-198"><a id="__codelineno-0-198" name="__codelineno-0-198"></a><span class="sd">    This replaces the whole Entity, not just the fields passed --</span>
-</span><span id="__span-0-199"><a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="sd">    any declared field you don't pass reverts to its CLR default</span>
-</span><span id="__span-0-200"><a id="__codelineno-0-200" name="__codelineno-0-200"></a><span class="sd">    (0 / empty string / InvalidElementId, depending on type) rather</span>
-</span><span id="__span-0-201"><a id="__codelineno-0-201" name="__codelineno-0-201"></a><span class="sd">    than keeping whatever was there before. Pass every field you</span>
-</span><span id="__span-0-202"><a id="__codelineno-0-202" name="__codelineno-0-202"></a><span class="sd">    care about each time.</span>
-</span><span id="__span-0-203"><a id="__codelineno-0-203" name="__codelineno-0-203"></a>
-</span><span id="__span-0-204"><a id="__codelineno-0-204" name="__codelineno-0-204"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-205"><a id="__codelineno-0-205" name="__codelineno-0-205"></a><span class="sd">        element: DB.Element to write to</span>
-</span><span id="__span-0-206"><a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="sd">        **field_values: value for each field name declared in the</span>
-</span><span id="__span-0-207"><a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="sd">            schema's `fields` (a single value) or `array_fields`</span>
-</span><span id="__span-0-208"><a id="__codelineno-0-208" name="__codelineno-0-208"></a><span class="sd">            (an iterable); passing a name that isn't a declared</span>
-</span><span id="__span-0-209"><a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">            field raises KeyError</span>
-</span><span id="__span-0-210"><a id="__codelineno-0-210" name="__codelineno-0-210"></a>
-</span><span id="__span-0-211"><a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">    Must be called inside an open transaction.</span>
-</span><span id="__span-0-212"><a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">    """</span>
-</span><span id="__span-0-213"><a id="__codelineno-0-213" name="__codelineno-0-213"></a>    <span class="n">known_fields</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="p">)</span>
-</span><span id="__span-0-214"><a id="__codelineno-0-214" name="__codelineno-0-214"></a>    <span class="k">for</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">field_values</span><span class="p">:</span>
-</span><span id="__span-0-215"><a id="__codelineno-0-215" name="__codelineno-0-215"></a>        <span class="k">if</span> <span class="n">field_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">known_fields</span><span class="p">:</span>
-</span><span id="__span-0-216"><a id="__codelineno-0-216" name="__codelineno-0-216"></a>            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
-</span><span id="__span-0-217"><a id="__codelineno-0-217" name="__codelineno-0-217"></a>                <span class="s2">"'</span><span class="si">{0}</span><span class="s2">' is not a field on schema '</span><span class="si">{1}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
-</span><span id="__span-0-218"><a id="__codelineno-0-218" name="__codelineno-0-218"></a>                    <span class="n">field_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">schema_name</span>
-</span><span id="__span-0-219"><a id="__codelineno-0-219" name="__codelineno-0-219"></a>                <span class="p">)</span>
-</span><span id="__span-0-220"><a id="__codelineno-0-220" name="__codelineno-0-220"></a>            <span class="p">)</span>
-</span><span id="__span-0-221"><a id="__codelineno-0-221" name="__codelineno-0-221"></a>
-</span><span id="__span-0-222"><a id="__codelineno-0-222" name="__codelineno-0-222"></a>    <span class="n">entity</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">ExtensibleStorage</span><span class="o">.</span><span class="n">Entity</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">schema</span><span class="p">)</span>
-</span><span id="__span-0-223"><a id="__codelineno-0-223" name="__codelineno-0-223"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-0-224"><a id="__codelineno-0-224" name="__codelineno-0-224"></a>        <span class="k">if</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">field_values</span><span class="p">:</span>
-</span><span id="__span-0-225"><a id="__codelineno-0-225" name="__codelineno-0-225"></a>            <span class="n">entity</span><span class="o">.</span><span class="n">Set</span><span class="p">[</span><span class="n">field_type</span><span class="p">](</span><span class="n">field_name</span><span class="p">,</span> <span class="n">field_values</span><span class="p">[</span><span class="n">field_name</span><span class="p">])</span>
-</span><span id="__span-0-226"><a id="__codelineno-0-226" name="__codelineno-0-226"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-0-227"><a id="__codelineno-0-227" name="__codelineno-0-227"></a>        <span class="k">if</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">field_values</span><span class="p">:</span>
-</span><span id="__span-0-228"><a id="__codelineno-0-228" name="__codelineno-0-228"></a>            <span class="n">entity</span><span class="o">.</span><span class="n">Set</span><span class="p">[</span><span class="n">IList</span><span class="p">[</span><span class="n">field_type</span><span class="p">]](</span>
-</span><span id="__span-0-229"><a id="__codelineno-0-229" name="__codelineno-0-229"></a>                <span class="n">field_name</span><span class="p">,</span> <span class="n">to_clr_list</span><span class="p">(</span><span class="n">field_type</span><span class="p">,</span> <span class="n">field_values</span><span class="p">[</span><span class="n">field_name</span><span class="p">])</span>
-</span><span id="__span-0-230"><a id="__codelineno-0-230" name="__codelineno-0-230"></a>            <span class="p">)</span>
-</span><span id="__span-0-231"><a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="n">element</span><span class="o">.</span><span class="n">SetEntity</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-195">195</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-196">196</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-197">197</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-198">198</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-199">199</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-200">200</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-201">201</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-202">202</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-203">203</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-204">204</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-205">205</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-206">206</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-207">207</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-208">208</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-209">209</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-210">210</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-211">211</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-212">212</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-213">213</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-214">214</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-215">215</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-216">216</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-217">217</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-218">218</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-219">219</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-220">220</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-221">221</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-222">222</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-223">223</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-224">224</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-225">225</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-226">226</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-227">227</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-228">228</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-229">229</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-230">230</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-195"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-195" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-195"></a><span class="k">def</span><span class="w"> </span><span class="nf">set_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">,</span> <span class="o">**</span><span class="n">field_values</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-196"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-196" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-196"></a><span class="w">    </span><span class="sd">"""Write (or overwrite) this schema's Entity on `element`.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-197"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-197" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-197"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-198"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-198" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-198"></a><span class="sd">    This replaces the whole Entity, not just the fields passed --</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-199"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-199" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-199"></a><span class="sd">    any declared field you don't pass reverts to its CLR default</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-200"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-200" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-200"></a><span class="sd">    (0 / empty string / InvalidElementId, depending on type) rather</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-201"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-201" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-201"></a><span class="sd">    than keeping whatever was there before. Pass every field you</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-202"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-202" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-202"></a><span class="sd">    care about each time.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-203"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-203" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-203"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-204"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-204" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-204"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-205"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-205" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-205"></a><span class="sd">        element: DB.Element to write to</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-206"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-206" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-206"></a><span class="sd">        **field_values: value for each field name declared in the</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-207"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-207" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-207"></a><span class="sd">            schema's `fields` (a single value) or `array_fields`</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-208"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-208" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-208"></a><span class="sd">            (an iterable); passing a name that isn't a declared</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-209"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-209" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-209"></a><span class="sd">            field raises KeyError</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-210"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-210" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-210"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-211"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-211" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-211"></a><span class="sd">    Must be called inside an open transaction.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-212"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-212" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-212"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-213"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-213" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-213"></a>    <span class="n">known_fields</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-214"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-214" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-214"></a>    <span class="k">for</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">field_values</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-215"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-215" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-215"></a>        <span class="k">if</span> <span class="n">field_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">known_fields</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-216"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-216" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-216"></a>            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-217"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-217" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-217"></a>                <span class="s2">"'</span><span class="si">{0}</span><span class="s2">' is not a field on schema '</span><span class="si">{1}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-218"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-218" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-218"></a>                    <span class="n">field_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">schema_name</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-219"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-219" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-219"></a>                <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-220"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-220" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-220"></a>            <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-221"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-221" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-221"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-222"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-222" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-222"></a>    <span class="n">entity</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">ExtensibleStorage</span><span class="o">.</span><span class="n">Entity</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">schema</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-223"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-223" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-223"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-224"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-224" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-224"></a>        <span class="k">if</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">field_values</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-225"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-225" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-225"></a>            <span class="n">entity</span><span class="o">.</span><span class="n">Set</span><span class="p">[</span><span class="n">field_type</span><span class="p">](</span><span class="n">field_name</span><span class="p">,</span> <span class="n">field_values</span><span class="p">[</span><span class="n">field_name</span><span class="p">])</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-226"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-226" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-226"></a>    <span class="k">for</span> <span class="n">field_name</span><span class="p">,</span> <span class="n">field_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schema_cls</span><span class="o">.</span><span class="n">array_fields</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-227"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-227" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-227"></a>        <span class="k">if</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">field_values</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-228"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-228" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-228"></a>            <span class="n">entity</span><span class="o">.</span><span class="n">Set</span><span class="p">[</span><span class="n">IList</span><span class="p">[</span><span class="n">field_type</span><span class="p">]](</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-229"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-229" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-229"></a>                <span class="n">field_name</span><span class="p">,</span> <span class="n">to_clr_list</span><span class="p">(</span><span class="n">field_type</span><span class="p">,</span> <span class="n">field_values</span><span class="p">[</span><span class="n">field_name</span><span class="p">])</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-230"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-230" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-230"></a>            <span class="p">)</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__span-0-231"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-231" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.set_data--source--__codelineno-0-231"></a>    <span class="n">element</span><span class="o">.</span><span class="n">SetEntity</span><span class="p">(</span><span class="n">entity</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13436,29 +13436,29 @@ field raises KeyError</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/extensible_storage.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-233">233</a></span>
-<span class="normal"><a href="#__codelineno-0-234">234</a></span>
-<span class="normal"><a href="#__codelineno-0-235">235</a></span>
-<span class="normal"><a href="#__codelineno-0-236">236</a></span>
-<span class="normal"><a href="#__codelineno-0-237">237</a></span>
-<span class="normal"><a href="#__codelineno-0-238">238</a></span>
-<span class="normal"><a href="#__codelineno-0-239">239</a></span>
-<span class="normal"><a href="#__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#__codelineno-0-241">241</a></span>
-<span class="normal"><a href="#__codelineno-0-242">242</a></span>
-<span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-233"><a id="__codelineno-0-233" name="__codelineno-0-233"></a><span class="k">def</span><span class="w"> </span><span class="nf">clear_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">):</span>
-</span><span id="__span-0-234"><a id="__codelineno-0-234" name="__codelineno-0-234"></a><span class="w">    </span><span class="sd">"""Remove this schema's Entity from `element`, if present.</span>
-</span><span id="__span-0-235"><a id="__codelineno-0-235" name="__codelineno-0-235"></a>
-</span><span id="__span-0-236"><a id="__codelineno-0-236" name="__codelineno-0-236"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-237"><a id="__codelineno-0-237" name="__codelineno-0-237"></a><span class="sd">        element: DB.Element to clear</span>
-</span><span id="__span-0-238"><a id="__codelineno-0-238" name="__codelineno-0-238"></a>
-</span><span id="__span-0-239"><a id="__codelineno-0-239" name="__codelineno-0-239"></a><span class="sd">    Must be called inside an open transaction.</span>
-</span><span id="__span-0-240"><a id="__codelineno-0-240" name="__codelineno-0-240"></a><span class="sd">    """</span>
-</span><span id="__span-0-241"><a id="__codelineno-0-241" name="__codelineno-0-241"></a>    <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_schema</span><span class="p">()</span>
-</span><span id="__span-0-242"><a id="__codelineno-0-242" name="__codelineno-0-242"></a>    <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-243"><a id="__codelineno-0-243" name="__codelineno-0-243"></a>        <span class="k">return</span>
-</span><span id="__span-0-244"><a id="__codelineno-0-244" name="__codelineno-0-244"></a>    <span class="n">element</span><span class="o">.</span><span class="n">DeleteEntity</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-233">233</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-234">234</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-235">235</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-236">236</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-237">237</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-238">238</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-239">239</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-240">240</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-244">244</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-233"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-233" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-233"></a><span class="k">def</span><span class="w"> </span><span class="nf">clear_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">element</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-234"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-234" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-234"></a><span class="w">    </span><span class="sd">"""Remove this schema's Entity from `element`, if present.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-235"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-235" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-235"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-236"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-236" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-236"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-237"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-237" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-237"></a><span class="sd">        element: DB.Element to clear</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-238"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-238" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-238"></a>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-239"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-239" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-239"></a><span class="sd">    Must be called inside an open transaction.</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-240"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-240" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-240"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-241"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-241" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-241"></a>    <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lookup_schema</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-242"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-242" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-242"></a>    <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-243"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-243" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-243"></a>        <span class="k">return</span>
+</span><span id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__span-0-244"><a id="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-244" name="pyrevit.coreutils.extensible_storage.ElementDataStorage.clear_data--source--__codelineno-0-244"></a>    <span class="n">element</span><span class="o">.</span><span class="n">DeleteEntity</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13539,7 +13539,7 @@ field raises KeyError</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

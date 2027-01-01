@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -13072,12 +13072,12 @@ Automatically rolls back if exception is raised.</p>
 <p>```python
     with Transaction('Move Wall'):
         wall.DoSomething()</p>
-<div class="language-text highlight"><pre><span></span><code>with Transaction('Move Wall', doc, clear_after_rollback=False, show_error_dialog=False, swallow_errors=False, log_errors=True, nested=False) as action:
-    wall.DoSomething()
-    assert action.status == ActionStatus.Started  # True
-    assert action.status == ActionStatus.Committed    # True
-```
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>with Transaction('Move Wall', doc, clear_after_rollback=False, show_error_dialog=False, swallow_errors=False, log_errors=True, nested=False) as action:
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    wall.DoSomething()
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    assert action.status == ActionStatus.Started  # True
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    assert action.status == ActionStatus.Committed    # True
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>```
+</span></code></pre></div>
 
 
 <details class="note" open>
@@ -13113,77 +13113,77 @@ fails to start. Inside a <code>TransactionGroup</code> this has crashed Revit.</
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#__codelineno-0-88">88</a></span>
-<span class="normal"><a href="#__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#__codelineno-0-90">90</a></span>
-<span class="normal"><a href="#__codelineno-0-91">91</a></span>
-<span class="normal"><a href="#__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#__codelineno-0-93">93</a></span>
-<span class="normal"><a href="#__codelineno-0-94">94</a></span>
-<span class="normal"><a href="#__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#__codelineno-0-96">96</a></span>
-<span class="normal"><a href="#__codelineno-0-97">97</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a>    <span class="bp">self</span><span class="p">,</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>    <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>    <span class="n">clear_after_rollback</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="n">show_error_dialog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="n">swallow_errors</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>    <span class="n">nested</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="n">failures_preprocessor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="p">):</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="c1"># create nested transaction if one is already open</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="k">if</span> <span class="n">doc</span><span class="o">.</span><span class="n">IsModifiable</span> <span class="ow">or</span> <span class="n">nested</span><span class="p">:</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">SubTransaction</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">Transaction</span><span class="p">(</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>            <span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>        <span class="p">)</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">GetFailureHandlingOptions</span><span class="p">()</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetClearAfterRollback</span><span class="p">(</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>            <span class="n">clear_after_rollback</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>        <span class="p">)</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetForcedModalHandling</span><span class="p">(</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a>            <span class="n">show_error_dialog</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a>        <span class="p">)</span>
-</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">failures_preprocessor</span> <span class="ow">and</span> <span class="n">swallow_errors</span><span class="p">:</span>
-</span><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89"></a>            <span class="n">failures_preprocessor</span> <span class="o">=</span> <span class="n">failure</span><span class="o">.</span><span class="n">FailureSwallower</span><span class="p">()</span>
-</span><span id="__span-0-90"><a id="__codelineno-0-90" name="__codelineno-0-90"></a>        <span class="k">if</span> <span class="n">failures_preprocessor</span><span class="p">:</span>
-</span><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetFailuresPreprocessor</span><span class="p">(</span>
-</span><span id="__span-0-92"><a id="__codelineno-0-92" name="__codelineno-0-92"></a>                <span class="n">failures_preprocessor</span>
-</span><span id="__span-0-93"><a id="__codelineno-0-93" name="__codelineno-0-93"></a>            <span class="p">)</span>
-</span><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">SetFailureHandlingOptions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="p">)</span>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_committed</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_commit_status</span> <span class="o">=</span> <span class="kc">None</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-84">84</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-86">86</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-87">87</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-88">88</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-89">89</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-90">90</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-91">91</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-92">92</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-93">93</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-94">94</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-95">95</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-96">96</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-97">97</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-62"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-62" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-62"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-63"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-63" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-63"></a>    <span class="bp">self</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-64"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-64" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-64"></a>    <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-65"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-65" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-65"></a>    <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-66"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-66" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-66"></a>    <span class="n">clear_after_rollback</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-67"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-67" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-67"></a>    <span class="n">show_error_dialog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-68"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-68" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-68"></a>    <span class="n">swallow_errors</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-69"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-69" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-69"></a>    <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-70"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-70" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-70"></a>    <span class="n">nested</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-71"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-71" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-71"></a>    <span class="n">failures_preprocessor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-72"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-72" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-72"></a><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-73"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-73" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-73"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-74"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-74" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-74"></a>    <span class="c1"># create nested transaction if one is already open</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-75"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-75" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-75"></a>    <span class="k">if</span> <span class="n">doc</span><span class="o">.</span><span class="n">IsModifiable</span> <span class="ow">or</span> <span class="n">nested</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-76"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-76" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-76"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">SubTransaction</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-77"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-77" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-77"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-78"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-78" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-78"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">Transaction</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-79"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-79" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-79"></a>            <span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-80"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-80" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-80"></a>        <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-81"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-81" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-81"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">GetFailureHandlingOptions</span><span class="p">()</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-82"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-82" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-82"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetClearAfterRollback</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-83"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-83" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-83"></a>            <span class="n">clear_after_rollback</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-84"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-84" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-84"></a>        <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-85"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-85" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-85"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetForcedModalHandling</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-86"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-86" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-86"></a>            <span class="n">show_error_dialog</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-87"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-87" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-87"></a>        <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-88"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-88" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-88"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">failures_preprocessor</span> <span class="ow">and</span> <span class="n">swallow_errors</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-89"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-89" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-89"></a>            <span class="n">failures_preprocessor</span> <span class="o">=</span> <span class="n">failure</span><span class="o">.</span><span class="n">FailureSwallower</span><span class="p">()</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-90"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-90" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-90"></a>        <span class="k">if</span> <span class="n">failures_preprocessor</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-91"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-91" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-91"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetFailuresPreprocessor</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-92"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-92" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-92"></a>                <span class="n">failures_preprocessor</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-93"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-93" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-93"></a>            <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-94"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-94" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-94"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">SetFailureHandlingOptions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-95"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-95" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-95"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-96"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-96" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-96"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_committed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction--source--__span-0-97"><a id="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-97" name="pyrevit.revit.db.transaction.Transaction--source--__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_commit_status</span> <span class="o">=</span> <span class="kc">None</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13306,9 +13306,9 @@ still cancel the changes in a failure dialog.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction.has_started--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction.has_started--source--__codelineno-0-163">163</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.Transaction.has_started--source--__span-0-162"><a id="pyrevit.revit.db.transaction.Transaction.has_started--source--__codelineno-0-162" name="pyrevit.revit.db.transaction.Transaction.has_started--source--__codelineno-0-162"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction.has_started--source--__span-0-163"><a id="pyrevit.revit.db.transaction.Transaction.has_started--source--__codelineno-0-163" name="pyrevit.revit.db.transaction.Transaction.has_started--source--__codelineno-0-163"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13329,9 +13329,9 @@ still cancel the changes in a failure dialog.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction.has_ended--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.Transaction.has_ended--source--__codelineno-0-166">166</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.Transaction.has_ended--source--__span-0-165"><a id="pyrevit.revit.db.transaction.Transaction.has_ended--source--__codelineno-0-165" name="pyrevit.revit.db.transaction.Transaction.has_ended--source--__codelineno-0-165"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.Transaction.has_ended--source--__span-0-166"><a id="pyrevit.revit.db.transaction.Transaction.has_ended--source--__codelineno-0-166" name="pyrevit.revit.db.transaction.Transaction.has_ended--source--__codelineno-0-166"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13373,77 +13373,77 @@ still cancel the changes in a failure dialog.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#__codelineno-0-88">88</a></span>
-<span class="normal"><a href="#__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#__codelineno-0-90">90</a></span>
-<span class="normal"><a href="#__codelineno-0-91">91</a></span>
-<span class="normal"><a href="#__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#__codelineno-0-93">93</a></span>
-<span class="normal"><a href="#__codelineno-0-94">94</a></span>
-<span class="normal"><a href="#__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#__codelineno-0-96">96</a></span>
-<span class="normal"><a href="#__codelineno-0-97">97</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a>    <span class="bp">self</span><span class="p">,</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>    <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>    <span class="n">clear_after_rollback</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>    <span class="n">show_error_dialog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>    <span class="n">swallow_errors</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>    <span class="n">nested</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="n">failures_preprocessor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="p">):</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="c1"># create nested transaction if one is already open</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="k">if</span> <span class="n">doc</span><span class="o">.</span><span class="n">IsModifiable</span> <span class="ow">or</span> <span class="n">nested</span><span class="p">:</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">SubTransaction</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">Transaction</span><span class="p">(</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>            <span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>        <span class="p">)</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">GetFailureHandlingOptions</span><span class="p">()</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetClearAfterRollback</span><span class="p">(</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>            <span class="n">clear_after_rollback</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>        <span class="p">)</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetForcedModalHandling</span><span class="p">(</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a>            <span class="n">show_error_dialog</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a>        <span class="p">)</span>
-</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">failures_preprocessor</span> <span class="ow">and</span> <span class="n">swallow_errors</span><span class="p">:</span>
-</span><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89"></a>            <span class="n">failures_preprocessor</span> <span class="o">=</span> <span class="n">failure</span><span class="o">.</span><span class="n">FailureSwallower</span><span class="p">()</span>
-</span><span id="__span-0-90"><a id="__codelineno-0-90" name="__codelineno-0-90"></a>        <span class="k">if</span> <span class="n">failures_preprocessor</span><span class="p">:</span>
-</span><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetFailuresPreprocessor</span><span class="p">(</span>
-</span><span id="__span-0-92"><a id="__codelineno-0-92" name="__codelineno-0-92"></a>                <span class="n">failures_preprocessor</span>
-</span><span id="__span-0-93"><a id="__codelineno-0-93" name="__codelineno-0-93"></a>            <span class="p">)</span>
-</span><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">SetFailureHandlingOptions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="p">)</span>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_committed</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_commit_status</span> <span class="o">=</span> <span class="kc">None</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-84">84</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-86">86</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-87">87</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-88">88</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-89">89</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-90">90</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-91">91</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-92">92</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-93">93</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-94">94</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-95">95</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-96">96</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-97">97</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-62"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-62" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-62"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-63"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-63" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-63"></a>    <span class="bp">self</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-64"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-64" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-64"></a>    <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-65"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-65" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-65"></a>    <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-66"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-66" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-66"></a>    <span class="n">clear_after_rollback</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-67"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-67" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-67"></a>    <span class="n">show_error_dialog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-68"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-68" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-68"></a>    <span class="n">swallow_errors</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-69"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-69" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-69"></a>    <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-70"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-70" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-70"></a>    <span class="n">nested</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-71"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-71" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-71"></a>    <span class="n">failures_preprocessor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-72"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-72" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-72"></a><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-73"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-73" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-73"></a>    <span class="n">doc</span> <span class="o">=</span> <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-74"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-74" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-74"></a>    <span class="c1"># create nested transaction if one is already open</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-75"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-75" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-75"></a>    <span class="k">if</span> <span class="n">doc</span><span class="o">.</span><span class="n">IsModifiable</span> <span class="ow">or</span> <span class="n">nested</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-76"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-76" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-76"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">SubTransaction</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-77"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-77" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-77"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-78"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-78" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-78"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">Transaction</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-79"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-79" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-79"></a>            <span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-80"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-80" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-80"></a>        <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-81"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-81" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-81"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">GetFailureHandlingOptions</span><span class="p">()</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-82"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-82" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-82"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetClearAfterRollback</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-83"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-83" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-83"></a>            <span class="n">clear_after_rollback</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-84"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-84" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-84"></a>        <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-85"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-85" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-85"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetForcedModalHandling</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-86"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-86" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-86"></a>            <span class="n">show_error_dialog</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-87"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-87" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-87"></a>        <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-88"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-88" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-88"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">failures_preprocessor</span> <span class="ow">and</span> <span class="n">swallow_errors</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-89"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-89" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-89"></a>            <span class="n">failures_preprocessor</span> <span class="o">=</span> <span class="n">failure</span><span class="o">.</span><span class="n">FailureSwallower</span><span class="p">()</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-90"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-90" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-90"></a>        <span class="k">if</span> <span class="n">failures_preprocessor</span><span class="p">:</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-91"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-91" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-91"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="o">.</span><span class="n">SetFailuresPreprocessor</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-92"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-92" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-92"></a>                <span class="n">failures_preprocessor</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-93"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-93" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-93"></a>            <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-94"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-94" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-94"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">SetFailureHandlingOptions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fhndlr_ops</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-95"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-95" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-95"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-96"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-96" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-96"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_committed</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction--source--__span-0-97"><a id="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-97" name="pyrevit.revit.db.transaction.DryTransaction--source--__codelineno-0-97"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_commit_status</span> <span class="o">=</span> <span class="kc">None</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13566,9 +13566,9 @@ still cancel the changes in a failure dialog.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction.has_started--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction.has_started--source--__codelineno-0-163">163</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.DryTransaction.has_started--source--__span-0-162"><a id="pyrevit.revit.db.transaction.DryTransaction.has_started--source--__codelineno-0-162" name="pyrevit.revit.db.transaction.DryTransaction.has_started--source--__codelineno-0-162"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction.has_started--source--__span-0-163"><a id="pyrevit.revit.db.transaction.DryTransaction.has_started--source--__codelineno-0-163" name="pyrevit.revit.db.transaction.DryTransaction.has_started--source--__codelineno-0-163"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13589,9 +13589,9 @@ still cancel the changes in a failure dialog.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__codelineno-0-166">166</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__span-0-165"><a id="pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__codelineno-0-165" name="pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__codelineno-0-165"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__span-0-166"><a id="pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__codelineno-0-166" name="pyrevit.revit.db.transaction.DryTransaction.has_ended--source--__codelineno-0-166"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13631,17 +13631,17 @@ still cancel the changes in a failure dialog.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-180">180</a></span>
-<span class="normal"><a href="#__codelineno-0-181">181</a></span>
-<span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#__codelineno-0-185">185</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-180"><a id="__codelineno-0-180" name="__codelineno-0-180"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">assimilate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-</span><span id="__span-0-181"><a id="__codelineno-0-181" name="__codelineno-0-181"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">TransactionGroup</span><span class="p">(</span>
-</span><span id="__span-0-182"><a id="__codelineno-0-182" name="__codelineno-0-182"></a>        <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
-</span><span id="__span-0-183"><a id="__codelineno-0-183" name="__codelineno-0-183"></a>    <span class="p">)</span>
-</span><span id="__span-0-184"><a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">assimilate</span> <span class="o">=</span> <span class="n">assimilate</span>
-</span><span id="__span-0-185"><a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-180">180</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-184">184</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-185">185</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.TransactionGroup--source--__span-0-180"><a id="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-180" name="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-180"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">assimilate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup--source--__span-0-181"><a id="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-181" name="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-181"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">TransactionGroup</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup--source--__span-0-182"><a id="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-182" name="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-182"></a>        <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup--source--__span-0-183"><a id="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-183" name="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-183"></a>    <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup--source--__span-0-184"><a id="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-184" name="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-184"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">assimilate</span> <span class="o">=</span> <span class="n">assimilate</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup--source--__span-0-185"><a id="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-185" name="pyrevit.revit.db.transaction.TransactionGroup--source--__codelineno-0-185"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13733,9 +13733,9 @@ still cancel the changes in a failure dialog.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-227">227</a></span>
-<span class="normal"><a href="#__codelineno-0-228">228</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-227"><a id="__codelineno-0-227" name="__codelineno-0-227"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-228"><a id="__codelineno-0-228" name="__codelineno-0-228"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__codelineno-0-227">227</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__codelineno-0-228">228</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__span-0-227"><a id="pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__codelineno-0-227" name="pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__codelineno-0-227"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__span-0-228"><a id="pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__codelineno-0-228" name="pyrevit.revit.db.transaction.TransactionGroup.has_started--source--__codelineno-0-228"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13756,9 +13756,9 @@ still cancel the changes in a failure dialog.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-230">230</a></span>
-<span class="normal"><a href="#__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-230"><a id="__codelineno-0-230" name="__codelineno-0-230"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-231"><a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__codelineno-0-230">230</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__span-0-230"><a id="pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__codelineno-0-230" name="pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__codelineno-0-230"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__span-0-231"><a id="pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__codelineno-0-231" name="pyrevit.revit.db.transaction.TransactionGroup.has_ended--source--__codelineno-0-231"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13807,17 +13807,17 @@ their effects can be inspected, then the whole group is discarded.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-180">180</a></span>
-<span class="normal"><a href="#__codelineno-0-181">181</a></span>
-<span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#__codelineno-0-185">185</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-180"><a id="__codelineno-0-180" name="__codelineno-0-180"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">assimilate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-</span><span id="__span-0-181"><a id="__codelineno-0-181" name="__codelineno-0-181"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">TransactionGroup</span><span class="p">(</span>
-</span><span id="__span-0-182"><a id="__codelineno-0-182" name="__codelineno-0-182"></a>        <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
-</span><span id="__span-0-183"><a id="__codelineno-0-183" name="__codelineno-0-183"></a>    <span class="p">)</span>
-</span><span id="__span-0-184"><a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">assimilate</span> <span class="o">=</span> <span class="n">assimilate</span>
-</span><span id="__span-0-185"><a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-180">180</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-184">184</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-185">185</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__span-0-180"><a id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-180" name="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-180"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">assimilate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">log_errors</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__span-0-181"><a id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-181" name="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-181"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">TransactionGroup</span><span class="p">(</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__span-0-182"><a id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-182" name="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-182"></a>        <span class="n">doc</span> <span class="ow">or</span> <span class="n">DOCS</span><span class="o">.</span><span class="n">doc</span><span class="p">,</span> <span class="n">name</span> <span class="k">if</span> <span class="n">name</span> <span class="k">else</span> <span class="n">DEFAULT_TRANSACTION_NAME</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__span-0-183"><a id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-183" name="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-183"></a>    <span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__span-0-184"><a id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-184" name="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-184"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">assimilate</span> <span class="o">=</span> <span class="n">assimilate</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__span-0-185"><a id="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-185" name="pyrevit.revit.db.transaction.DryTransactionGroup--source--__codelineno-0-185"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_logerror</span> <span class="o">=</span> <span class="n">log_errors</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13909,9 +13909,9 @@ their effects can be inspected, then the whole group is discarded.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-227">227</a></span>
-<span class="normal"><a href="#__codelineno-0-228">228</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-227"><a id="__codelineno-0-227" name="__codelineno-0-227"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-228"><a id="__codelineno-0-228" name="__codelineno-0-228"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__codelineno-0-227">227</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__codelineno-0-228">228</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__span-0-227"><a id="pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__codelineno-0-227" name="pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__codelineno-0-227"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_started</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__span-0-228"><a id="pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__codelineno-0-228" name="pyrevit.revit.db.transaction.DryTransactionGroup.has_started--source--__codelineno-0-228"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasStarted</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13932,9 +13932,9 @@ their effects can be inspected, then the whole group is discarded.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-230">230</a></span>
-<span class="normal"><a href="#__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-230"><a id="__codelineno-0-230" name="__codelineno-0-230"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-231"><a id="__codelineno-0-231" name="__codelineno-0-231"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__codelineno-0-230">230</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__codelineno-0-231">231</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__span-0-230"><a id="pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__codelineno-0-230" name="pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__codelineno-0-230"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_ended</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__span-0-231"><a id="pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__codelineno-0-231" name="pyrevit.revit.db.transaction.DryTransactionGroup.has_ended--source--__codelineno-0-231"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rvtxn_grp</span><span class="o">.</span><span class="n">HasEnded</span><span class="p">()</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13998,7 +13998,7 @@ and the funciton will run within an Transaction context.</p>
                 <code>doc</code>
             </td>
             <td>
-                  <code><span title="Document">Document</span></code>
+                  <code>Document</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14022,67 +14022,67 @@ and the funciton will run within an Transaction context.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/transaction.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-251">251</a></span>
-<span class="normal"><a href="#__codelineno-0-252">252</a></span>
-<span class="normal"><a href="#__codelineno-0-253">253</a></span>
-<span class="normal"><a href="#__codelineno-0-254">254</a></span>
-<span class="normal"><a href="#__codelineno-0-255">255</a></span>
-<span class="normal"><a href="#__codelineno-0-256">256</a></span>
-<span class="normal"><a href="#__codelineno-0-257">257</a></span>
-<span class="normal"><a href="#__codelineno-0-258">258</a></span>
-<span class="normal"><a href="#__codelineno-0-259">259</a></span>
-<span class="normal"><a href="#__codelineno-0-260">260</a></span>
-<span class="normal"><a href="#__codelineno-0-261">261</a></span>
-<span class="normal"><a href="#__codelineno-0-262">262</a></span>
-<span class="normal"><a href="#__codelineno-0-263">263</a></span>
-<span class="normal"><a href="#__codelineno-0-264">264</a></span>
-<span class="normal"><a href="#__codelineno-0-265">265</a></span>
-<span class="normal"><a href="#__codelineno-0-266">266</a></span>
-<span class="normal"><a href="#__codelineno-0-267">267</a></span>
-<span class="normal"><a href="#__codelineno-0-268">268</a></span>
-<span class="normal"><a href="#__codelineno-0-269">269</a></span>
-<span class="normal"><a href="#__codelineno-0-270">270</a></span>
-<span class="normal"><a href="#__codelineno-0-271">271</a></span>
-<span class="normal"><a href="#__codelineno-0-272">272</a></span>
-<span class="normal"><a href="#__codelineno-0-273">273</a></span>
-<span class="normal"><a href="#__codelineno-0-274">274</a></span>
-<span class="normal"><a href="#__codelineno-0-275">275</a></span>
-<span class="normal"><a href="#__codelineno-0-276">276</a></span>
-<span class="normal"><a href="#__codelineno-0-277">277</a></span>
-<span class="normal"><a href="#__codelineno-0-278">278</a></span>
-<span class="normal"><a href="#__codelineno-0-279">279</a></span>
-<span class="normal"><a href="#__codelineno-0-280">280</a></span>
-<span class="normal"><a href="#__codelineno-0-281">281</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-251"><a id="__codelineno-0-251" name="__codelineno-0-251"></a><span class="k">def</span><span class="w"> </span><span class="nf">carryout</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-252"><a id="__codelineno-0-252" name="__codelineno-0-252"></a><span class="w">    </span><span class="sd">"""Transaction Decorator.</span>
-</span><span id="__span-0-253"><a id="__codelineno-0-253" name="__codelineno-0-253"></a>
-</span><span id="__span-0-254"><a id="__codelineno-0-254" name="__codelineno-0-254"></a><span class="sd">    Decorate any function with ``@doc.carryout('Txn name')``</span>
-</span><span id="__span-0-255"><a id="__codelineno-0-255" name="__codelineno-0-255"></a><span class="sd">    and the funciton will run within an Transaction context.</span>
-</span><span id="__span-0-256"><a id="__codelineno-0-256" name="__codelineno-0-256"></a>
-</span><span id="__span-0-257"><a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-258"><a id="__codelineno-0-258" name="__codelineno-0-258"></a><span class="sd">        name (str): Name of the Transaction</span>
-</span><span id="__span-0-259"><a id="__codelineno-0-259" name="__codelineno-0-259"></a><span class="sd">        doc (Document): Revit document</span>
-</span><span id="__span-0-260"><a id="__codelineno-0-260" name="__codelineno-0-260"></a>
-</span><span id="__span-0-261"><a id="__codelineno-0-261" name="__codelineno-0-261"></a><span class="sd">    ```python</span>
-</span><span id="__span-0-262"><a id="__codelineno-0-262" name="__codelineno-0-262"></a><span class="sd">    @doc.carryout('Do Something')</span>
-</span><span id="__span-0-263"><a id="__codelineno-0-263" name="__codelineno-0-263"></a><span class="sd">    def set_some_parameter(wall, value):</span>
-</span><span id="__span-0-264"><a id="__codelineno-0-264" name="__codelineno-0-264"></a><span class="sd">        wall.parameters['Comments'].value = value</span>
-</span><span id="__span-0-265"><a id="__codelineno-0-265" name="__codelineno-0-265"></a>
-</span><span id="__span-0-266"><a id="__codelineno-0-266" name="__codelineno-0-266"></a>
-</span><span id="__span-0-267"><a id="__codelineno-0-267" name="__codelineno-0-267"></a><span class="sd">    set_some_parameter(wall, value)</span>
-</span><span id="__span-0-268"><a id="__codelineno-0-268" name="__codelineno-0-268"></a><span class="sd">    ```</span>
-</span><span id="__span-0-269"><a id="__codelineno-0-269" name="__codelineno-0-269"></a><span class="sd">    """</span>
-</span><span id="__span-0-270"><a id="__codelineno-0-270" name="__codelineno-0-270"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
-</span><span id="__span-0-271"><a id="__codelineno-0-271" name="__codelineno-0-271"></a>
-</span><span id="__span-0-272"><a id="__codelineno-0-272" name="__codelineno-0-272"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">wrap</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
-</span><span id="__span-0-273"><a id="__codelineno-0-273" name="__codelineno-0-273"></a>        <span class="nd">@wraps</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
-</span><span id="__span-0-274"><a id="__codelineno-0-274" name="__codelineno-0-274"></a>        <span class="k">def</span><span class="w"> </span><span class="nf">wrapped_f</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-0-275"><a id="__codelineno-0-275" name="__codelineno-0-275"></a>            <span class="k">with</span> <span class="n">Transaction</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="n">doc</span><span class="p">):</span>
-</span><span id="__span-0-276"><a id="__codelineno-0-276" name="__codelineno-0-276"></a>                <span class="n">return_value</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-0-277"><a id="__codelineno-0-277" name="__codelineno-0-277"></a>            <span class="k">return</span> <span class="n">return_value</span>
-</span><span id="__span-0-278"><a id="__codelineno-0-278" name="__codelineno-0-278"></a>
-</span><span id="__span-0-279"><a id="__codelineno-0-279" name="__codelineno-0-279"></a>        <span class="k">return</span> <span class="n">wrapped_f</span>
-</span><span id="__span-0-280"><a id="__codelineno-0-280" name="__codelineno-0-280"></a>
-</span><span id="__span-0-281"><a id="__codelineno-0-281" name="__codelineno-0-281"></a>    <span class="k">return</span> <span class="n">wrap</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-254">254</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-255">255</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-256">256</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-257">257</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-258">258</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-259">259</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-260">260</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-261">261</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-262">262</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-263">263</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-264">264</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-265">265</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-266">266</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-267">267</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-268">268</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-269">269</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-270">270</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-271">271</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-272">272</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-273">273</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-274">274</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-275">275</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-276">276</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-277">277</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-278">278</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-279">279</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-280">280</a></span>
+<span class="normal"><a href="#pyrevit.revit.db.transaction.carryout--source--__codelineno-0-281">281</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-251"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-251" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-251"></a><span class="k">def</span><span class="w"> </span><span class="nf">carryout</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-252"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-252" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-252"></a><span class="w">    </span><span class="sd">"""Transaction Decorator.</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-253"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-253" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-253"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-254"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-254" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-254"></a><span class="sd">    Decorate any function with ``@doc.carryout('Txn name')``</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-255"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-255" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-255"></a><span class="sd">    and the funciton will run within an Transaction context.</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-256"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-256" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-256"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-257"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-257" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-257"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-258"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-258" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-258"></a><span class="sd">        name (str): Name of the Transaction</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-259"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-259" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-259"></a><span class="sd">        doc (Document): Revit document</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-260"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-260" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-260"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-261"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-261" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-261"></a><span class="sd">    ```python</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-262"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-262" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-262"></a><span class="sd">    @doc.carryout('Do Something')</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-263"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-263" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-263"></a><span class="sd">    def set_some_parameter(wall, value):</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-264"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-264" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-264"></a><span class="sd">        wall.parameters['Comments'].value = value</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-265"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-265" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-265"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-266"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-266" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-266"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-267"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-267" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-267"></a><span class="sd">    set_some_parameter(wall, value)</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-268"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-268" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-268"></a><span class="sd">    ```</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-269"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-269" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-269"></a><span class="sd">    """</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-270"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-270" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-270"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-271"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-271" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-271"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-272"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-272" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-272"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">wrap</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-273"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-273" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-273"></a>        <span class="nd">@wraps</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-274"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-274" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-274"></a>        <span class="k">def</span><span class="w"> </span><span class="nf">wrapped_f</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-275"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-275" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-275"></a>            <span class="k">with</span> <span class="n">Transaction</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="n">doc</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-276"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-276" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-276"></a>                <span class="n">return_value</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-277"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-277" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-277"></a>            <span class="k">return</span> <span class="n">return_value</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-278"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-278" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-278"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-279"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-279" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-279"></a>        <span class="k">return</span> <span class="n">wrapped_f</span>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-280"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-280" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-280"></a>
+</span><span id="pyrevit.revit.db.transaction.carryout--source--__span-0-281"><a id="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-281" name="pyrevit.revit.db.transaction.carryout--source--__codelineno-0-281"></a>    <span class="k">return</span> <span class="n">wrap</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -14154,7 +14154,7 @@ and the funciton will run within an Transaction context.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

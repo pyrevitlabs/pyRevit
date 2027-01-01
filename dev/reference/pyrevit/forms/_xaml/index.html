@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12569,7 +12569,7 @@ cannot resolve, and the whole list when <code>is_event</code> is omitted.</p>
                 <code>dynamic_keys</code>
             </td>
             <td>
-                  <code><span title="collection">collection</span></code>
+                  <code>collection</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12636,173 +12636,173 @@ features are left for WPF to reject rather than silently stripped.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/forms/_xaml.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-375">375</a></span>
-<span class="normal"><a href="#__codelineno-0-376">376</a></span>
-<span class="normal"><a href="#__codelineno-0-377">377</a></span>
-<span class="normal"><a href="#__codelineno-0-378">378</a></span>
-<span class="normal"><a href="#__codelineno-0-379">379</a></span>
-<span class="normal"><a href="#__codelineno-0-380">380</a></span>
-<span class="normal"><a href="#__codelineno-0-381">381</a></span>
-<span class="normal"><a href="#__codelineno-0-382">382</a></span>
-<span class="normal"><a href="#__codelineno-0-383">383</a></span>
-<span class="normal"><a href="#__codelineno-0-384">384</a></span>
-<span class="normal"><a href="#__codelineno-0-385">385</a></span>
-<span class="normal"><a href="#__codelineno-0-386">386</a></span>
-<span class="normal"><a href="#__codelineno-0-387">387</a></span>
-<span class="normal"><a href="#__codelineno-0-388">388</a></span>
-<span class="normal"><a href="#__codelineno-0-389">389</a></span>
-<span class="normal"><a href="#__codelineno-0-390">390</a></span>
-<span class="normal"><a href="#__codelineno-0-391">391</a></span>
-<span class="normal"><a href="#__codelineno-0-392">392</a></span>
-<span class="normal"><a href="#__codelineno-0-393">393</a></span>
-<span class="normal"><a href="#__codelineno-0-394">394</a></span>
-<span class="normal"><a href="#__codelineno-0-395">395</a></span>
-<span class="normal"><a href="#__codelineno-0-396">396</a></span>
-<span class="normal"><a href="#__codelineno-0-397">397</a></span>
-<span class="normal"><a href="#__codelineno-0-398">398</a></span>
-<span class="normal"><a href="#__codelineno-0-399">399</a></span>
-<span class="normal"><a href="#__codelineno-0-400">400</a></span>
-<span class="normal"><a href="#__codelineno-0-401">401</a></span>
-<span class="normal"><a href="#__codelineno-0-402">402</a></span>
-<span class="normal"><a href="#__codelineno-0-403">403</a></span>
-<span class="normal"><a href="#__codelineno-0-404">404</a></span>
-<span class="normal"><a href="#__codelineno-0-405">405</a></span>
-<span class="normal"><a href="#__codelineno-0-406">406</a></span>
-<span class="normal"><a href="#__codelineno-0-407">407</a></span>
-<span class="normal"><a href="#__codelineno-0-408">408</a></span>
-<span class="normal"><a href="#__codelineno-0-409">409</a></span>
-<span class="normal"><a href="#__codelineno-0-410">410</a></span>
-<span class="normal"><a href="#__codelineno-0-411">411</a></span>
-<span class="normal"><a href="#__codelineno-0-412">412</a></span>
-<span class="normal"><a href="#__codelineno-0-413">413</a></span>
-<span class="normal"><a href="#__codelineno-0-414">414</a></span>
-<span class="normal"><a href="#__codelineno-0-415">415</a></span>
-<span class="normal"><a href="#__codelineno-0-416">416</a></span>
-<span class="normal"><a href="#__codelineno-0-417">417</a></span>
-<span class="normal"><a href="#__codelineno-0-418">418</a></span>
-<span class="normal"><a href="#__codelineno-0-419">419</a></span>
-<span class="normal"><a href="#__codelineno-0-420">420</a></span>
-<span class="normal"><a href="#__codelineno-0-421">421</a></span>
-<span class="normal"><a href="#__codelineno-0-422">422</a></span>
-<span class="normal"><a href="#__codelineno-0-423">423</a></span>
-<span class="normal"><a href="#__codelineno-0-424">424</a></span>
-<span class="normal"><a href="#__codelineno-0-425">425</a></span>
-<span class="normal"><a href="#__codelineno-0-426">426</a></span>
-<span class="normal"><a href="#__codelineno-0-427">427</a></span>
-<span class="normal"><a href="#__codelineno-0-428">428</a></span>
-<span class="normal"><a href="#__codelineno-0-429">429</a></span>
-<span class="normal"><a href="#__codelineno-0-430">430</a></span>
-<span class="normal"><a href="#__codelineno-0-431">431</a></span>
-<span class="normal"><a href="#__codelineno-0-432">432</a></span>
-<span class="normal"><a href="#__codelineno-0-433">433</a></span>
-<span class="normal"><a href="#__codelineno-0-434">434</a></span>
-<span class="normal"><a href="#__codelineno-0-435">435</a></span>
-<span class="normal"><a href="#__codelineno-0-436">436</a></span>
-<span class="normal"><a href="#__codelineno-0-437">437</a></span>
-<span class="normal"><a href="#__codelineno-0-438">438</a></span>
-<span class="normal"><a href="#__codelineno-0-439">439</a></span>
-<span class="normal"><a href="#__codelineno-0-440">440</a></span>
-<span class="normal"><a href="#__codelineno-0-441">441</a></span>
-<span class="normal"><a href="#__codelineno-0-442">442</a></span>
-<span class="normal"><a href="#__codelineno-0-443">443</a></span>
-<span class="normal"><a href="#__codelineno-0-444">444</a></span>
-<span class="normal"><a href="#__codelineno-0-445">445</a></span>
-<span class="normal"><a href="#__codelineno-0-446">446</a></span>
-<span class="normal"><a href="#__codelineno-0-447">447</a></span>
-<span class="normal"><a href="#__codelineno-0-448">448</a></span>
-<span class="normal"><a href="#__codelineno-0-449">449</a></span>
-<span class="normal"><a href="#__codelineno-0-450">450</a></span>
-<span class="normal"><a href="#__codelineno-0-451">451</a></span>
-<span class="normal"><a href="#__codelineno-0-452">452</a></span>
-<span class="normal"><a href="#__codelineno-0-453">453</a></span>
-<span class="normal"><a href="#__codelineno-0-454">454</a></span>
-<span class="normal"><a href="#__codelineno-0-455">455</a></span>
-<span class="normal"><a href="#__codelineno-0-456">456</a></span>
-<span class="normal"><a href="#__codelineno-0-457">457</a></span>
-<span class="normal"><a href="#__codelineno-0-458">458</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-375"><a id="__codelineno-0-375" name="__codelineno-0-375"></a><span class="k">def</span><span class="w"> </span><span class="nf">prepare_xaml</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">resource_sources</span><span class="p">,</span> <span class="n">is_event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dynamic_keys</span><span class="o">=</span><span class="p">()):</span>
-</span><span id="__span-0-376"><a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="w">    </span><span class="sd">"""Defer named events and prepend the host resource dictionaries.</span>
-</span><span id="__span-0-377"><a id="__codelineno-0-377" name="__codelineno-0-377"></a>
-</span><span id="__span-0-378"><a id="__codelineno-0-378" name="__codelineno-0-378"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-379"><a id="__codelineno-0-379" name="__codelineno-0-379"></a><span class="sd">        source (str): Authored XAML markup.</span>
-</span><span id="__span-0-380"><a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">        resource_sources (list[str]): Dictionary URIs merged ahead of the</span>
-</span><span id="__span-0-381"><a id="__codelineno-0-381" name="__codelineno-0-381"></a><span class="sd">            authored resources.</span>
-</span><span id="__span-0-382"><a id="__codelineno-0-382" name="__codelineno-0-382"></a><span class="sd">        is_event (callable, optional): ``is_event(type_name, attribute)``</span>
-</span><span id="__span-0-383"><a id="__codelineno-0-383" name="__codelineno-0-383"></a><span class="sd">            returns whether an attribute names a CLR event of that type. The</span>
-</span><span id="__span-0-384"><a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">            CPython backend resolves WPF and ``clr-namespace`` types by</span>
-</span><span id="__span-0-385"><a id="__codelineno-0-385" name="__codelineno-0-385"></a><span class="sd">            reflection; ``_EVENTS`` is only the fallback for attributes it</span>
-</span><span id="__span-0-386"><a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">            cannot resolve, and the whole list when ``is_event`` is omitted.</span>
-</span><span id="__span-0-387"><a id="__codelineno-0-387" name="__codelineno-0-387"></a><span class="sd">        dynamic_keys (collection, optional): Resource keys the host adds only</span>
-</span><span id="__span-0-388"><a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">            after parsing. ``{StaticResource key}`` for them becomes</span>
-</span><span id="__span-0-389"><a id="__codelineno-0-389" name="__codelineno-0-389"></a><span class="sd">            ``{DynamicResource key}``, which resolves once they exist.</span>
-</span><span id="__span-0-390"><a id="__codelineno-0-390" name="__codelineno-0-390"></a>
-</span><span id="__span-0-391"><a id="__codelineno-0-391" name="__codelineno-0-391"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-392"><a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">        PreparedXaml: Namespace declarations and markup extensions survive;</span>
-</span><span id="__span-0-393"><a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">            an owner of a nested ``.Resources`` block is itself listed in</span>
-</span><span id="__span-0-394"><a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">            ``resource_names`` when it sits inside a resource entry.</span>
-</span><span id="__span-0-395"><a id="__codelineno-0-395" name="__codelineno-0-395"></a>
-</span><span id="__span-0-396"><a id="__codelineno-0-396" name="__codelineno-0-396"></a><span class="sd">    Raises:</span>
-</span><span id="__span-0-397"><a id="__codelineno-0-397" name="__codelineno-0-397"></a><span class="sd">        ValueError: An adapted event has no named target. Unsupported XAML</span>
-</span><span id="__span-0-398"><a id="__codelineno-0-398" name="__codelineno-0-398"></a><span class="sd">            features are left for WPF to reject rather than silently stripped.</span>
-</span><span id="__span-0-399"><a id="__codelineno-0-399" name="__codelineno-0-399"></a><span class="sd">    """</span>
-</span><span id="__span-0-400"><a id="__codelineno-0-400" name="__codelineno-0-400"></a>    <span class="n">document</span> <span class="o">=</span> <span class="n">minidom</span><span class="o">.</span><span class="n">parseString</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
-</span><span id="__span-0-401"><a id="__codelineno-0-401" name="__codelineno-0-401"></a>    <span class="n">root</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">documentElement</span>
-</span><span id="__span-0-402"><a id="__codelineno-0-402" name="__codelineno-0-402"></a>    <span class="n">root_properties</span> <span class="o">=</span> <span class="n">_root_properties</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span id="__span-0-403"><a id="__codelineno-0-403" name="__codelineno-0-403"></a>    <span class="n">names</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-0-404"><a id="__codelineno-0-404" name="__codelineno-0-404"></a>    <span class="n">events</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-0-405"><a id="__codelineno-0-405" name="__codelineno-0-405"></a>    <span class="n">resource_names</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="__span-0-406"><a id="__codelineno-0-406" name="__codelineno-0-406"></a>    <span class="n">token</span> <span class="o">=</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span>
-</span><span id="__span-0-407"><a id="__codelineno-0-407" name="__codelineno-0-407"></a>
-</span><span id="__span-0-408"><a id="__codelineno-0-408" name="__codelineno-0-408"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">visit</span><span class="p">(</span>
-</span><span id="__span-0-409"><a id="__codelineno-0-409" name="__codelineno-0-409"></a>        <span class="n">node</span><span class="p">,</span> <span class="n">in_template</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">resource</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">entry_owner</span><span class="o">=</span><span class="n">_NOT_ENTRY</span><span class="p">,</span> <span class="n">in_popup</span><span class="o">=</span><span class="kc">False</span>
-</span><span id="__span-0-410"><a id="__codelineno-0-410" name="__codelineno-0-410"></a>    <span class="p">):</span>
-</span><span id="__span-0-411"><a id="__codelineno-0-411" name="__codelineno-0-411"></a>        <span class="n">in_template</span> <span class="o">=</span> <span class="n">in_template</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">localName</span> <span class="ow">in</span> <span class="n">_TEMPLATES</span>
-</span><span id="__span-0-412"><a id="__codelineno-0-412" name="__codelineno-0-412"></a>        <span class="n">in_popup</span> <span class="o">=</span> <span class="n">in_popup</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">localName</span> <span class="ow">in</span> <span class="n">_POPUP_HOSTS</span>
-</span><span id="__span-0-413"><a id="__codelineno-0-413" name="__codelineno-0-413"></a>        <span class="k">if</span> <span class="n">entry_owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">_NOT_ENTRY</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">in_template</span><span class="p">:</span>
-</span><span id="__span-0-414"><a id="__codelineno-0-414" name="__codelineno-0-414"></a>            <span class="n">key</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttributeNS</span><span class="p">(</span><span class="n">_XAML_NS</span><span class="p">,</span> <span class="s2">"Key"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttribute</span><span class="p">(</span><span class="s2">"x:Key"</span><span class="p">)</span>
-</span><span id="__span-0-415"><a id="__codelineno-0-415" name="__codelineno-0-415"></a>            <span class="n">resource</span> <span class="o">=</span> <span class="p">(</span><span class="n">entry_owner</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">if</span> <span class="n">key</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="__span-0-416"><a id="__codelineno-0-416" name="__codelineno-0-416"></a>        <span class="n">name</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttributeNS</span><span class="p">(</span><span class="n">_XAML_NS</span><span class="p">,</span> <span class="s2">"Name"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttribute</span><span class="p">(</span><span class="s2">"Name"</span><span class="p">)</span>
-</span><span id="__span-0-417"><a id="__codelineno-0-417" name="__codelineno-0-417"></a>        <span class="k">if</span> <span class="n">dynamic_keys</span><span class="p">:</span>
-</span><span id="__span-0-418"><a id="__codelineno-0-418" name="__codelineno-0-418"></a>            <span class="n">_use_dynamic_resources</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">dynamic_keys</span><span class="p">)</span>
-</span><span id="__span-0-419"><a id="__codelineno-0-419" name="__codelineno-0-419"></a>        <span class="n">type_name</span> <span class="o">=</span> <span class="n">_type_name</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
-</span><span id="__span-0-420"><a id="__codelineno-0-420" name="__codelineno-0-420"></a>        <span class="n">attributes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">attributes</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
-</span><span id="__span-0-421"><a id="__codelineno-0-421" name="__codelineno-0-421"></a>        <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">attributes</span><span class="p">:</span>
-</span><span id="__span-0-422"><a id="__codelineno-0-422" name="__codelineno-0-422"></a>            <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">event</span> <span class="ow">or</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">event</span><span class="p">:</span>
-</span><span id="__span-0-423"><a id="__codelineno-0-423" name="__codelineno-0-423"></a>                <span class="k">continue</span>
-</span><span id="__span-0-424"><a id="__codelineno-0-424" name="__codelineno-0-424"></a>            <span class="k">if</span> <span class="n">event</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_EVENTS</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">is_event</span> <span class="ow">and</span> <span class="n">is_event</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">event</span><span class="p">)):</span>
-</span><span id="__span-0-425"><a id="__codelineno-0-425" name="__codelineno-0-425"></a>                <span class="k">continue</span>
-</span><span id="__span-0-426"><a id="__codelineno-0-426" name="__codelineno-0-426"></a>            <span class="n">handler</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttribute</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-</span><span id="__span-0-427"><a id="__codelineno-0-427" name="__codelineno-0-427"></a>            <span class="k">if</span> <span class="n">in_template</span> <span class="ow">and</span> <span class="n">in_popup</span><span class="p">:</span>
-</span><span id="__span-0-428"><a id="__codelineno-0-428" name="__codelineno-0-428"></a>                <span class="n">key</span> <span class="o">=</span> <span class="n">_hook_template_source</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">token</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">events</span><span class="p">))</span>
-</span><span id="__span-0-429"><a id="__codelineno-0-429" name="__codelineno-0-429"></a>                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">HookedEvent</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">handler</span><span class="p">))</span>
-</span><span id="__span-0-430"><a id="__codelineno-0-430" name="__codelineno-0-430"></a>            <span class="k">elif</span> <span class="n">in_template</span><span class="p">:</span>
-</span><span id="__span-0-431"><a id="__codelineno-0-431" name="__codelineno-0-431"></a>                <span class="n">uid</span> <span class="o">=</span> <span class="n">_tag_template_source</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">events</span><span class="p">))</span>
-</span><span id="__span-0-432"><a id="__codelineno-0-432" name="__codelineno-0-432"></a>                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">TemplateEvent</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="n">type_name</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">handler</span><span class="p">))</span>
-</span><span id="__span-0-433"><a id="__codelineno-0-433" name="__codelineno-0-433"></a>            <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-434"><a id="__codelineno-0-434" name="__codelineno-0-434"></a>                <span class="n">name</span> <span class="o">=</span> <span class="n">_ensure_name</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span>
-</span><span id="__span-0-435"><a id="__codelineno-0-435" name="__codelineno-0-435"></a>                <span class="n">replay</span> <span class="o">=</span> <span class="n">_replays_initial_state</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">attributes</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
-</span><span id="__span-0-436"><a id="__codelineno-0-436" name="__codelineno-0-436"></a>                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">NamedEvent</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">handler</span><span class="p">,</span> <span class="n">replay</span><span class="p">))</span>
-</span><span id="__span-0-437"><a id="__codelineno-0-437" name="__codelineno-0-437"></a>            <span class="n">node</span><span class="o">.</span><span class="n">removeAttribute</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
-</span><span id="__span-0-438"><a id="__codelineno-0-438" name="__codelineno-0-438"></a>        <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">in_template</span><span class="p">:</span>
-</span><span id="__span-0-439"><a id="__codelineno-0-439" name="__codelineno-0-439"></a>            <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
-</span><span id="__span-0-440"><a id="__codelineno-0-440" name="__codelineno-0-440"></a>                <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span id="__span-0-441"><a id="__codelineno-0-441" name="__codelineno-0-441"></a>            <span class="k">if</span> <span class="n">resource</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-442"><a id="__codelineno-0-442" name="__codelineno-0-442"></a>                <span class="n">resource_names</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">resource</span>
-</span><span id="__span-0-443"><a id="__codelineno-0-443" name="__codelineno-0-443"></a>        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">_children</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
-</span><span id="__span-0-444"><a id="__codelineno-0-444" name="__codelineno-0-444"></a>            <span class="k">if</span> <span class="n">in_template</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">child</span><span class="o">.</span><span class="n">localName</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".Resources"</span><span class="p">):</span>
-</span><span id="__span-0-445"><a id="__codelineno-0-445" name="__codelineno-0-445"></a>                <span class="n">visit</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">in_template</span><span class="p">,</span> <span class="n">resource</span><span class="p">,</span> <span class="n">in_popup</span><span class="o">=</span><span class="n">in_popup</span><span class="p">)</span>
-</span><span id="__span-0-446"><a id="__codelineno-0-446" name="__codelineno-0-446"></a>                <span class="k">continue</span>
-</span><span id="__span-0-447"><a id="__codelineno-0-447" name="__codelineno-0-447"></a>            <span class="n">owner</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="n">root</span> <span class="k">else</span> <span class="n">_ensure_name</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span>
-</span><span id="__span-0-448"><a id="__codelineno-0-448" name="__codelineno-0-448"></a>            <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">resource</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-449"><a id="__codelineno-0-449" name="__codelineno-0-449"></a>                <span class="n">resource_names</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="n">resource</span><span class="p">)</span>
-</span><span id="__span-0-450"><a id="__codelineno-0-450" name="__codelineno-0-450"></a>            <span class="k">for</span> <span class="n">nested</span> <span class="ow">in</span> <span class="n">_children</span><span class="p">(</span><span class="n">child</span><span class="p">):</span>
-</span><span id="__span-0-451"><a id="__codelineno-0-451" name="__codelineno-0-451"></a>                <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">_resource_entries</span><span class="p">(</span><span class="n">nested</span><span class="p">):</span>
-</span><span id="__span-0-452"><a id="__codelineno-0-452" name="__codelineno-0-452"></a>                    <span class="n">visit</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">in_template</span><span class="p">,</span> <span class="n">resource</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">in_popup</span><span class="p">)</span>
-</span><span id="__span-0-453"><a id="__codelineno-0-453" name="__codelineno-0-453"></a>
-</span><span id="__span-0-454"><a id="__codelineno-0-454" name="__codelineno-0-454"></a>    <span class="n">visit</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-</span><span id="__span-0-455"><a id="__codelineno-0-455" name="__codelineno-0-455"></a>    <span class="n">_merge_resources</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">resource_sources</span><span class="p">)</span>
-</span><span id="__span-0-456"><a id="__codelineno-0-456" name="__codelineno-0-456"></a>    <span class="k">return</span> <span class="n">PreparedXaml</span><span class="p">(</span>
-</span><span id="__span-0-457"><a id="__codelineno-0-457" name="__codelineno-0-457"></a>        <span class="n">_serialize</span><span class="p">(</span><span class="n">document</span><span class="p">),</span> <span class="n">names</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">resource_names</span><span class="p">,</span> <span class="n">root_properties</span>
-</span><span id="__span-0-458"><a id="__codelineno-0-458" name="__codelineno-0-458"></a>    <span class="p">)</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-375">375</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-376">376</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-377">377</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-378">378</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-379">379</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-380">380</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-381">381</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-382">382</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-383">383</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-384">384</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-385">385</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-386">386</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-387">387</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-388">388</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-389">389</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-390">390</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-391">391</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-392">392</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-393">393</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-394">394</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-395">395</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-396">396</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-397">397</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-398">398</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-399">399</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-400">400</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-401">401</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-402">402</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-403">403</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-404">404</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-405">405</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-406">406</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-407">407</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-408">408</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-409">409</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-410">410</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-411">411</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-412">412</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-413">413</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-414">414</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-415">415</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-416">416</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-417">417</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-418">418</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-419">419</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-420">420</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-421">421</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-422">422</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-423">423</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-424">424</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-425">425</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-426">426</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-427">427</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-428">428</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-429">429</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-430">430</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-431">431</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-432">432</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-433">433</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-434">434</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-435">435</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-436">436</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-437">437</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-438">438</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-439">439</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-440">440</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-441">441</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-442">442</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-443">443</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-444">444</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-445">445</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-446">446</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-447">447</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-448">448</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-449">449</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-450">450</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-451">451</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-452">452</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-453">453</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-454">454</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-455">455</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-456">456</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-457">457</a></span>
+<span class="normal"><a href="#pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-458">458</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-375"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-375" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-375"></a><span class="k">def</span><span class="w"> </span><span class="nf">prepare_xaml</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">resource_sources</span><span class="p">,</span> <span class="n">is_event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dynamic_keys</span><span class="o">=</span><span class="p">()):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-376"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-376" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-376"></a><span class="w">    </span><span class="sd">"""Defer named events and prepend the host resource dictionaries.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-377"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-377" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-377"></a>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-378"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-378" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-378"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-379"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-379" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-379"></a><span class="sd">        source (str): Authored XAML markup.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-380"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-380" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-380"></a><span class="sd">        resource_sources (list[str]): Dictionary URIs merged ahead of the</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-381"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-381" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-381"></a><span class="sd">            authored resources.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-382"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-382" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-382"></a><span class="sd">        is_event (callable, optional): ``is_event(type_name, attribute)``</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-383"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-383" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-383"></a><span class="sd">            returns whether an attribute names a CLR event of that type. The</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-384"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-384" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-384"></a><span class="sd">            CPython backend resolves WPF and ``clr-namespace`` types by</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-385"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-385" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-385"></a><span class="sd">            reflection; ``_EVENTS`` is only the fallback for attributes it</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-386"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-386" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-386"></a><span class="sd">            cannot resolve, and the whole list when ``is_event`` is omitted.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-387"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-387" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-387"></a><span class="sd">        dynamic_keys (collection, optional): Resource keys the host adds only</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-388"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-388" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-388"></a><span class="sd">            after parsing. ``{StaticResource key}`` for them becomes</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-389"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-389" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-389"></a><span class="sd">            ``{DynamicResource key}``, which resolves once they exist.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-390"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-390" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-390"></a>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-391"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-391" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-391"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-392"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-392" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-392"></a><span class="sd">        PreparedXaml: Namespace declarations and markup extensions survive;</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-393"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-393" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-393"></a><span class="sd">            an owner of a nested ``.Resources`` block is itself listed in</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-394"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-394" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-394"></a><span class="sd">            ``resource_names`` when it sits inside a resource entry.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-395"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-395" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-395"></a>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-396"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-396" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-396"></a><span class="sd">    Raises:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-397"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-397" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-397"></a><span class="sd">        ValueError: An adapted event has no named target. Unsupported XAML</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-398"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-398" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-398"></a><span class="sd">            features are left for WPF to reject rather than silently stripped.</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-399"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-399" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-399"></a><span class="sd">    """</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-400"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-400" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-400"></a>    <span class="n">document</span> <span class="o">=</span> <span class="n">minidom</span><span class="o">.</span><span class="n">parseString</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-401"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-401" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-401"></a>    <span class="n">root</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">documentElement</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-402"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-402" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-402"></a>    <span class="n">root_properties</span> <span class="o">=</span> <span class="n">_root_properties</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-403"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-403" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-403"></a>    <span class="n">names</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-404"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-404" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-404"></a>    <span class="n">events</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-405"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-405" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-405"></a>    <span class="n">resource_names</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-406"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-406" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-406"></a>    <span class="n">token</span> <span class="o">=</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-407"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-407" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-407"></a>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-408"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-408" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-408"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">visit</span><span class="p">(</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-409"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-409" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-409"></a>        <span class="n">node</span><span class="p">,</span> <span class="n">in_template</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">resource</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">entry_owner</span><span class="o">=</span><span class="n">_NOT_ENTRY</span><span class="p">,</span> <span class="n">in_popup</span><span class="o">=</span><span class="kc">False</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-410"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-410" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-410"></a>    <span class="p">):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-411"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-411" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-411"></a>        <span class="n">in_template</span> <span class="o">=</span> <span class="n">in_template</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">localName</span> <span class="ow">in</span> <span class="n">_TEMPLATES</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-412"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-412" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-412"></a>        <span class="n">in_popup</span> <span class="o">=</span> <span class="n">in_popup</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">localName</span> <span class="ow">in</span> <span class="n">_POPUP_HOSTS</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-413"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-413" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-413"></a>        <span class="k">if</span> <span class="n">entry_owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">_NOT_ENTRY</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">in_template</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-414"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-414" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-414"></a>            <span class="n">key</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttributeNS</span><span class="p">(</span><span class="n">_XAML_NS</span><span class="p">,</span> <span class="s2">"Key"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttribute</span><span class="p">(</span><span class="s2">"x:Key"</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-415"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-415" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-415"></a>            <span class="n">resource</span> <span class="o">=</span> <span class="p">(</span><span class="n">entry_owner</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">if</span> <span class="n">key</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-416"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-416" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-416"></a>        <span class="n">name</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttributeNS</span><span class="p">(</span><span class="n">_XAML_NS</span><span class="p">,</span> <span class="s2">"Name"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttribute</span><span class="p">(</span><span class="s2">"Name"</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-417"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-417" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-417"></a>        <span class="k">if</span> <span class="n">dynamic_keys</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-418"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-418" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-418"></a>            <span class="n">_use_dynamic_resources</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">dynamic_keys</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-419"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-419" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-419"></a>        <span class="n">type_name</span> <span class="o">=</span> <span class="n">_type_name</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-420"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-420" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-420"></a>        <span class="n">attributes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">attributes</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-421"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-421" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-421"></a>        <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">attributes</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-422"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-422" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-422"></a>            <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">event</span> <span class="ow">or</span> <span class="s2">"."</span> <span class="ow">in</span> <span class="n">event</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-423"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-423" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-423"></a>                <span class="k">continue</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-424"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-424" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-424"></a>            <span class="k">if</span> <span class="n">event</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_EVENTS</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">is_event</span> <span class="ow">and</span> <span class="n">is_event</span><span class="p">(</span><span class="n">type_name</span><span class="p">,</span> <span class="n">event</span><span class="p">)):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-425"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-425" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-425"></a>                <span class="k">continue</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-426"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-426" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-426"></a>            <span class="n">handler</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">getAttribute</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-427"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-427" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-427"></a>            <span class="k">if</span> <span class="n">in_template</span> <span class="ow">and</span> <span class="n">in_popup</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-428"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-428" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-428"></a>                <span class="n">key</span> <span class="o">=</span> <span class="n">_hook_template_source</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">token</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">events</span><span class="p">))</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-429"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-429" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-429"></a>                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">HookedEvent</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">handler</span><span class="p">))</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-430"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-430" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-430"></a>            <span class="k">elif</span> <span class="n">in_template</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-431"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-431" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-431"></a>                <span class="n">uid</span> <span class="o">=</span> <span class="n">_tag_template_source</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">events</span><span class="p">))</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-432"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-432" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-432"></a>                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">TemplateEvent</span><span class="p">(</span><span class="n">uid</span><span class="p">,</span> <span class="n">type_name</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">handler</span><span class="p">))</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-433"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-433" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-433"></a>            <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-434"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-434" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-434"></a>                <span class="n">name</span> <span class="o">=</span> <span class="n">_ensure_name</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-435"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-435" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-435"></a>                <span class="n">replay</span> <span class="o">=</span> <span class="n">_replays_initial_state</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">attributes</span><span class="p">,</span> <span class="n">event</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-436"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-436" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-436"></a>                <span class="n">events</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">NamedEvent</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">handler</span><span class="p">,</span> <span class="n">replay</span><span class="p">))</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-437"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-437" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-437"></a>            <span class="n">node</span><span class="o">.</span><span class="n">removeAttribute</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-438"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-438" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-438"></a>        <span class="k">if</span> <span class="n">name</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">in_template</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-439"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-439" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-439"></a>            <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-440"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-440" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-440"></a>                <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-441"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-441" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-441"></a>            <span class="k">if</span> <span class="n">resource</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-442"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-442" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-442"></a>                <span class="n">resource_names</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">resource</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-443"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-443" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-443"></a>        <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">_children</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-444"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-444" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-444"></a>            <span class="k">if</span> <span class="n">in_template</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">child</span><span class="o">.</span><span class="n">localName</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".Resources"</span><span class="p">):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-445"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-445" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-445"></a>                <span class="n">visit</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">in_template</span><span class="p">,</span> <span class="n">resource</span><span class="p">,</span> <span class="n">in_popup</span><span class="o">=</span><span class="n">in_popup</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-446"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-446" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-446"></a>                <span class="k">continue</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-447"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-447" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-447"></a>            <span class="n">owner</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">node</span> <span class="ow">is</span> <span class="n">root</span> <span class="k">else</span> <span class="n">_ensure_name</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">names</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-448"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-448" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-448"></a>            <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">resource</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-449"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-449" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-449"></a>                <span class="n">resource_names</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="n">resource</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-450"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-450" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-450"></a>            <span class="k">for</span> <span class="n">nested</span> <span class="ow">in</span> <span class="n">_children</span><span class="p">(</span><span class="n">child</span><span class="p">):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-451"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-451" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-451"></a>                <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">_resource_entries</span><span class="p">(</span><span class="n">nested</span><span class="p">):</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-452"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-452" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-452"></a>                    <span class="n">visit</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">in_template</span><span class="p">,</span> <span class="n">resource</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">in_popup</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-453"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-453" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-453"></a>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-454"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-454" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-454"></a>    <span class="n">visit</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-455"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-455" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-455"></a>    <span class="n">_merge_resources</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="n">resource_sources</span><span class="p">)</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-456"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-456" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-456"></a>    <span class="k">return</span> <span class="n">PreparedXaml</span><span class="p">(</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-457"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-457" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-457"></a>        <span class="n">_serialize</span><span class="p">(</span><span class="n">document</span><span class="p">),</span> <span class="n">names</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">resource_names</span><span class="p">,</span> <span class="n">root_properties</span>
+</span><span id="pyrevit.forms._xaml.prepare_xaml--source--__span-0-458"><a id="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-458" name="pyrevit.forms._xaml.prepare_xaml--source--__codelineno-0-458"></a>    <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12874,7 +12874,7 @@ features are left for WPF to reject rather than silently stripped.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../styles.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12115,15 +12115,13 @@ says to page it with <code>get_run</code>. A result over the host's 262,144-char
 longer output keeps its start and its end, with <code>output_truncated: true</code> and an <code>output_note</code>, and
 <code>get_run</code> returns the output the host recorded.</p>
 <p>The change set starts with <code>summary</code>, one line the host builds from every change, for example
-<code>added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1
-element (Project Information), deleted 1 element</code>. It names up to 3 families and the 3 most
+<code>added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1 element (Project Information), deleted 1 element</code>. It names up to 3 families and the 3 most
 frequent categories, then <code>+N more</code>, and reads <code>no changes</code> for an empty set. Then come
 counts, <code>by_category</code>, <code>added_ids</code>, <code>added_families</code> (id, category, name and class of every
 added family and type, system types included), <code>modified</code> (the same fields) and
 <code>deleted_ids</code>, each capped at 20 entries. The full record, with up to 50 of each, stays available through
 <code>get_run</code>. <code>AttributeError</code> and <code>TypeError</code> failures carry a <code>hint</code> that names the
-<code>lookup_revit_api</code> call to make, for example <code>'Collector' does not exist in
-Autodesk.Revit.DB</code> or <code>check the overloads of 'FilteredElementCollector.OfCategory'</code>.</p>
+<code>lookup_revit_api</code> call to make, for example <code>'Collector' does not exist in Autodesk.Revit.DB</code> or <code>check the overloads of 'FilteredElementCollector.OfCategory'</code>.</p>
 <p>If the host cannot persist a result or run record, the response keeps the final model decision
 and adds a warning. When the run record could not be written, the response carries
 <code>record_written: false</code> and the MCP server skips its result and output limits for it, since
@@ -12251,7 +12249,7 @@ operation and never executes a command or changes model elements.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

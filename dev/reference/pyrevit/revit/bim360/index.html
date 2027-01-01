@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12756,45 +12756,45 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/bim360.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span>
-<span class="normal"><a href="#__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_path</span><span class="p">):</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_path</span> <span class="o">=</span> <span class="n">model_path</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_name</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36"></a>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">central_cache_model_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="s2">"CentralCache"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39"></a>    <span class="p">)</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_backup_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="s2">"</span><span class="si">{}</span><span class="s2">_backup"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_name</span><span class="p">)</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>    <span class="p">)</span>
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43"></a>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45"></a>        <span class="n">finfo</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get_file_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">)</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">product</span> <span class="o">=</span> <span class="n">finfo</span><span class="o">.</span><span class="n">RevitProduct</span><span class="o">.</span><span class="n">Name</span>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">project</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">finfo</span><span class="o">.</span><span class="n">CentralModelPath</span><span class="p">)</span>
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a>    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">product</span> <span class="o">=</span> <span class="s2">"?"</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">project</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-50">50</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-31"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-31" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-31"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-32"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-32" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-32"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_path</span> <span class="o">=</span> <span class="n">model_path</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-33"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-33" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-33"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-34"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-34" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-34"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-35"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-35" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-35"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_name</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-36"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-36" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-36"></a>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-37"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-37" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-37"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">central_cache_model_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-38"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-38" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-38"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="s2">"CentralCache"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-39"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-39" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-39"></a>    <span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-40"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-40" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-40"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">model_backup_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-41"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-41" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-41"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">model_dir</span><span class="p">,</span> <span class="s2">"</span><span class="si">{}</span><span class="s2">_backup"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_name</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-42"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-42" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-42"></a>    <span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-43"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-43" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-43"></a>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-44"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-44" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-44"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-45"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-45" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-45"></a>        <span class="n">finfo</span> <span class="o">=</span> <span class="n">files</span><span class="o">.</span><span class="n">get_file_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-46"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-46" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-46"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">product</span> <span class="o">=</span> <span class="n">finfo</span><span class="o">.</span><span class="n">RevitProduct</span><span class="o">.</span><span class="n">Name</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-47"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-47" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-47"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">project</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">finfo</span><span class="o">.</span><span class="n">CentralModelPath</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-48"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-48" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-48"></a>    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-49"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-49" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-49"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">product</span> <span class="o">=</span> <span class="s2">"?"</span>
+</span><span id="pyrevit.revit.bim360.CollabCacheModel--source--__span-0-50"><a id="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-50" name="pyrevit.revit.bim360.CollabCacheModel--source--__codelineno-0-50"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">project</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_name_ex</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13006,37 +13006,37 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/bim360.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cache_path</span><span class="p">):</span>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span> <span class="o">=</span> <span class="n">cache_path</span>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_id</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">cache_path</span><span class="p">)</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_models</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a>    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span><span class="p">):</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>        <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".rvt"</span><span class="p">):</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">cache_models</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">CollabCacheModel</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">entry</span><span class="p">)))</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_linked_models</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>    <span class="n">lmodels_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="s2">"LinkedModels"</span><span class="p">)</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">lmodels_path</span><span class="p">):</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a>        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">lmodels_path</span><span class="p">):</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".rvt"</span><span class="p">):</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cache_linked_models</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>                    <span class="n">CollabCacheModel</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lmodels_path</span><span class="p">,</span> <span class="n">entry</span><span class="p">))</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>                <span class="p">)</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.CollabCache--source--__codelineno-0-76">76</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-61"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-61" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-61"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cache_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-62"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-62" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-62"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span> <span class="o">=</span> <span class="n">cache_path</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-63"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-63" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-63"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_id</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">cache_path</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-64"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-64" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-64"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_models</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-65"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-65" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-65"></a>    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-66"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-66" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-66"></a>        <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".rvt"</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-67"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-67" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-67"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">cache_models</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">CollabCacheModel</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cache_path</span><span class="p">,</span> <span class="n">entry</span><span class="p">)))</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-68"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-68" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-68"></a>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-69"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-69" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-69"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">cache_linked_models</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-70"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-70" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-70"></a>    <span class="n">lmodels_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span><span class="p">,</span> <span class="s2">"LinkedModels"</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-71"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-71" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-71"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">lmodels_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-72"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-72" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-72"></a>        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">lmodels_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-73"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-73" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-73"></a>            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".rvt"</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-74"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-74" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-74"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">cache_linked_models</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-75"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-75" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-75"></a>                    <span class="n">CollabCacheModel</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lmodels_path</span><span class="p">,</span> <span class="n">entry</span><span class="p">))</span>
+</span><span id="pyrevit.revit.bim360.CollabCache--source--__span-0-76"><a id="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-76" name="pyrevit.revit.bim360.CollabCache--source--__codelineno-0-76"></a>                <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -13158,33 +13158,33 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/bim360.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-156">156</a></span>
-<span class="normal"><a href="#__codelineno-0-157">157</a></span>
-<span class="normal"><a href="#__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#__codelineno-0-160">160</a></span>
-<span class="normal"><a href="#__codelineno-0-161">161</a></span>
-<span class="normal"><a href="#__codelineno-0-162">162</a></span>
-<span class="normal"><a href="#__codelineno-0-163">163</a></span>
-<span class="normal"><a href="#__codelineno-0-164">164</a></span>
-<span class="normal"><a href="#__codelineno-0-165">165</a></span>
-<span class="normal"><a href="#__codelineno-0-166">166</a></span>
-<span class="normal"><a href="#__codelineno-0-167">167</a></span>
-<span class="normal"><a href="#__codelineno-0-168">168</a></span>
-<span class="normal"><a href="#__codelineno-0-169">169</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-156"><a id="__codelineno-0-156" name="__codelineno-0-156"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_collab_caches</span><span class="p">():</span>
-</span><span id="__span-0-157"><a id="__codelineno-0-157" name="__codelineno-0-157"></a><span class="w">    </span><span class="sd">"""Get a list of project caches stored under collaboration cache."""</span>
-</span><span id="__span-0-158"><a id="__codelineno-0-158" name="__codelineno-0-158"></a>    <span class="n">collab_root</span> <span class="o">=</span> <span class="n">_get_collab_cache_root</span><span class="p">(</span><span class="n">HOST_APP</span><span class="o">.</span><span class="n">version</span><span class="p">)</span>
-</span><span id="__span-0-159"><a id="__codelineno-0-159" name="__codelineno-0-159"></a>    <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"cache root: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">collab_root</span><span class="p">)</span>
-</span><span id="__span-0-160"><a id="__codelineno-0-160" name="__codelineno-0-160"></a>    <span class="n">collab_caches</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-0-161"><a id="__codelineno-0-161" name="__codelineno-0-161"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">collab_root</span><span class="p">):</span>
-</span><span id="__span-0-162"><a id="__codelineno-0-162" name="__codelineno-0-162"></a>        <span class="k">for</span> <span class="n">cache_root</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">collab_root</span><span class="p">):</span>
-</span><span id="__span-0-163"><a id="__codelineno-0-163" name="__codelineno-0-163"></a>            <span class="n">cache_root_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">collab_root</span><span class="p">,</span> <span class="n">cache_root</span><span class="p">)</span>
-</span><span id="__span-0-164"><a id="__codelineno-0-164" name="__codelineno-0-164"></a>            <span class="k">for</span> <span class="n">cache_inst</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">cache_root_path</span><span class="p">):</span>
-</span><span id="__span-0-165"><a id="__codelineno-0-165" name="__codelineno-0-165"></a>                <span class="n">cache_inst_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cache_root_path</span><span class="p">,</span> <span class="n">cache_inst</span><span class="p">)</span>
-</span><span id="__span-0-166"><a id="__codelineno-0-166" name="__codelineno-0-166"></a>                <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"cache inst: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">cache_inst_path</span><span class="p">)</span>
-</span><span id="__span-0-167"><a id="__codelineno-0-167" name="__codelineno-0-167"></a>                <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">cache_inst_path</span><span class="p">):</span>
-</span><span id="__span-0-168"><a id="__codelineno-0-168" name="__codelineno-0-168"></a>                    <span class="n">collab_caches</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">CollabCache</span><span class="p">(</span><span class="n">cache_inst_path</span><span class="p">))</span>
-</span><span id="__span-0-169"><a id="__codelineno-0-169" name="__codelineno-0-169"></a>    <span class="k">return</span> <span class="n">collab_caches</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-169">169</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-156"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-156" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-156"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_collab_caches</span><span class="p">():</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-157"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-157" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-157"></a><span class="w">    </span><span class="sd">"""Get a list of project caches stored under collaboration cache."""</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-158"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-158" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-158"></a>    <span class="n">collab_root</span> <span class="o">=</span> <span class="n">_get_collab_cache_root</span><span class="p">(</span><span class="n">HOST_APP</span><span class="o">.</span><span class="n">version</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-159"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-159" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-159"></a>    <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"cache root: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">collab_root</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-160"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-160" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-160"></a>    <span class="n">collab_caches</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-161"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-161" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-161"></a>    <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">collab_root</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-162"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-162" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-162"></a>        <span class="k">for</span> <span class="n">cache_root</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">collab_root</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-163"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-163" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-163"></a>            <span class="n">cache_root_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">collab_root</span><span class="p">,</span> <span class="n">cache_root</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-164"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-164" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-164"></a>            <span class="k">for</span> <span class="n">cache_inst</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">cache_root_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-165"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-165" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-165"></a>                <span class="n">cache_inst_path</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cache_root_path</span><span class="p">,</span> <span class="n">cache_inst</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-166"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-166" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-166"></a>                <span class="n">mlogger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"cache inst: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">cache_inst_path</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-167"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-167" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-167"></a>                <span class="k">if</span> <span class="n">op</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">cache_inst_path</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-168"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-168" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-168"></a>                    <span class="n">collab_caches</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">CollabCache</span><span class="p">(</span><span class="n">cache_inst_path</span><span class="p">))</span>
+</span><span id="pyrevit.revit.bim360.get_collab_caches--source--__span-0-169"><a id="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-169" name="pyrevit.revit.bim360.get_collab_caches--source--__codelineno-0-169"></a>    <span class="k">return</span> <span class="n">collab_caches</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13264,59 +13264,59 @@ cleared</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/revit/bim360.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-182">182</a></span>
-<span class="normal"><a href="#__codelineno-0-183">183</a></span>
-<span class="normal"><a href="#__codelineno-0-184">184</a></span>
-<span class="normal"><a href="#__codelineno-0-185">185</a></span>
-<span class="normal"><a href="#__codelineno-0-186">186</a></span>
-<span class="normal"><a href="#__codelineno-0-187">187</a></span>
-<span class="normal"><a href="#__codelineno-0-188">188</a></span>
-<span class="normal"><a href="#__codelineno-0-189">189</a></span>
-<span class="normal"><a href="#__codelineno-0-190">190</a></span>
-<span class="normal"><a href="#__codelineno-0-191">191</a></span>
-<span class="normal"><a href="#__codelineno-0-192">192</a></span>
-<span class="normal"><a href="#__codelineno-0-193">193</a></span>
-<span class="normal"><a href="#__codelineno-0-194">194</a></span>
-<span class="normal"><a href="#__codelineno-0-195">195</a></span>
-<span class="normal"><a href="#__codelineno-0-196">196</a></span>
-<span class="normal"><a href="#__codelineno-0-197">197</a></span>
-<span class="normal"><a href="#__codelineno-0-198">198</a></span>
-<span class="normal"><a href="#__codelineno-0-199">199</a></span>
-<span class="normal"><a href="#__codelineno-0-200">200</a></span>
-<span class="normal"><a href="#__codelineno-0-201">201</a></span>
-<span class="normal"><a href="#__codelineno-0-202">202</a></span>
-<span class="normal"><a href="#__codelineno-0-203">203</a></span>
-<span class="normal"><a href="#__codelineno-0-204">204</a></span>
-<span class="normal"><a href="#__codelineno-0-205">205</a></span>
-<span class="normal"><a href="#__codelineno-0-206">206</a></span>
-<span class="normal"><a href="#__codelineno-0-207">207</a></span>
-<span class="normal"><a href="#__codelineno-0-208">208</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-182"><a id="__codelineno-0-182" name="__codelineno-0-182"></a><span class="k">def</span><span class="w"> </span><span class="nf">clear_model_cache</span><span class="p">(</span><span class="n">collab_cache_model</span><span class="p">):</span>
-</span><span id="__span-0-183"><a id="__codelineno-0-183" name="__codelineno-0-183"></a><span class="w">    </span><span class="sd">"""Clear caches for given collaboration cache model.</span>
-</span><span id="__span-0-184"><a id="__codelineno-0-184" name="__codelineno-0-184"></a>
-</span><span id="__span-0-185"><a id="__codelineno-0-185" name="__codelineno-0-185"></a><span class="sd">    Every part is tried, also after one of them fails. A part that cannot be</span>
-</span><span id="__span-0-186"><a id="__codelineno-0-186" name="__codelineno-0-186"></a><span class="sd">    deleted, for example a file Revit holds open, is logged.</span>
-</span><span id="__span-0-187"><a id="__codelineno-0-187" name="__codelineno-0-187"></a>
-</span><span id="__span-0-188"><a id="__codelineno-0-188" name="__codelineno-0-188"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-189"><a id="__codelineno-0-189" name="__codelineno-0-189"></a><span class="sd">        collab_cache_model (bim360.CollabCacheModel): cache model to clear</span>
-</span><span id="__span-0-190"><a id="__codelineno-0-190" name="__codelineno-0-190"></a>
-</span><span id="__span-0-191"><a id="__codelineno-0-191" name="__codelineno-0-191"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-192"><a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="sd">        (list[str]): the paths that are still there, empty when the cache was</span>
-</span><span id="__span-0-193"><a id="__codelineno-0-193" name="__codelineno-0-193"></a><span class="sd">            cleared</span>
-</span><span id="__span-0-194"><a id="__codelineno-0-194" name="__codelineno-0-194"></a><span class="sd">    """</span>
-</span><span id="__span-0-195"><a id="__codelineno-0-195" name="__codelineno-0-195"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">collab_cache_model</span><span class="p">,</span> <span class="n">CollabCacheModel</span><span class="p">):</span>
-</span><span id="__span-0-196"><a id="__codelineno-0-196" name="__codelineno-0-196"></a>        <span class="k">return</span> <span class="p">[]</span>
-</span><span id="__span-0-197"><a id="__codelineno-0-197" name="__codelineno-0-197"></a>
-</span><span id="__span-0-198"><a id="__codelineno-0-198" name="__codelineno-0-198"></a>    <span class="n">cm</span> <span class="o">=</span> <span class="n">collab_cache_model</span>
-</span><span id="__span-0-199"><a id="__codelineno-0-199" name="__codelineno-0-199"></a>    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-0-200"><a id="__codelineno-0-200" name="__codelineno-0-200"></a>        <span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">,</span> <span class="s2">"model cache"</span><span class="p">),</span>
-</span><span id="__span-0-201"><a id="__codelineno-0-201" name="__codelineno-0-201"></a>        <span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">model_backup_path</span><span class="p">,</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">fully_remove_dir</span><span class="p">,</span> <span class="s2">"model backup"</span><span class="p">),</span>
-</span><span id="__span-0-202"><a id="__codelineno-0-202" name="__codelineno-0-202"></a>        <span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">central_cache_model_path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">,</span> <span class="s2">"central model cache"</span><span class="p">),</span>
-</span><span id="__span-0-203"><a id="__codelineno-0-203" name="__codelineno-0-203"></a>    <span class="p">]</span>
-</span><span id="__span-0-204"><a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="k">return</span> <span class="p">[</span>
-</span><span id="__span-0-205"><a id="__codelineno-0-205" name="__codelineno-0-205"></a>        <span class="n">path</span>
-</span><span id="__span-0-206"><a id="__codelineno-0-206" name="__codelineno-0-206"></a>        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">remove</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">parts</span>
-</span><span id="__span-0-207"><a id="__codelineno-0-207" name="__codelineno-0-207"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">_remove_cache_part</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">remove</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
-</span><span id="__span-0-208"><a id="__codelineno-0-208" name="__codelineno-0-208"></a>    <span class="p">]</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-183">183</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-184">184</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-185">185</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-186">186</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-187">187</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-188">188</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-190">190</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-191">191</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-192">192</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-193">193</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-194">194</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-195">195</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-196">196</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-197">197</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-198">198</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-199">199</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-200">200</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-201">201</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-202">202</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-203">203</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-204">204</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-205">205</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-206">206</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-207">207</a></span>
+<span class="normal"><a href="#pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-208">208</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-182"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-182" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-182"></a><span class="k">def</span><span class="w"> </span><span class="nf">clear_model_cache</span><span class="p">(</span><span class="n">collab_cache_model</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-183"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-183" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-183"></a><span class="w">    </span><span class="sd">"""Clear caches for given collaboration cache model.</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-184"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-184" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-184"></a>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-185"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-185" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-185"></a><span class="sd">    Every part is tried, also after one of them fails. A part that cannot be</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-186"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-186" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-186"></a><span class="sd">    deleted, for example a file Revit holds open, is logged.</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-187"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-187" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-187"></a>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-188"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-188" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-188"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-189"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-189" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-189"></a><span class="sd">        collab_cache_model (bim360.CollabCacheModel): cache model to clear</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-190"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-190" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-190"></a>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-191"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-191" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-191"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-192"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-192" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-192"></a><span class="sd">        (list[str]): the paths that are still there, empty when the cache was</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-193"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-193" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-193"></a><span class="sd">            cleared</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-194"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-194" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-194"></a><span class="sd">    """</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-195"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-195" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-195"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">collab_cache_model</span><span class="p">,</span> <span class="n">CollabCacheModel</span><span class="p">):</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-196"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-196" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-196"></a>        <span class="k">return</span> <span class="p">[]</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-197"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-197" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-197"></a>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-198"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-198" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-198"></a>    <span class="n">cm</span> <span class="o">=</span> <span class="n">collab_cache_model</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-199"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-199" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-199"></a>    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-200"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-200" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-200"></a>        <span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">,</span> <span class="s2">"model cache"</span><span class="p">),</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-201"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-201" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-201"></a>        <span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">model_backup_path</span><span class="p">,</span> <span class="n">coreutils</span><span class="o">.</span><span class="n">fully_remove_dir</span><span class="p">,</span> <span class="s2">"model backup"</span><span class="p">),</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-202"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-202" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-202"></a>        <span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">central_cache_model_path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">,</span> <span class="s2">"central model cache"</span><span class="p">),</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-203"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-203" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-203"></a>    <span class="p">]</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-204"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-204" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-204"></a>    <span class="k">return</span> <span class="p">[</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-205"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-205" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-205"></a>        <span class="n">path</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-206"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-206" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-206"></a>        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">remove</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">parts</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-207"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-207" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-207"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">_remove_cache_part</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">remove</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+</span><span id="pyrevit.revit.bim360.clear_model_cache--source--__span-0-208"><a id="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-208" name="pyrevit.revit.bim360.clear_model_cache--source--__codelineno-0-208"></a>    <span class="p">]</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -13388,7 +13388,7 @@ cleared</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

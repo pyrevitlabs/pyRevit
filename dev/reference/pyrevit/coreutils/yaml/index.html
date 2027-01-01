@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../images/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../styles.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -12110,7 +12110,7 @@
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="YamlDotNet.RepresentationModel.YamlMappingNode">YamlMappingNode</span></code>
+                  <code>YamlMappingNode</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12124,51 +12124,51 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/yaml.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">):</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a><span class="w">    </span><span class="sd">"""Load Yaml file into YamlDotNet object.</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
-</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62"></a>
-</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64"></a><span class="sd">        (YamlDotNet.RepresentationModel.YamlMappingNode): yaml node</span>
-</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65"></a><span class="sd">    """</span>
-</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66"></a>    <span class="k">if</span> <span class="n">PY3</span><span class="p">:</span>
-</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
-</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a>            <span class="n">yamlstr</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">RepresentationModel</span><span class="o">.</span><span class="n">YamlStream</span><span class="p">()</span>
-</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a>            <span class="n">yamldata</span> <span class="o">=</span> <span class="n">yamlfile</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>            <span class="n">yamlstr</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">StringReader</span><span class="p">(</span><span class="n">yamldata</span><span class="p">))</span>
-</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a>            <span class="k">if</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="o">.</span><span class="n">Count</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a>                <span class="k">return</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">RootNode</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>            <span class="n">yamlstr</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">RepresentationModel</span><span class="o">.</span><span class="n">YamlStream</span><span class="p">()</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>            <span class="n">yamldata</span> <span class="o">=</span> <span class="n">yamlfile</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>            <span class="n">yamlstr</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">StringReader</span><span class="p">(</span><span class="n">yamldata</span><span class="p">))</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>            <span class="k">if</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="o">.</span><span class="n">Count</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>                <span class="k">return</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">RootNode</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load--source--__codelineno-0-79">79</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.yaml.load--source--__span-0-57"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-57" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-57"></a><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-58"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-58" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-58"></a><span class="w">    </span><span class="sd">"""Load Yaml file into YamlDotNet object.</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-59"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-59" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-59"></a>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-60"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-60" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-60"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-61"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-61" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-61"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-62"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-62" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-62"></a>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-63"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-63" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-63"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-64"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-64" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-64"></a><span class="sd">        (YamlDotNet.RepresentationModel.YamlMappingNode): yaml node</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-65"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-65" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-65"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-66"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-66" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-66"></a>    <span class="k">if</span> <span class="n">PY3</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-67"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-67" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-67"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-68"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-68" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-68"></a>            <span class="n">yamlstr</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">RepresentationModel</span><span class="o">.</span><span class="n">YamlStream</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-69"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-69" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-69"></a>            <span class="n">yamldata</span> <span class="o">=</span> <span class="n">yamlfile</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-70"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-70" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-70"></a>            <span class="n">yamlstr</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">StringReader</span><span class="p">(</span><span class="n">yamldata</span><span class="p">))</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-71"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-71" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-71"></a>            <span class="k">if</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="o">.</span><span class="n">Count</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-72"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-72" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-72"></a>                <span class="k">return</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">RootNode</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-73"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-73" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-73"></a>    <span class="k">else</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-74"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-74" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-74"></a>        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-75"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-75" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-75"></a>            <span class="n">yamlstr</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">RepresentationModel</span><span class="o">.</span><span class="n">YamlStream</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-76"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-76" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-76"></a>            <span class="n">yamldata</span> <span class="o">=</span> <span class="n">yamlfile</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-77"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-77" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-77"></a>            <span class="n">yamlstr</span><span class="o">.</span><span class="n">Load</span><span class="p">(</span><span class="n">StringReader</span><span class="p">(</span><span class="n">yamldata</span><span class="p">))</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-78"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-78" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-78"></a>            <span class="k">if</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="o">.</span><span class="n">Count</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.load--source--__span-0-79"><a id="pyrevit.coreutils.yaml.load--source--__codelineno-0-79" name="pyrevit.coreutils.yaml.load--source--__codelineno-0-79"></a>                <span class="k">return</span> <span class="n">yamlstr</span><span class="o">.</span><span class="n">Documents</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">RootNode</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12231,7 +12231,7 @@
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="Any">Any</span>]</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, Any]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12245,25 +12245,25 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/yaml.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#__codelineno-0-88">88</a></span>
-<span class="normal"><a href="#__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#__codelineno-0-90">90</a></span>
-<span class="normal"><a href="#__codelineno-0-91">91</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_as_dict</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">):</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="w">    </span><span class="sd">"""Load Yaml file into python dict object.</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
-</span><span id="__span-0-87"><a id="__codelineno-0-87" name="__codelineno-0-87"></a>
-</span><span id="__span-0-88"><a id="__codelineno-0-88" name="__codelineno-0-88"></a><span class="sd">    Returns:</span>
-</span><span id="__span-0-89"><a id="__codelineno-0-89" name="__codelineno-0-89"></a><span class="sd">        (dict[str, Any]): dictionary representing yaml data</span>
-</span><span id="__span-0-90"><a id="__codelineno-0-90" name="__codelineno-0-90"></a><span class="sd">    """</span>
-</span><span id="__span-0-91"><a id="__codelineno-0-91" name="__codelineno-0-91"></a>    <span class="k">return</span> <span class="n">_convert_yamldotnet_to_dict</span><span class="p">(</span><span class="n">load</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-84">84</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-86">86</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-87">87</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-88">88</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-89">89</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-90">90</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-91">91</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-82"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-82" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-82"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_as_dict</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-83"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-83" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-83"></a><span class="w">    </span><span class="sd">"""Load Yaml file into python dict object.</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-84"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-84" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-84"></a>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-85"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-85" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-85"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-86"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-86" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-86"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-87"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-87" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-87"></a>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-88"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-88" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-88"></a><span class="sd">    Returns:</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-89"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-89" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-89"></a><span class="sd">        (dict[str, Any]): dictionary representing yaml data</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-90"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-90" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-90"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.yaml.load_as_dict--source--__span-0-91"><a id="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-91" name="pyrevit.coreutils.yaml.load_as_dict--source--__codelineno-0-91"></a>    <span class="k">return</span> <span class="n">_convert_yamldotnet_to_dict</span><span class="p">(</span><span class="n">load</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12334,31 +12334,31 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>pyrevitlib/pyrevit/coreutils/yaml.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-94"> 94</a></span>
-<span class="normal"><a href="#__codelineno-0-95"> 95</a></span>
-<span class="normal"><a href="#__codelineno-0-96"> 96</a></span>
-<span class="normal"><a href="#__codelineno-0-97"> 97</a></span>
-<span class="normal"><a href="#__codelineno-0-98"> 98</a></span>
-<span class="normal"><a href="#__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#__codelineno-0-101">101</a></span>
-<span class="normal"><a href="#__codelineno-0-102">102</a></span>
-<span class="normal"><a href="#__codelineno-0-103">103</a></span>
-<span class="normal"><a href="#__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#__codelineno-0-105">105</a></span>
-<span class="normal"><a href="#__codelineno-0-106">106</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump_dict</span><span class="p">(</span><span class="n">dict_object</span><span class="p">,</span> <span class="n">yaml_file</span><span class="p">):</span>
-</span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="w">    </span><span class="sd">"""Save YamlDotNet object to Yaml file.</span>
-</span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">    Mappings are written in the key order of the dict.</span>
-</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98"></a>
-</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">        dict_object (dict): dict object to be serialized into yaml</span>
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
-</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">    """</span>
-</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a>    <span class="n">ybuilder</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">Serialization</span><span class="o">.</span><span class="n">SerializerBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">Build</span><span class="p">()</span>
-</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="n">serialized_yaml</span> <span class="o">=</span> <span class="n">ybuilder</span><span class="o">.</span><span class="n">Serialize</span><span class="p">(</span><span class="n">_convert_to_dotnet</span><span class="p">(</span><span class="n">dict_object</span><span class="p">))</span>
-</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105"></a>    <span class="k">with</span> <span class="n">io</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
-</span><span id="__span-0-106"><a id="__codelineno-0-106" name="__codelineno-0-106"></a>        <span class="n">yamlfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">serialized_yaml</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-106">106</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-94"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-94" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-94"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump_dict</span><span class="p">(</span><span class="n">dict_object</span><span class="p">,</span> <span class="n">yaml_file</span><span class="p">):</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-95"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-95" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-95"></a><span class="w">    </span><span class="sd">"""Save YamlDotNet object to Yaml file.</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-96"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-96" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-96"></a>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-97"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-97" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-97"></a><span class="sd">    Mappings are written in the key order of the dict.</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-98"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-98" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-98"></a>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-99"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-99" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-99"></a><span class="sd">    Args:</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-100"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-100" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-100"></a><span class="sd">        dict_object (dict): dict object to be serialized into yaml</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-101"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-101" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-101"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-102"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-102" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-102"></a><span class="sd">    """</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-103"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-103" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-103"></a>    <span class="n">ybuilder</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">Serialization</span><span class="o">.</span><span class="n">SerializerBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">Build</span><span class="p">()</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-104"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-104" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-104"></a>    <span class="n">serialized_yaml</span> <span class="o">=</span> <span class="n">ybuilder</span><span class="o">.</span><span class="n">Serialize</span><span class="p">(</span><span class="n">_convert_to_dotnet</span><span class="p">(</span><span class="n">dict_object</span><span class="p">))</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-105"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-105" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-105"></a>    <span class="k">with</span> <span class="n">io</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
+</span><span id="pyrevit.coreutils.yaml.dump_dict--source--__span-0-106"><a id="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-106" name="pyrevit.coreutils.yaml.dump_dict--source--__codelineno-0-106"></a>        <span class="n">yamlfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">serialized_yaml</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -12430,7 +12430,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
