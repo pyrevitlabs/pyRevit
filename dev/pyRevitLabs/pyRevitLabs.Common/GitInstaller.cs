@@ -289,7 +289,7 @@ namespace pyRevitLabs.Common {
                     if (isReplaced) {
                         ThrowIfOperationIsUnfinished(repo, repoPath);
                         if (!IsStaged(repo, upstreamTip))
-                            UnstageAddedFiles(repo);
+                            UnstageAddedFiles(repo, repoPath);
                     }
                     else if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
                         return UpdateStatus.Conflicts;
@@ -429,10 +429,16 @@ namespace pyRevitLabs.Common {
         /// Takes new files that are not committed yet out of the index. A forced checkout deletes staged ones and keeps
         /// untracked ones.
         /// </summary>
-        private static void UnstageAddedFiles(Repository repo) {
+        /// <exception cref="PyRevitFilesInTheWayException">
+        /// The file on disk is not the staged version, which would be lost. Nothing is changed.
+        /// </exception>
+        private static void UnstageAddedFiles(Repository repo, string repoPath) {
             var exactPaths = new CompareOptions { Similarity = SimilarityOptions.None };
-            foreach (var added in repo.Diff.Compare<TreeChanges>(repo.Head.Tip.Tree, DiffTargets.Index, null, null, exactPaths).Added.ToList())
-                repo.Index.Remove(added.Path);
+            var added = repo.Diff.Compare<TreeChanges>(repo.Head.Tip.Tree, DiffTargets.Index, null, null, exactPaths)
+                .Added.Select(change => change.Path).ToList();
+            if (added.Any(path => repo.RetrieveStatus(path) != FileStatus.NewInIndex))
+                throw new PyRevitFilesInTheWayException(repoPath, null);
+            added.ForEach(repo.Index.Remove);
             repo.Index.Write();
         }
 

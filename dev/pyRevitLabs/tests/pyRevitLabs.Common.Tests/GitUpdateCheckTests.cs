@@ -586,6 +586,31 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(ReadIfPresent("shared"), Is.EqualTo("after"));
         }
 
+        /// <summary>
+        /// When a staged new file was changed or deleted on disk afterwards, only the index has the staged version, so
+        /// the update stops before it changes anything.
+        /// </summary>
+        [TestCase("newer")]
+        [TestCase(null)]
+        public void ForcedUpdate_WhenTheRemoteBranchWasRewritten_KeepsAStagedVersionThatIsNotOnDisk(string? onDisk) {
+            RewriteSharedFileOfUpstream();
+            AddFileToTheClone(isStaged: true);
+            if (onDisk is null)
+                File.Delete(Path.Combine(clonePath, "settings.txt"));
+            else
+                File.WriteAllText(Path.Combine(clonePath, "settings.txt"), onDisk);
+            var editedFile = EditTrackedFileOfTheClone();
+
+            Assert.Throws<PyRevitFilesInTheWayException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(ReadIfPresent("settings"), Is.EqualTo(onDisk));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            using (var clone = new Repository(clonePath)) {
+                Assert.That(clone.Lookup<Blob>(clone.Index["settings.txt"].Id).GetContentText(), Is.EqualTo("mine"));
+                Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo("shared"));
+            }
+        }
+
         private void AddFileToTheClone(bool isStaged) {
             File.WriteAllText(Path.Combine(clonePath, "settings.txt"), "mine");
             if (isStaged)
