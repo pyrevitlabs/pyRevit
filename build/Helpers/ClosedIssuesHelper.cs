@@ -20,6 +20,9 @@ public static class ClosedIssuesHelper
     /// <summary>
     /// The numbers of the issues in this repository that are closed by the merged pull requests among the given numbers.
     /// </summary>
+    /// <remarks>
+    /// GitHub returns at most 100 issues per pull request here; any others are left out.
+    /// </remarks>
     /// <param name="connection">Connection to the GitHub API.</param>
     /// <param name="owner">Owner of the repository.</param>
     /// <param name="name">Name of the repository.</param>
