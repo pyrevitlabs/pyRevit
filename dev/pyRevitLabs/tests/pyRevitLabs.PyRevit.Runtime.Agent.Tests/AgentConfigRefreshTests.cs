@@ -23,10 +23,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var first = Task.Run(() => refresh.RefreshIfChanged());
             Assert.True(reloading.Wait(Patience));
 
-            var second = Task.Run(() => refresh.RefreshIfChanged());
+            var secondReturned = new ManualResetEventSlim();
+            var second = Task.Run(() => {
+                refresh.RefreshIfChanged();
+                secondReturned.Set();
+            });
 
-            var early = await Task.WhenAny(second, Task.Delay(TimeSpan.FromMilliseconds(300)));
-            Assert.NotSame(second, early);
+            Assert.False(secondReturned.Wait(TimeSpan.FromMilliseconds(300)));
             finishReload.Set();
             var both = Task.WhenAll(first, second);
             Assert.Same(both, await Task.WhenAny(both, Task.Delay(Patience)));
