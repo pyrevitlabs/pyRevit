@@ -1,7 +1,6 @@
 using Build.Helpers;
 using Build.Models;
 using Build.Options;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModularPipelines.Attributes;
 using ModularPipelines.Context;
@@ -173,10 +172,10 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         var published = await WingetManifestHelper.GetPublishedInstallerSetAsync(packageId, cancellationToken);
         if (published is null)
         {
-            context.Logger.LogWarning(
-                "Could not read a published manifest of {PackageId} from microsoft/winget-pkgs, so the architecture "
-                + "and scope of its installers were not checked. Compare them in the submitted pull request.",
-                packageId);
+            context.Summary.Warning(
+                $"Found no published manifest of {packageId} in microsoft/winget-pkgs: GitHub refused the request, or "
+                + "the package is not published yet. The architecture and scope of its installers were not checked. "
+                + "Compare them in the submitted pull request.");
             return;
         }
 
