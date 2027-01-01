@@ -17,7 +17,10 @@ public sealed class BuildOptions
 
     public string? NotifyUrl { get; set; }
 
-    /// <summary>WIP channel: last commit already notified. Only commits after it are notified.</summary>
+    /// <summary>
+    /// Which commits have been notified before. WIP channel: the last such commit. Release channel: the tags of all earlier
+    /// published releases, separated by spaces.
+    /// </summary>
     public string? NotifyFromSha { get; set; }
 
     public string? CiRunId { get; set; }
