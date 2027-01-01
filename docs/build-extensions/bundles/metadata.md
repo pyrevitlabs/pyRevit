@@ -80,7 +80,7 @@ Use the locale codes below for the various languages
 | Português do Brasil / Brazilian Portuguese | portuguese\_brazil,brazilian,portuguese,pt\_br,pt\_pt |
 | Български / Bulgarian | bulgarian,bg |
 | فارسی / Farsi | farsi,persian,fa |
-| العربیه / Arabic | arabic,ar |
+| العربية / Arabic | arabic,ar |
 | Українська / Ukrainian | ukrainian,uk |
 | Tiếng Việt / Vietnamese | vietnamese,vi |
 
