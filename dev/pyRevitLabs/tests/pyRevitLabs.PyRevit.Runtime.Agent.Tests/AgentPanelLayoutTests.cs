@@ -58,6 +58,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("active, with every kind of log row")]
         [InlineData("paused by pyRevit")]
         [InlineData("recording")]
+        [InlineData("changes tab")]
         public void NoTextIsCutOffAtTheDockedWidth(string state) {
             RenderState(state, view => {
                 var cut = Descendants(view)
@@ -84,6 +85,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("active, with every kind of log row")]
         [InlineData("paused by pyRevit")]
         [InlineData("recording")]
+        [InlineData("changes tab")]
         public void EachStateShowsTheControlsItChecks(string state) {
             RenderState(state, view => {
                 var shown = Descendants(view)
@@ -178,6 +180,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["recording"] = new[] {
                 "AgentPanel.Recording.Stop",
             },
+            ["changes tab"] = new[] {
+                "AgentPanel.Changes.Group.",
+                "AgentPanel.Changes.Element.",
+            },
         };
 
         private static bool Matches(string shownId, string expectedId) {
@@ -193,6 +199,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 panel.Log.ShowLookups = true;
                 foreach (var entry in panel.Log.Groups.SelectMany(group => group.Entries))
                     entry.IsExpanded = true;
+                panel.IsChangesShown = state == "changes tab";
 
                 check(Render(strings, panel, new Size(DockedWidth, DockedHeight)));
             });
@@ -245,6 +252,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                         ["options"] = new JObject { ["screenshots"] = true, ["max_duration_s"] = 1800 },
                     };
                     break;
+                case "changes tab":
+                    backend.Session = Session("active", null);
+                    ListAChange(backend.Changes);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown panel state '{state}'.", nameof(state));
             }
@@ -265,6 +276,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 ["started"] = open ? Started.ToString("o") : null,
                 ["pending_request"] = request,
             };
+        }
+
+        private static void ListAChange(IList<AgentDocumentChanges> changes) {
+            changes.Add(new AgentDocumentChanges("doc-main", LongTitle, AgentBaselineCause.Joined, Started, new[] {
+                new AgentChangedElement(
+                    1234567, AgentChangeStatus.Modified, AgentChangeSource.Agent | AgentChangeSource.User, false,
+                    new AgentElementInfo(AgentElementKind.Element, "Structural Framing Systems and Assemblies", "UB-Universal Beams 305x165x40 cambered")),
+            }));
         }
 
         private static void LogAChange(AgentActivity activity) {
@@ -405,6 +424,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
 
             public void DeclineRecording() {
+            }
+
+            public IList<AgentDocumentChanges> Changes { get; } = new List<AgentDocumentChanges>();
+
+            public void OpenChangedElement(string documentKey, long id, Action<string> onError) {
             }
         }
     }

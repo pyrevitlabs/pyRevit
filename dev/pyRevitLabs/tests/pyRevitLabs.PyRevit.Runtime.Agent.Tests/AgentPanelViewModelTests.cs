@@ -340,6 +340,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void OpeningAChangedElementSendsItsKeyAndIdAndShowsWhyItFailed() {
+            var panel = Panel();
+            backend.ChangedDocuments.Add(new AgentDocumentChanges(
+                "doc-a", "Tower.rvt", AgentBaselineCause.Joined, Started, new[] {
+                    new AgentChangedElement(
+                        5, AgentChangeStatus.Modified, AgentChangeSource.User, false,
+                        new AgentElementInfo(AgentElementKind.Element, "Walls", "Basic Wall")),
+                }));
+            panel.Refresh();
+            Assert.Empty(panel.Changes.Documents);
+
+            panel.IsChangesShown = true;
+            panel.Changes.Documents[0].Groups[0].Rows[0].OpenCommand.Execute(null);
+            backend.OpenChangeFailure("The element is gone.");
+
+            Assert.Equal(new[] { ("doc-a", 5L) }, backend.OpenedChanges);
+            Assert.Equal("The element is gone.", panel.ErrorText);
+        }
+
+        [Fact]
         public void APendingRequestShowsItsReasonAndStartsOnTheTickedDocuments() {
             backend.Session = Session("inactive", request: new JObject { ["reason"] = "Renumber doors", ["requested"] = Started.ToString("o") });
 
@@ -758,6 +778,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             public void DeclineRecording() {
                 Record("DeclineRecording");
+            }
+
+            public List<AgentDocumentChanges> ChangedDocuments { get; } = new List<AgentDocumentChanges>();
+
+            public IList<AgentDocumentChanges> Changes => ChangedDocuments;
+
+            public List<(string DocumentKey, long Id)> OpenedChanges { get; } = new List<(string, long)>();
+
+            public Action<string> OpenChangeFailure { get; private set; }
+
+            public void OpenChangedElement(string documentKey, long id, Action<string> onError) {
+                OpenedChanges.Add((documentKey, id));
+                OpenChangeFailure = onError;
             }
 
             private void Record(string call) {
