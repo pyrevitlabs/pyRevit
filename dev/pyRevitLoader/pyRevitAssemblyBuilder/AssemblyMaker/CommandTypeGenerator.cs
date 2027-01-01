@@ -30,6 +30,9 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         // for robustness against directory structure changes.
         private static readonly string _pyRevitRoot = GetPyRevitRoot();
 
+        /// <summary>The clone whose pyrevitlib and site-packages the generated commands search.</summary>
+        internal static string PyRevitRoot => _pyRevitRoot;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="RoslynCommandTypeGenerator"/> class.
         /// </summary>
