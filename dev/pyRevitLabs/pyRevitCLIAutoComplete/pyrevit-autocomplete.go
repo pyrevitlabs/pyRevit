@@ -500,17 +500,19 @@ func main() {
 					"default": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
-							"--isolated": complete.PredictNothing,
-							"--language": complete.PredictNothing,
-							"--log":      complete.PredictNothing,
+							"--filelogging": complete.PredictNothing,
+							"--isolated":    complete.PredictNothing,
+							"--language":    complete.PredictNothing,
+							"--log":         complete.PredictNothing,
 						},
 					},
 				},
 				Flags: complete.Flags{
-					"--help":     complete.PredictNothing,
-					"--isolated": complete.PredictNothing,
-					"--language": complete.PredictNothing,
-					"--log":      complete.PredictNothing,
+					"--filelogging": complete.PredictNothing,
+					"--help":        complete.PredictNothing,
+					"--isolated":    complete.PredictNothing,
+					"--language":    complete.PredictNothing,
+					"--log":         complete.PredictNothing,
 				},
 			},
 			"agent": complete.Command{
@@ -518,12 +520,14 @@ func main() {
 					"status": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help": complete.PredictNothing,
 							"--json": complete.PredictNothing,
 						},
 					},
 					"context": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--revit": complete.PredictNothing,
 						},
 					},
@@ -531,6 +535,7 @@ func main() {
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
 							"--document":  complete.PredictNothing,
+							"--help":      complete.PredictNothing,
 							"--mode":      complete.PredictNothing,
 							"--out":       complete.PredictNothing,
 							"--revit":     complete.PredictNothing,
@@ -543,14 +548,41 @@ func main() {
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
 							"--document":      complete.PredictNothing,
+							"--help":          complete.PredictNothing,
 							"--no-parameters": complete.PredictNothing,
 							"--revit":         complete.PredictNothing,
 							"--title":         complete.PredictNothing,
 						},
 					},
+					"new-project": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--help":     complete.PredictNothing,
+							"--revit":    complete.PredictNothing,
+							"--template": complete.PredictNothing,
+							"--title":    complete.PredictNothing,
+						},
+					},
+					"new-family": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
+							"--revit": complete.PredictNothing,
+							"--title": complete.PredictNothing,
+						},
+					},
+					"open": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
+							"--revit": complete.PredictNothing,
+							"--title": complete.PredictNothing,
+						},
+					},
 					"lookup": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--revit": complete.PredictNothing,
 						},
 					},
@@ -559,6 +591,7 @@ func main() {
 						Flags: complete.Flags{
 							"--document":  complete.PredictNothing,
 							"--engine":    complete.PredictNothing,
+							"--help":      complete.PredictNothing,
 							"--inputs":    complete.PredictNothing,
 							"--mode":      complete.PredictNothing,
 							"--revit":     complete.PredictNothing,
@@ -570,48 +603,65 @@ func main() {
 					"runs": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--limit": complete.PredictNothing,
 						},
 					},
 					"show": complete.Command{
-						Sub:   complete.Commands{},
-						Flags: complete.Flags{},
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--help": complete.PredictNothing,
+						},
+					},
+					"log": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
+							"--revit": complete.PredictNothing,
+							"--tail":  complete.PredictNothing,
+						},
 					},
 					"session": complete.Command{
 						Sub: complete.Commands{
 							"status": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
+									"--help":  complete.PredictNothing,
 									"--revit": complete.PredictNothing,
 								},
 							},
 							"pause": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
+									"--help":  complete.PredictNothing,
 									"--revit": complete.PredictNothing,
 								},
 							},
 							"end": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
+									"--help":  complete.PredictNothing,
 									"--revit": complete.PredictNothing,
 								},
 							},
 							"request": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
+									"--help":   complete.PredictNothing,
 									"--reason": complete.PredictNothing,
 									"--revit":  complete.PredictNothing,
 								},
 							},
 						},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--revit": complete.PredictNothing,
 						},
 					},
 					"record": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":                complete.PredictNothing,
 							"--max-duration":        complete.PredictNothing,
 							"--max-events":          complete.PredictNothing,
 							"--max-screenshots":     complete.PredictNothing,
@@ -624,6 +674,7 @@ func main() {
 					"recordings": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--limit": complete.PredictNothing,
 						},
 					},
@@ -812,8 +863,9 @@ func main() {
 							"clear": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
-									"--all": complete.PredictNothing,
-									"--log": complete.PredictNothing,
+									"--all":   complete.PredictNothing,
+									"--force": complete.PredictNothing,
+									"--log":   complete.PredictNothing,
 								},
 							},
 						},

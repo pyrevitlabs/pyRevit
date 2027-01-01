@@ -8,6 +8,7 @@ from pyrevit.framework import List, to_clr_list
 from pyrevit import DB
 from pyrevit.revit.db import query
 from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import get_exception_message
 
 
 @automation.operation(
@@ -54,9 +55,11 @@ def set_formula(family_manager, parameter, formula):
         hint = ""
         if formula and ("<=" in formula or ">=" in formula):
             hint = " Formulas have no <= or >=; use not(a > b) or not(a < b)."
+        message_lines = get_exception_message(ex).strip().splitlines()
+        reason = (message_lines or [type(ex).__name__])[0].rstrip(".")
         raise PyRevitException(
             "Cannot set the formula of {!r} to {!r}: {}.{}".format(
-                name, formula, str(ex).strip().splitlines()[0].rstrip("."), hint
+                name, formula, reason, hint
             )
         )
 

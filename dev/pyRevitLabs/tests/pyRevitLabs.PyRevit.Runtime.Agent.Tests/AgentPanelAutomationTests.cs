@@ -36,7 +36,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static readonly Dictionary<string, string> NamesOtherThanTheVisibleText = new Dictionary<string, string> {
             ["AgentPanel.Documents.Choose"] = "joins the document title and note, which the checkbox shows as two runs of one TextBlock",
-            ["AgentPanel.Log.Entry"] = "adds the row's expanded or collapsed state to its title",
+            ["AgentPanel.Log.Entry"] = "adds the expanded or collapsed state to the title of a row that can be expanded",
         };
 
         private static readonly Regex MarkupName = new Regex(@"^\{(DynamicResource|Binding)\s+[^\s{}]+\s*\}$");
@@ -117,6 +117,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 .ToList();
 
             Assert.True(missing.Count == 0, "Automation names use undefined strings: " + string.Join(", ", missing));
+        }
+
+        [Theory]
+        [InlineData("create_project")]
+        [InlineData("create_family")]
+        [InlineData("open_document")]
+        public void ADocumentRequestHasANameInThePanel(string kind) {
+            var keys = Load("AgentPanel.Strings_en_us.xaml").Root.Elements()
+                .Select(element => (string)element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")));
+
+            Assert.Contains("AgentPanel.Kind." + kind, keys);
         }
 
         [Fact]

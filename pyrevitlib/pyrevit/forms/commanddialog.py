@@ -6,6 +6,7 @@ from .base import DEFAULT_RECOGNIZE_ACCESS_KEY
 from .base import WPF_COLLAPSED
 from .base import WPF_VISIBLE
 from .dialogs import TemplateUserInputWindow
+from pyrevit import EXEC_PARAMS
 from pyrevit import framework
 from pyrevit.coreutils import applocales
 from pyrevit.framework import Input
@@ -19,7 +20,8 @@ class CommandSwitchWindow(TemplateUserInputWindow):
     Keyword Args:
         context (list[str]): list of command options to choose from
         switches (list[str]): list of on/off switches
-        title (str): window title, "Command Options" when omitted
+        title (str): window title; when omitted, the ribbon title of the
+            running command, or the localized "Command Options"
         message (str): message shown above the options
         config (dict): dictionary of config dicts for options or switches
         recognize_access_key (bool): recognize '_' as mark of access key
@@ -63,6 +65,7 @@ class CommandSwitchWindow(TemplateUserInputWindow):
     """
 
     xaml_source = "CommandSwitchWindow.xaml"
+    default_title_key = "CommandSwitchWindow.Title"
     _binding_exclude = True
 
     RESOURCES = {
@@ -82,9 +85,9 @@ class CommandSwitchWindow(TemplateUserInputWindow):
         return applocales.get_locale_string(self.RESOURCES[key])
 
     def __init__(self, context, title, width, height, **kwargs):
-        """Default the title to "Command Options" when none is given."""
+        """Default the title to the running command's title when none is given."""
         TemplateUserInputWindow.__init__(
-            self, context, title or "Command Options", width, height, **kwargs
+            self, context, title or EXEC_PARAMS.command_title, width, height, **kwargs
         )
 
     def _setup(self, **kwargs):

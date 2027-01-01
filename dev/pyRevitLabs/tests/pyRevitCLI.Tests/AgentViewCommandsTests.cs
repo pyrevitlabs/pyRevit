@@ -209,6 +209,81 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.Equal("Wall", JObject.Parse(printed).Value<string>("name"));
     }
 
+    [Fact]
+    public void NewProjectSendsTheFullPathAndOnlyTheOptionsGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.CreateProject("house.rvt", null, null));
+        Printed(() => PyRevitCLIAgentCmds.CreateProject("house.rvt", "base.rte", null, "Start a house"));
+
+        var requests = host.RequestsFor("create_project");
+        Assert.Equal(Path.GetFullPath("house.rvt"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["template"]);
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal(Path.GetFullPath("base.rte"), requests[1]["params"].Value<string>("template"));
+        Assert.Equal("Start a house", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void NewProjectTakesAPathATemplateAndATitleOnTheCommandLine() {
+        var arguments = Parse("agent", "new-project", "house.rvt", "--template=base.rte", "--title=Start a house");
+
+        Assert.True(arguments["new-project"].IsTrue);
+        Assert.Equal("house.rvt", PyRevitCLIArguments.Value(arguments, "<project_path>"));
+        Assert.Equal("base.rte", PyRevitCLIArguments.Value(arguments, "--template"));
+        Assert.Equal("Start a house", PyRevitCLIArguments.Value(arguments, "--title"));
+    }
+
+    [Fact]
+    public void NewFamilySendsTheFullPathAndOnlyTheOptionsGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.CreateFamily("door.rfa", null, null));
+        Printed(() => PyRevitCLIAgentCmds.CreateFamily("door.rfa", "base.rft", null, "Start a door"));
+
+        var requests = host.RequestsFor("create_family");
+        Assert.Equal(Path.GetFullPath("door.rfa"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["template"]);
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal(Path.GetFullPath("base.rft"), requests[1]["params"].Value<string>("template"));
+        Assert.Equal("Start a door", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void NewFamilyTakesAnOptionalTemplateBeforeThePath() {
+        var withTemplate = Parse("agent", "new-family", "base.rft", "door.rfa", "--revit=2026");
+        var withoutTemplate = Parse("agent", "new-family", "door.rfa");
+
+        Assert.True(withTemplate["new-family"].IsTrue);
+        Assert.Equal("base.rft", PyRevitCLIArguments.Value(withTemplate, "<family_template>"));
+        Assert.Equal("door.rfa", PyRevitCLIArguments.Value(withTemplate, "<family_path>"));
+        Assert.Equal("2026", PyRevitCLIArguments.Value(withTemplate, "--revit"));
+        Assert.Null(PyRevitCLIArguments.Value(withoutTemplate, "<family_template>"));
+        Assert.Equal("door.rfa", PyRevitCLIArguments.Value(withoutTemplate, "<family_path>"));
+    }
+
+    [Fact]
+    public void OpenSendsTheFullPathAndTheTitleGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.OpenDocument("house.rvt", null));
+        Printed(() => PyRevitCLIAgentCmds.OpenDocument("house.rvt", null, "Review the house"));
+
+        var requests = host.RequestsFor("open_document");
+        Assert.Equal(Path.GetFullPath("house.rvt"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal("Review the house", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void OpenTakesAPathAndATitleOnTheCommandLine() {
+        var arguments = Parse("agent", "open", "house.rvt", "--revit=2026", "--title=Review the house");
+
+        Assert.True(arguments["open"].IsTrue);
+        Assert.Equal("house.rvt", PyRevitCLIArguments.Value(arguments, "<document_path>"));
+        Assert.Equal("Review the house", PyRevitCLIArguments.Value(arguments, "--title"));
+    }
+
     private static IDictionary<string, DocoptNet.ValueObject> Parse(params string[] argv) {
         var usage = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "UsagePatterns.txt"));
         return new DocoptNet.Docopt().Apply(usage, argv, help: false, exit: false);
@@ -268,6 +343,90 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.Contains("result = 1", printed);
         Assert.DoesNotContain("jdoe", printed);
         Assert.DoesNotContain("John Doe", printed);
+    }
+
+    /// <summary>
+    ///     Regression for #4548: <c>agent show</c> prints a result too large for the response.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void ShowRunPrintsAResultTheHostSavedToItsOwnFile() {
+        host.AddRun("abc123def456",
+            response: "{\"status\":\"ok\",\"result_truncated\":true}",
+            result: "{\"os_user\":\"a value of the script\"}");
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.ShowRun("abc123def456"));
+
+        Assert.Contains("--- result.json", printed);
+        Assert.Contains("a value of the script", printed);
+    }
+
+    /// <summary>
+    ///     Regression for #4548: <c>agent run</c> says where a saved result is read.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void AgentRunSaysWhereToReadAResultSavedToAFile() {
+        var script = Path.Combine(outputFolder, "huge.py");
+        File.WriteAllText(script, "result = 'x' * 300000");
+        host.Handler = request => FakeAgentHost.Result(request, new JObject {
+            ["status"] = "ok",
+            ["run_id"] = "abc123",
+            ["result"] = null,
+            ["result_truncated"] = true,
+            ["result_path"] = @"C:\runs\abc123\result.json",
+        });
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.RunScript(script, "query", null, "Huge", null, null));
+
+        var note = JObject.Parse(printed).Value<string>("result_note");
+        Assert.Contains("result_path", note);
+        Assert.Contains("pyrevit agent show", note);
+    }
+
+    [Fact]
+    public void LogPrintsTheRuntimeLogOfTheSessionWhileRevitHoldsItOpen() {
+        var logFile = Path.Combine(outputFolder, "runtime.log");
+        using var writer = new StreamWriter(new FileStream(logFile, FileMode.Create, FileAccess.Write, FileShare.ReadWrite));
+        writer.Write("INFO first\nINFO second\nINFO Load time: 3.10 seconds\n");
+        writer.Flush();
+        host.Register("2090", Environment.ProcessId, DateTime.UtcNow, logFile: logFile);
+
+        var whole = Printed(() => PyRevitCLIAgentCmds.PrintLog(null, null));
+        var tail = Printed(() => PyRevitCLIAgentCmds.PrintLog("1", null));
+
+        Assert.Contains(logFile, whole);
+        Assert.Contains("INFO first", whole);
+        Assert.Contains("Load time: 3.10 seconds", tail);
+        Assert.DoesNotContain("INFO second", tail);
+    }
+
+    [Fact]
+    public void LogSaysHowToTurnFileLoggingOnWhenTheSessionWritesNone() {
+        host.Register("2090", Environment.ProcessId, DateTime.UtcNow, logFile: Path.Combine(outputFolder, "missing.log"));
+
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.PrintLog(null, null));
+
+        Assert.Contains("--filelogging", error.Message);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-2")]
+    [InlineData("abc")]
+    public void LogRefusesATailThatIsNotAPositiveNumber(string tail) {
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.PrintLog(tail, null));
+
+        Assert.Contains("--tail", error.Message);
+    }
+
+    [Fact]
+    public void LogParsesItsOptions() {
+        var arguments = Parse("agent", "log", "--tail=5", "--revit=2026");
+
+        Assert.True(arguments["log"].IsTrue);
+        Assert.Equal("5", PyRevitCLIArguments.Value(arguments, "--tail"));
+        Assert.Equal("2026", PyRevitCLIArguments.Value(arguments, "--revit"));
     }
 
     [Fact]

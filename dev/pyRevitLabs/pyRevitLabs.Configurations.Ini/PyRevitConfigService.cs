@@ -687,7 +687,8 @@ public static class PyRevitConfigService {
     /// The <c>[agent.admin]</c> pins are read from the machine config only, so a copy
     /// would have no effect, but it would look like a setting and outlive an unlock.
     /// </remarks>
-    internal static void SeedToUserConfig(string sourceFile, string targetFile) {
+    /// <returns>False when the copy failed, which can leave a partial target behind.</returns>
+    internal static bool SeedToUserConfig(string sourceFile, string targetFile) {
         try {
             string? dir = Path.GetDirectoryName(targetFile);
             if (!string.IsNullOrEmpty(dir))
@@ -697,11 +698,12 @@ public static class PyRevitConfigService {
         catch (Exception ex) {
             ConfigurationDiagnostics.ReportWarning(
                 "Could not seed admin config to user config: " + ex.Message);
-            return;
+            return false;
         }
 
         StripPlaintextCredentialKeysFromFile(targetFile);
         StripAgentAdminPinsFromFile(targetFile);
+        return true;
     }
 
     private static void StripAgentAdminPinsFromFile(string configPath) {

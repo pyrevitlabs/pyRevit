@@ -613,6 +613,29 @@ namespace pyRevitCLI {
                         title: TryGetValue("--title")
                         );
 
+                else if (all("new-project"))
+                    PyRevitCLIAgentCmds.CreateProject(
+                        projectPath: TryGetValue("<project_path>"),
+                        template: TryGetValue("--template"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("new-family"))
+                    PyRevitCLIAgentCmds.CreateFamily(
+                        familyPath: TryGetValue("<family_path>"),
+                        template: TryGetValue("<family_template>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("open"))
+                    PyRevitCLIAgentCmds.OpenDocument(
+                        documentPath: TryGetValue("<document_path>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
                 else if (all("lookup"))
                     PyRevitCLIAgentCmds.LookupApi(
                         name: TryGetValue("<api_name>"),
@@ -637,6 +660,9 @@ namespace pyRevitCLI {
 
                 else if (all("show"))
                     PyRevitCLIAgentCmds.ShowRun(TryGetValue("<run_id>"));
+
+                else if (all("log"))
+                    PyRevitCLIAgentCmds.PrintLog(TryGetValue("--tail"), TryGetValue("--revit"));
 
                 else if (all("record"))
                     PyRevitCLIAgentCmds.Record(
@@ -692,7 +718,8 @@ namespace pyRevitCLI {
                         revitYear: TryGetValue("<revit_year>"),
                         model: TryGetValue("<model_file>"),
                         isolated: arguments["--isolated"].IsTrue,
-                        language: TryGetValue("--language")
+                        language: TryGetValue("--language"),
+                        fileLogging: arguments["--filelogging"].IsTrue
                         );
             }
 
@@ -744,14 +771,16 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.BIM360Cache
+                        cachetype: TargetCacheType.BIM360Cache,
+                        force: arguments["--force"].IsTrue
                         );
 
                 else if (all("clear"))
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.PyRevitCache
+                        cachetype: TargetCacheType.PyRevitCache,
+                        force: arguments["--force"].IsTrue
                         );
             }
 

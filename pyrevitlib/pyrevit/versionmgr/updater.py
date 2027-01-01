@@ -51,7 +51,7 @@ def _check_connection(host="8.8.8.8", port=53, timeout=3):
         return False
 
 
-def _get_extension_credentials(repo_info):
+def _get_extension_credentials(repo_info, fetch_url):
     """Resolve the stored credential for a repository.
 
     The gate is whether a credential is actually stored, not the
@@ -64,13 +64,16 @@ def _get_extension_credentials(repo_info):
         repo_info (RepoInfo): repository to authenticate against. For an
             installed extension its ``name`` is the extension folder name
             including the postfix, which is the config section name.
+        fetch_url (str): url the repository is fetched from, or None
 
     Returns:
         tuple: ``(username, secret)``, or ``(None, None)`` when no credential is
-        stored.
+        stored for the host of the repository.
     """
+    if not fetch_url:
+        return None, None
     try:
-        stored = credentials.get_credential(repo_info.name)
+        stored = credentials.get_credential(repo_info.name, remote_url=fetch_url)
     except credentials.PyRevitCredentialUnavailable:
         # Stored but unreadable. Returning (None, None) here would make libgit2
         # attempt an anonymous fetch and report a missing authentication
@@ -88,14 +91,35 @@ def _get_extension_credentials(repo_info):
     return stored.username, stored.secret
 
 
+def _authenticate(repo_info):
+    """Give a repository the credential for the host it is fetched from.
+
+    Replaces what an earlier fetch left on the same object, so a token never
+    stays there after the url has changed.
+
+    Returns:
+        str: url of the fetch, or None when the branch follows no remote
+    """
+    repo_info.username = repo_info.password = None
+    repo_info.credentials_sent = False
+    fetch_url = libgit.get_fetch_url(repo_info)
+    repo_info.username, repo_info.password = _get_extension_credentials(
+        repo_info, fetch_url
+    )
+    return fetch_url
+
+
+def _remember_credential_host(repo_info, fetch_url):
+    """Tie a credential stored without a host to the one that just accepted it."""
+    if repo_info.credentials_sent:
+        credentials.remember_host(repo_info.name, fetch_url, repo_info.password)
+
+
 def _fetch_remote(remote, repo_info):
     logger.debug("Fetching remote: %s of %s", remote.Name, repo_info.directory)
-    username, password = _get_extension_credentials(repo_info)
-    if username and password:
-        repo_info.username = username
-        repo_info.password = password
-
+    fetch_url = _authenticate(repo_info)
     libgit.git_fetch(repo_info)
+    _remember_credential_host(repo_info, fetch_url)
 
 
 def get_thirdparty_ext_repos():
@@ -141,6 +165,18 @@ def update_repo(repo_info):
     Args:
         repo_info (pyrevit.coreutils.git.RepoInfo):
             repository info wrapper object
+
+    Returns:
+        (pyrevit.coreutils.git.RepoInfo): info of the updated repository
+
+    Raises:
+        PyRevitGitConflictError: its commits conflict with those of the remote
+            branch, so no file was changed; also logged as a warning
+        PyRevitGitShallowCloneError: it is a shallow clone, so nothing was
+            fetched; also logged as a warning
+        PyRevitCredentialUnavailable: a stored token can't be read; also logged
+            as a warning
+        PyRevitGitAuthenticationError: the server refused the login
     """
     repo = repo_info.repo
     logger.debug("Updating repo: %s", repo_info.directory)
@@ -152,12 +188,9 @@ def update_repo(repo_info):
     # bare exception and the caller would collapse it into a generic
     # "can not update repo", losing the only message that says what to do.
     try:
-        username, password = _get_extension_credentials(repo_info)
-        if username and password:
-            repo_info.username = username
-            repo_info.password = password
-
+        fetch_url = _authenticate(repo_info)
         updated_repo_info = libgit.git_pull(repo_info)
+        _remember_credential_host(repo_info, fetch_url)
         logger.debug("Successfully updated repo: %s", updated_repo_info.directory)
         return updated_repo_info
 
@@ -177,6 +210,15 @@ def update_repo(repo_info):
             auth_err,
         )
         raise auth_err
+
+    except libgit.PyRevitGitConflictError as conflict_err:
+        logger.warning("%s", conflict_err.msg)
+        _remember_credential_host(repo_info, fetch_url)
+        raise conflict_err
+
+    except libgit.PyRevitGitShallowCloneError as shallow_err:
+        logger.warning("%s", shallow_err.msg)
+        raise shallow_err
 
     except Exception as update_err:
         logger.debug("Failed updating repo: %s | %s", repo_info, update_err)
@@ -218,6 +260,10 @@ def get_updates(repo_info):
                 cred_err,
             )
             continue
+
+        except libgit.PyRevitGitShallowCloneError as shallow_err:
+            logger.warning("%s", shallow_err.msg)
+            return False
 
         except Exception:
             logger.debug("Failed fetching updates: %s", repo_info)
@@ -309,14 +355,36 @@ def has_core_updates():
     return False
 
 
-def update_pyrevit():
+def _add_advice(advice, repo_info, update_err):
+    """Add what only the user can do about a failed update, if anything.
+
+    Covers the errors that :func:`update_repo` logs as a warning.
+    """
+    if isinstance(update_err, credentials.PyRevitCredentialUnavailable):
+        advice.append("{}: {}".format(repo_info.name, update_err))
+    elif isinstance(
+        update_err,
+        (libgit.PyRevitGitConflictError, libgit.PyRevitGitShallowCloneError),
+    ):
+        advice.append(update_err.msg)
+
+
+def update_pyrevit(advice=None):
     """Update pyrevit and its extension repositories.
+
+    Args:
+        advice (list[str]): receives a message for each repository that is not
+            updated until the user does something about it, such as a shallow
+            clone. A command has to show them itself, after this returns: the
+            logger of this module opens no output window, and a reload closes
+            the open ones.
 
     Returns:
         bool: True if a reload was triggered (updates were applied), so a
             caller running from inside a session load (e.g. postload
             autoupdate) knows the current session was just replaced.
     """
+    advice = [] if advice is None else advice
     if _check_connection():
         third_party_updated = False
         pyrevit_updated = False
@@ -336,10 +404,11 @@ def update_pyrevit():
                     upped_repo_info.last_commit_hash[:7],
                 )
                 third_party_updated = True
-            except Exception:
+            except Exception as err:
                 logger.info(
                     "Can not update repo: %s (Run in debug to see why)", repo_info.name
                 )
+                _add_advice(advice, repo_info, err)
 
         # now update pyrevit repo and reload
         pyrevit_repo = versionmgr.get_pyrevit_repo()
@@ -359,6 +428,7 @@ def update_pyrevit():
                         "Can not update pyrevit repo (Run in debug to see why) | %s",
                         err,
                     )
+                    _add_advice(advice, pyrevit_repo, err)
                 # perform upgrade tasks
                 logger.info("Upgrading settings...")
                 upgrade.upgrade_existing_pyrevit()

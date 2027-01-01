@@ -51,8 +51,11 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentDispatcher.cs" Link="Sources\AgentDispatcher.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentRunTimings.cs" Link="Sources\AgentRunTimings.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentParams.cs" Link="Sources\AgentParams.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentNewDocument.cs" Link="Sources\AgentNewDocument.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentOpenDocument.cs" Link="Sources\AgentOpenDocument.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentWindows.cs" Link="Sources\AgentWindows.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentUser32.cs" Link="Sources\AgentUser32.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentDesktopSession.cs" Link="Sources\AgentDesktopSession.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTabHighlight.cs" Link="Sources\AgentTabHighlight.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTabHighlightValue.cs" Link="Sources\AgentTabHighlightValue.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentEngineWarmUp.cs" Link="Sources\AgentEngineWarmUp.cs"/>
@@ -69,6 +72,7 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentBinaryCommit.cs" Link="Sources\AgentBinaryCommit.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPendingRecord.cs" Link="Sources\AgentPendingRecord.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentAtomicFile.cs" Link="Sources\AgentAtomicFile.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTextCut.cs" Link="Sources\AgentTextCut.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\JournalTail.cs" Link="Sources\JournalTail.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\BoundedLineReader.cs" Link="Sources\BoundedLineReader.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\JsonText.cs" Link="Sources\JsonText.cs"/>

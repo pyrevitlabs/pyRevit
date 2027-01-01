@@ -6,6 +6,8 @@
     <sys:String x:Key="select_button">Check</sys:String>
     <sys:String x:Key="no_families">This model has no editable families to check.</sys:String>
     <sys:String x:Key="window_title">Family QuickCheck ({} errors, {} warnings)</sys:String>
+    <sys:String x:Key="progress_title">Checking families: {value} of {max_value}</sys:String>
+    <sys:String x:Key="summary_stopped">Stopped before the end. Families not checked: {}</sys:String>
     <sys:String x:Key="summary_checked">Checked {} families.</sys:String>
     <sys:String x:Key="summary_errors">{} families could not be opened and may be corrupt.</sys:String>
     <sys:String x:Key="summary_warnings">{} families raised {} warnings in total.</sys:String>

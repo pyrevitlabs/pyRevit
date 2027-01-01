@@ -5,7 +5,8 @@ using pyRevitLabs.Common;
 namespace pyRevitLabs.Common.Tests {
     /// <summary>
     /// Covers <see cref="GitInstaller.CheckForUpdates"/>, which backs <c>pyrevit extensions update --check</c>,
-    /// and the <see cref="GitInstaller.ForcedUpdate"/> that follows it.
+    /// the <see cref="GitInstaller.ForcedUpdate"/> that follows it, and the <see cref="GitInstaller.CheckoutBranch"/>
+    /// that decides which remote branch both of them use.
     /// </summary>
     /// <remarks>
     /// Each test clones a local "upstream" repository, so the fetch runs against a real remote without a network.
@@ -34,6 +35,16 @@ namespace pyRevitLabs.Common.Tests {
 
         [TearDown]
         public void DeleteRepositories() => DeleteDirectory(rootPath);
+
+        private void CreateUpstreamBranch(string name) {
+            using (var upstream = new Repository(upstreamPath))
+                Commands.Checkout(upstream, upstream.CreateBranch(name));
+        }
+
+        private void FetchIntoClone() {
+            using (var clone = new Repository(clonePath))
+                Commands.Fetch(clone, "origin", Array.Empty<string>(), null, null);
+        }
 
         private static void DeleteDirectory(string path) {
             GC.Collect();
@@ -99,6 +110,80 @@ namespace pyRevitLabs.Common.Tests {
             GitInstaller.ForcedUpdate(clonePath, null);
 
             Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
+        }
+
+        /// <summary>A checkout leaves no file of the clone open, so the clone can be deleted right away (#4547).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckoutBranch_ReleasesTheFilesOfTheClone() {
+            using (var upstream = new Repository(upstreamPath)) {
+                Commands.Checkout(upstream, upstream.CreateBranch("feature"));
+                CommitFile(upstream, "second");
+            }
+            using (var clone = new Repository(clonePath))
+                Commands.Fetch(clone, "origin", Array.Empty<string>(), null, null);
+
+            GitInstaller.CheckoutBranch(clonePath, "feature");
+
+            Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
+        }
+
+        /// <summary>
+        /// A branch the clone did not have yet follows the remote branch it was made from, so the clone can still be
+        /// updated after switching to it (#4595).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_AfterCheckingOutANewBranch_BringsInItsCommits() {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+            CommitToUpstream("released");
+            GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(GitInstaller.CheckForUpdates(clonePath, null).TrackedBranch, Is.EqualTo("origin/release"));
+            Assert.That(File.Exists(Path.Combine(clonePath, "released.txt")), Is.True);
+        }
+
+        /// <summary>
+        /// A clone with a second remote, such as a fork, switches to a branch that both remotes have (#4595).
+        /// It follows origin, although Git lists the remotes by name.
+        /// </summary>
+        [TestCase("fork")]
+        [TestCase("second")]
+        [Category("Regression")]
+        public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsOrigin(string otherRemote) {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+            using (var clone = new Repository(clonePath)) {
+                clone.Network.Remotes.Add(otherRemote, upstreamPath);
+                Commands.Fetch(clone, otherRemote, Array.Empty<string>(), null, null);
+            }
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+
+            using (var clone = new Repository(clonePath)) {
+                Assert.That(clone.Head.FriendlyName, Is.EqualTo("release"));
+                Assert.That(clone.Head.TrackedBranch.FriendlyName, Is.EqualTo("origin/release"));
+            }
+        }
+
+        /// <summary>A remote that can't be read doesn't matter while origin has the branch (#4595).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckoutBranch_WhenAnotherRemoteCanNotBeRead_FollowsOrigin() {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+            using (var clone = new Repository(clonePath)) {
+                clone.Config.Set("remote.second.url", upstreamPath);
+                clone.Config.Set("remote.second.fetch", "refs/heads/*:refs/remotes/second");
+            }
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Head.TrackedBranch.FriendlyName, Is.EqualTo("origin/release"));
         }
 
         [Test]
@@ -195,9 +280,14 @@ namespace pyRevitLabs.Common.Tests {
         [TestCase("https://example.com/org/tool.git", "https://EXAMPLE.com/other/path", true)]
         [TestCase("https://user:token@example.com/org/tool.git", "https://example.com/org/tool.git", true)]
         [TestCase("http://example.com/org/tool.git", "https://example.com/org/tool.git", true)]
+        [TestCase("http://example.com:3000/org/tool.git", "https://example.com:3000/org/tool.git", true)]
+        [TestCase("http://example.com:8080/org/tool.git", "https://example.com:9443/org/tool.git", false)]
+        [TestCase("http://example.com/org/tool.git", "https://example.com:9443/org/tool.git", false)]
         [TestCase("https://example.com/org/tool.git", "http://example.com/org/tool.git", false)]
         [TestCase("https://example.com/org/tool.git", "https://evil.example.net/org/tool.git", false)]
         [TestCase("https://example.com/org/tool.git", "https://example.com:8443/org/tool.git", false)]
+        [TestCase("https://b\u00fccher.example/tool.git", "https://xn--bcher-kva.example/tool.git", true)]
+        [TestCase("https://example.com/org/tool.git", "not a url", false)]
         [TestCase("git@example.com:org/tool.git", "https://other.example.net/x", true)]
         public void IsSameAuthority_ComparesHostAndPort(string remoteUrl, string requestUrl, bool expected) {
             Assert.That(GitInstaller.IsSameAuthority(remoteUrl, requestUrl), Is.EqualTo(expected));
@@ -231,9 +321,41 @@ namespace pyRevitLabs.Common.Tests {
         public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials(string repoName) {
             using var redirecting = new HttpListener();
             using var challenging = new HttpListener();
+            var authorizationHeaders = new List<string?>();
+            var redirectingPort = RedirectToAHostThatAsksForALogin(redirecting, challenging, authorizationHeaders);
+            using (var clone = new Repository(clonePath))
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/{repoName}.git");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
+                clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+
+            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
+            lock (authorizationHeaders)
+                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        /// <summary>A clone doesn't send the credentials to a host the server redirects to either.</summary>
+        [Test]
+        public void Clone_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials() {
+            using var redirecting = new HttpListener();
+            using var challenging = new HttpListener();
+            var authorizationHeaders = new List<string?>();
+            var redirectingPort = RedirectToAHostThatAsksForALogin(redirecting, challenging, authorizationHeaders);
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.Clone(
+                $"http://127.0.0.1:{redirectingPort}/tool.git", branchName, Path.Combine(rootPath, "new"),
+                new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+
+            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
+            lock (authorizationHeaders)
+                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        /// <returns>The port of the redirecting server.</returns>
+        private static int RedirectToAHostThatAsksForALogin(
+            HttpListener redirecting, HttpListener challenging, List<string?> authorizationHeaders) {
             var redirectingPort = StartOnFreePort(redirecting, "127.0.0.1");
             var challengingPort = StartOnFreePort(challenging, "localhost");
-            var authorizationHeaders = new List<string?>();
             Serve(redirecting, context => {
                 context.Response.StatusCode = 302;
                 context.Response.RedirectLocation = $"http://localhost:{challengingPort}" + context.Request.Url!.PathAndQuery;
@@ -244,15 +366,266 @@ namespace pyRevitLabs.Common.Tests {
                 context.Response.StatusCode = 401;
                 context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
             });
+            return redirectingPort;
+        }
+
+        /// <summary>
+        /// Regression for #4580: with no remote branch to update from, as after installing a tag, the update is
+        /// refused before it discards local edits.
+        /// </summary>
+        [TestCase("detached")]
+        [TestCase("no upstream")]
+        [TestCase("local upstream")]
+        [TestCase("upstream left out of the fetch refspec")]
+        [Category("Regression")]
+        public void ForcedUpdate_WithoutATrackedBranch_RefusesAndKeepsLocalEdits(string head) {
+            string editedFile;
+            using (var clone = new Repository(clonePath)) {
+                var cloned = clone.Head;
+                if (head == "detached")
+                    Commands.Checkout(clone, clone.Head.Tip);
+                else if (head == "upstream left out of the fetch refspec")
+                    clone.Network.Remotes.Update(
+                        "origin", remote => remote.FetchRefSpecs = new[] { "+refs/heads/other:refs/remotes/origin/other" });
+                else
+                    Commands.Checkout(clone, clone.CreateBranch("local"));
+                if (head == "local upstream")
+                    clone.Branches.Update(clone.Head, branch => branch.TrackedBranch = cloned.CanonicalName);
+                editedFile = Path.Combine(clonePath, clone.Index.First().Path);
+            }
+            File.WriteAllText(editedFile, "local edit");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("not on a branch that tracks a remote branch"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+        }
+
+        /// <summary>
+        /// When the remote can't be reached, as without a network, the update fails before it discards local edits
+        /// (found with #4639).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheRemoteCannotBeReached_KeepsLocalEdits() {
+            var editedFile = EditTrackedFileOfTheClone();
+            var headBefore = GitInstaller.GetHeadCommit(clonePath);
+            Directory.Move(upstreamPath, upstreamPath + "-moved");
+
+            Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            Assert.That(GitInstaller.GetHeadCommit(clonePath), Is.EqualTo(headBefore));
+        }
+
+        /// <summary>
+        /// When the remote no longer has the branch, as after merging and deleting it, the update fails before it
+        /// discards local edits, and does not merge another branch instead (found with #4639).
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheRemoteBranchWasDeleted_KeepsLocalEdits(bool fetchesListedBranches) {
+            CreateUpstreamBranch("merged");
+            FetchIntoClone();
+            GitInstaller.CheckoutBranch(clonePath, "merged");
+            if (fetchesListedBranches)
+                using (var clone = new Repository(clonePath))
+                    clone.Network.Remotes.Update("origin", remote => remote.FetchRefSpecs = new[] { branchName, "merged" }
+                        .Select(name => $"+refs/heads/{name}:refs/remotes/origin/{name}").ToArray());
+            using (var upstream = new Repository(upstreamPath)) {
+                Commands.Checkout(upstream, upstream.Branches[branchName]);
+                upstream.Branches.Remove("merged");
+            }
+            CommitToUpstream("second");
+            var editedFile = EditTrackedFileOfTheClone();
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("no longer exists"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.False);
+        }
+
+        /// <summary>
+        /// An update keeps a tag that exists only in the clone, also when the clone fetches the tags of the remote.
+        /// </summary>
+        [Test]
+        public void ForcedUpdate_KeepsALocalTag() {
+            using (var clone = new Repository(clonePath)) {
+                clone.Network.Remotes.Update("origin", remote => remote.FetchRefSpecs.Add("+refs/tags/*:refs/tags/*"));
+                clone.ApplyTag("mine");
+            }
+            CommitToUpstream("second");
+
+            GitInstaller.ForcedUpdate(clonePath, null);
+
             using (var clone = new Repository(clonePath))
-                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/{repoName}.git");
+                Assert.That(clone.Tags["mine"], Is.Not.Null);
+        }
 
-            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
-                clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+        /// <summary>
+        /// When the commits of the clone conflict with those of its remote branch, the update fails before it changes
+        /// the files, instead of leaving conflict markers in them (#4639).
+        /// </summary>
+        [TestCase("own commit")]
+        [TestCase("rewritten remote branch")]
+        [TestCase("rewritten remote branch, kept remote-tracking branch")]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheCommitsConflict_LeavesTheFilesAlone(string cause) {
+            if (cause == "own commit") {
+                using (var clone = new Repository(clonePath))
+                    CommitFile(clone, "shared", "before");
+            }
+            else {
+                using (var upstream = new Repository(upstreamPath))
+                    CommitFile(upstream, "shared", "before");
+                GitInstaller.ForcedUpdate(clonePath, null);
+                using (var upstream = new Repository(upstreamPath))
+                    upstream.Reset(ResetMode.Hard, upstream.Head.Tip.Parents.Single());
+            }
+            if (cause == "rewritten remote branch, kept remote-tracking branch")
+                using (var clone = new Repository(clonePath))
+                    clone.Network.Remotes.Update(
+                        "origin", remote => remote.FetchRefSpecs = new[] { "refs/heads/*:refs/remotes/origin/*" });
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "after");
+            var editedFile = EditTrackedFileOfTheClone();
 
-            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
-            lock (authorizationHeaders)
-                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.Conflicts));
+
+            Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Info.CurrentOperation, Is.EqualTo(CurrentOperation.None));
+        }
+
+        /// <summary>
+        /// A conflict that shows only in the merge itself, because discarding the edits changes how files are merged,
+        /// leaves no conflict markers either (#4639).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenDiscardedEditsHidTheConflict_WritesNoConflictMarkers() {
+            var attributes = Path.Combine(clonePath, ".gitattributes");
+            using (var clone = new Repository(clonePath)) {
+                File.WriteAllText(attributes, "*.txt merge=text");
+                Commands.Stage(clone, ".gitattributes");
+                CommitFile(clone, "shared", "before");
+            }
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "after");
+            File.WriteAllText(attributes, "*.txt merge=union");
+
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.Conflicts));
+
+            Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
+        }
+
+        /// <summary>
+        /// A clone that fetches a list of branches gets the commits of the branch it is on, and only those. Git marks
+        /// every branch of such a list for merging (found with #4639).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheCloneFetchesListedBranches_MergesOnlyItsOwn() {
+            CreateUpstreamBranch("other");
+            CommitToUpstream("of the other branch");
+            using (var upstream = new Repository(upstreamPath))
+                Commands.Checkout(upstream, upstream.Branches[branchName]);
+            CommitToUpstream("second");
+            using (var clone = new Repository(clonePath))
+                clone.Network.Remotes.Update("origin", remote => remote.FetchRefSpecs = new[] { "other", branchName }
+                    .Select(name => $"+refs/heads/{name}:refs/remotes/origin/{name}").ToArray());
+
+            var status = GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(status, Is.EqualTo(UpdateStatus.FastForward));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.True);
+            Assert.That(File.Exists(Path.Combine(clonePath, "of the other branch.txt")), Is.False);
+        }
+
+        /// <summary>An update merges the remote branch into commits of the clone that don't conflict with it.</summary>
+        [Test]
+        public void ForcedUpdate_MergesIntoOwnCommits() {
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "own");
+            CommitToUpstream("second");
+
+            var status = GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(status, Is.EqualTo(UpdateStatus.NonFastForward));
+            Assert.That(File.Exists(Path.Combine(clonePath, "own.txt")), Is.True);
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.True);
+        }
+
+        /// <summary>An update that reaches the remote discards local edits, also when there is nothing new.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ForcedUpdate_DiscardsLocalEdits(bool newCommit) {
+            var editedFile = EditTrackedFileOfTheClone();
+            if (newCommit)
+                CommitToUpstream("second");
+
+            var status = GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(status, Is.EqualTo(newCommit ? UpdateStatus.FastForward : UpdateStatus.UpToDate));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("first"));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.EqualTo(newCommit));
+        }
+
+        /// <summary>
+        /// A fetch that downloads something deletes <c>.git/shallow</c>, and Git can't read the history without it (#4646).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void AShallowClone_IsLeftAloneByAnUpdateAndACheck([Values] bool checkOnly, [Values] bool newCommit) {
+            MakeCloneShallow();
+            var editedFile = EditTrackedFileOfTheClone();
+            if (newCommit)
+                CommitToUpstream("third");
+
+            Assert.That(
+                () => {
+                    if (checkOnly)
+                        GitInstaller.CheckForUpdates(clonePath, null);
+                    else
+                        GitInstaller.ForcedUpdate(clonePath, null);
+                },
+                Throws.TypeOf<PyRevitException>().With.Message.Contains("git fetch --unshallow"));
+
+            Assert.That(ReadHistoryOfTheClone(), Is.EqualTo(new[] { "second" }));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+        }
+
+        /// <summary>
+        /// Leaves the clone as <c>git clone --depth 1</c> does: its commit has a parent that was never downloaded.
+        /// </summary>
+        private void MakeCloneShallow() {
+            CommitToUpstream("second");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            var gitFolder = Path.Combine(clonePath, ".git");
+            string parent;
+            using (var clone = new Repository(clonePath)) {
+                parent = clone.Head.Tip.Parents.Single().Sha;
+                File.WriteAllText(Path.Combine(gitFolder, "shallow"), clone.Head.Tip.Sha + "\n");
+            }
+            var parentFile = Path.Combine(gitFolder, "objects", parent.Substring(0, 2), parent.Substring(2));
+            File.SetAttributes(parentFile, FileAttributes.Normal);
+            File.Delete(parentFile);
+        }
+
+        private string[] ReadHistoryOfTheClone() {
+            using (var clone = new Repository(clonePath))
+                return clone.Commits.Select(commit => commit.MessageShort).ToArray();
+        }
+
+        private string EditTrackedFileOfTheClone() {
+            using (var clone = new Repository(clonePath)) {
+                var editedFile = Path.Combine(clonePath, clone.Index.First().Path);
+                File.WriteAllText(editedFile, "local edit");
+                return editedFile;
+            }
         }
 
         /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>
@@ -343,8 +716,8 @@ namespace pyRevitLabs.Common.Tests {
                 CommitFile(upstream, name);
         }
 
-        private static Commit CommitFile(Repository repo, string name) {
-            File.WriteAllText(Path.Combine(repo.Info.WorkingDirectory, name + ".txt"), name);
+        private static Commit CommitFile(Repository repo, string name, string? content = null) {
+            File.WriteAllText(Path.Combine(repo.Info.WorkingDirectory, name + ".txt"), content ?? name);
             Commands.Stage(repo, name + ".txt");
             var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
             return repo.Commit(name, author, author);

@@ -29,7 +29,7 @@ import time
 import tokenize
 import traceback
 import types
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from itertools import compress
 
 try:
@@ -92,41 +92,87 @@ class RunTimedOut(BaseException):
 
 
 class _CappedOutput(StringIO):
-    """Captured stdout/stderr that keeps only the first ``limit`` characters.
+    """Captured stdout/stderr that keeps the start and the end of the output.
+
+    Keeps the first ``head`` and the last ``tail`` characters written and drops
+    what lies between as it is written, so printing without limit holds a
+    bounded amount of memory.
 
     Invariant:
-        Keeps one character past the host's 64 KB output cap
-        (``AgentRunService.MaxOutputChars``), so the host still sees the
-        output as truncated; anything later is dropped as it is written.
+        The runner sizes ``head`` and ``tail`` to one character past the host's
+        64 KB output cap (``AgentRunService.MaxOutputChars``), so the host still
+        sees long output as truncated and keeps both of its ends. ``truncate``
+        can shrink output with a dropped middle to below that cap, so the runner
+        also reports the gap from :meth:`read_with_gap` to the host.
 
     Note:
-        The limit counts every character ever written and none is given
-        back: ``truncate`` shrinks the buffer but frees no room, and
-        ``seek`` is neutralised because writes always append, so a print
-        after the limit was reached is dropped even after ``truncate(0)``.
+        The head limit counts every character ever written and none is given
+        back: ``truncate`` shrinks what is kept, head and tail together, but
+        frees no room, and ``seek`` is neutralised because writes always append.
+        The lock must stay reentrant and the tail empty while
+        ``StringIO.truncate`` runs: IronPython 2.7's calls ``getvalue``.
         ``writelines`` must stay defined here: IronPython 3.4's StringIO
         implements it in .NET without calling an overridden ``write``, and
         ``sys.stdout.writelines`` then raises ``TypeError``.
     """
 
-    def __init__(self, limit):
+    def __init__(self, head, tail=0):
         StringIO.__init__(self)
-        self._room = limit
+        self._room = head
         self._end = 0
-        self._lock = threading.Lock()
+        self._tail = deque()
+        self._tail_limit = tail
+        self._tail_length = 0
+        self._tail_dropped = False
+        self._lock = threading.RLock()
 
     def write(self, text):
         if PY2 and not isinstance(text, _TEXT_TYPES):
             text = str(text)
         with self._lock:
+            past_head = text
             if self._room > 0:
                 kept = text[: self._room]
+                past_head = text[len(kept) :]
                 self._room -= len(kept)
                 if StringIO.tell(self) != self._end:
                     StringIO.seek(self, self._end)
                 StringIO.write(self, kept)
                 self._end += len(kept)
+            if past_head and self._tail_limit:
+                self._keep_tail(past_head)
         return len(text)
+
+    def _keep_tail(self, text):
+        if len(text) > self._tail_limit:
+            self._tail_dropped = True
+        text = text[-self._tail_limit :]
+        self._tail.append(text)
+        self._tail_length += len(text)
+        while self._tail_length - len(self._tail[0]) >= self._tail_limit:
+            self._tail_length -= len(self._tail.popleft())
+            self._tail_dropped = True
+
+    def _has_gap(self):
+        return self._tail_dropped or self._tail_length > self._tail_limit
+
+    def read_with_gap(self):
+        """Captured text and the part of it in front of the dropped middle.
+
+        Returns:
+            tuple: ``getvalue()`` and that part, or ``None`` in its place when
+                nothing is missing, both read under one lock.
+        """
+        with self._lock:
+            before_gap = StringIO.getvalue(self) if self._has_gap() else None
+            return self.getvalue(), before_gap
+
+    def getvalue(self):
+        with self._lock:
+            head = StringIO.getvalue(self)
+            if not self._tail:
+                return head
+            return head + "".join(self._tail)[-self._tail_limit :]
 
     def writelines(self, lines):
         for line in lines:
@@ -134,11 +180,25 @@ class _CappedOutput(StringIO):
 
     def truncate(self, size=None):
         with self._lock:
+            tail = "".join(self._tail)[-self._tail_limit :] if self._tail else ""
             if size is None:
                 size = StringIO.tell(self)
-            result = StringIO.truncate(self, size)
-            self._end = min(self._end, size)
-            return result
+                if size == self._end:
+                    size += len(tail)
+            kept_tail = tail
+            has_gap = self._has_gap()
+            self._tail.clear()
+            self._tail_length = 0
+            try:
+                result = StringIO.truncate(self, min(size, self._end))
+                kept_tail = tail[: max(size - self._end, 0)]
+                self._end = min(self._end, size)
+                has_gap = has_gap and bool(kept_tail)
+            finally:
+                if kept_tail:
+                    self._keep_tail(kept_tail)
+                self._tail_dropped = has_gap
+            return result if result is None else size
 
 
 class _NarrowBroadHandlers(ast.NodeTransformer):
@@ -1191,6 +1251,14 @@ def _finish_and_stop_watchdog(state):
             pass
 
 
+def _report_output(context, captured):
+    output, before_gap = captured.read_with_gap()
+    context.SetOutput(output)
+    set_gap = getattr(context, "SetOutputGap", None)
+    if before_gap is not None and set_gap is not None:
+        set_gap(before_gap)
+
+
 def run(context):
     """Execute ``context.Source`` and report the outcome on ``context``.
 
@@ -1262,7 +1330,7 @@ def run(context):
         _source_lines(source),
         SOURCE_NAME,
     )
-    captured = _CappedOutput(_MAX_OUTPUT_CHARS + 1)
+    captured = _CappedOutput(_MAX_OUTPUT_CHARS // 2, _MAX_OUTPUT_CHARS // 2 + 1)
     saved_stdout = sys.stdout
     saved_stderr = sys.stderr
     sys.stdout = captured
@@ -1434,7 +1502,7 @@ def run(context):
         sys.stdout = saved_stdout
         sys.stderr = saved_stderr
         _leave_workspace(context.Workspace, workspace)
-        context.SetOutput(captured.getvalue())
+        _report_output(context, captured)
         phases.lap("cleanup")
 
     if unresolved:
@@ -2226,6 +2294,9 @@ class _WarmUpContext(object):
         pass
 
     def SetOutput(self, text):
+        pass
+
+    def SetOutputGap(self, text_before_gap):
         pass
 
     def SetError(self, error_type, message, traceback_text):

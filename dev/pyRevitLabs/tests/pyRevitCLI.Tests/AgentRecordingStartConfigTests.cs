@@ -82,7 +82,7 @@ public class AgentRecordingStartConfigTests : IDisposable {
         PyRevitConfigStore.Reload();
         var read = Printed(() => PyRevitCLIAgentCmds.ConfigureRecordingStart(null));
 
-        Assert.Contains("confirm the prompt in Revit", set);
+        Assert.Contains("Revit then asks you to confirm", set);
         Assert.Equal("Recordings start: auto", read.Trim());
     }
 }

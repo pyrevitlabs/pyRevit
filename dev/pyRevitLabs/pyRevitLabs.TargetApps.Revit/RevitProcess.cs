@@ -10,6 +10,11 @@ namespace pyRevitLabs.TargetApps.Revit {
             _process = runningRevitProcess;
         }
 
+        internal RevitProcess(Process runningRevitProcess, RevitProduct revitProduct) : this(runningRevitProcess) {
+            _revitProduct = revitProduct;
+            _revitProductResolved = true;
+        }
+
         public static bool IsRevitProcess(Process runningProcess) {
             if (runningProcess.ProcessName.ToLower() == "revit")
                 return true;

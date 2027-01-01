@@ -13,6 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 EVENTS_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "revit", "events.py")
@@ -205,6 +207,9 @@ class _Logger:
     def error(self, message, *args, **kwargs):
         self.errors.append(message % args if args else message)
         self.exc_infos.append(kwargs.get("exc_info"))
+
+    def debug(self, message, *args):
+        pass
 
 
 class _EventHandlerFactory:
@@ -644,6 +649,27 @@ class ExecuteInRevitContextTests(unittest.TestCase):
 
         self.assertEqual(["ExternalEvent error: boom"], self.logger.errors)
         self.assertEqual([True], self.logger.exc_infos)
+
+    @pytest.mark.regression
+    def test_failing_callback_is_printed_to_the_scheduling_output(self):
+        """The output window is opened before the error is logged (#4381)."""
+        printed = []
+        self.events._scheduling_output = lambda: types.SimpleNamespace(
+            print_md=printed.append
+        )
+        self.logger.error = lambda message, *args, **kwargs: printed.append(
+            message % args
+        )
+
+        def commit_value():
+            raise ValueError("boom")
+
+        self.events.execute_in_revit_context(commit_value)
+        self.queue.execute()
+
+        self.assertEqual(
+            ["**Error in** `commit_value`", "ExternalEvent error: boom"], printed
+        )
 
 
 class EventsImportEnvironmentTests(unittest.TestCase):

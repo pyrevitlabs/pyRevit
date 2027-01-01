@@ -44,7 +44,9 @@ from pyrevit.revit import units, ui
 | Non-rectangular walls | `create.create_profile_wall(points)` from an outline in the wall's vertical plane |
 | Doors, windows, furniture, columns | `create.place_hosted_instance`, `create.place_family_instance`, `create.create_column` |
 | Views | `create.create_plan_view`, `create_model_3d_view`, `create_section_view`, `create_elevation_view` |
-| Drawings | `query.get_face_references(element, direction)`, `create.create_dimension`, `create.tag_elements`, `create.create_room_tags`, `create.create_schedule`, `create.create_sheet`, `create.place_on_sheet` |
+| Drawings | `query.get_face_references(element, direction)`, `create.create_dimension`, `create.tag_elements`, `create.create_room_tags`, `create.create_schedule`, `create.create_sheet`, `create.place_on_sheet`, `create.create_text_note`, `create.create_swatch_region` |
+| Detail symbols (grouped detail curves, filled regions, text) | `create.create_detail_group_type(element_ids, name)`, then `create.place_detail_group(master_group, view, point)` |
+| Workshared models | `query.is_workshared_with_central(doc)`, `query.get_checkout_status(element)` |
 | View framing and visibility | `update.set_section_box`, `update.orient_3d_view`, `update.set_3d_view_camera`, `update.crop_view_to_elements`, `update.set_crop_region`, `update.hide_non_model_categories`, `update.hide_categories` |
 | Family content (family documents; see `family-geometry`) | `create.create_reference_plane`, `query.get_reference_plane`, `create.create_labelled_dimension`, `create.align_faces_to_planes`, `create.load_family_document`, `update.set_formula` |
 | Navigation | `ui.request_view_change(view)`, `ui.zoom_to_elements(elements)`, `ui.zoom_fit()` |

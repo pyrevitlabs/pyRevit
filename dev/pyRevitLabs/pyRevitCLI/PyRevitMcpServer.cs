@@ -1135,6 +1135,52 @@ namespace pyRevitCLI {
                         }),
                     LookupRevitApi),
 
+                new McpTool("create_project", readOnly: false, destructive: false, new[] { "path", "title" },
+                    () => ("Create a new Revit project from a template, save it to 'path' and open it as the active document. "
+                        + "Use it when no model is open, or the task starts from scratch. The user's policy decides: readonly refuses, ask prompts the user, auto proceeds. "
+                        + "Never overwrites a file. Returns the new context, like get_context; without a session, only the opened document and the session state.",
+                        new JObject {
+                            ["path"] = new JObject { ["type"] = "string", ["description"] = "Absolute path of the .rvt file to create. It must not exist and its folder must." },
+                            ["template"] = new JObject { ["type"] = "string", ["description"] = "Path of the .rte template. Defaults to Revit's default project template." },
+                            ["title"] = TitleProperty(),
+                            ["reason"] = ReasonProperty(),
+                            ["revit"] = RevitProperty(),
+                        }),
+                    arguments => CallRevit(arguments, "create_project", WithTitle(arguments, new JObject {
+                        ["path"] = arguments["path"],
+                        ["template"] = arguments["template"],
+                    }))),
+
+                new McpTool("create_family", readOnly: false, destructive: false, new[] { "path", "title" },
+                    () => ("Create a new Revit family from a family template, save it to 'path' and open it as the active document. "
+                        + "Use it to start a family from scratch; open an existing one with open_document. The user's policy decides: readonly refuses, ask prompts the user, auto proceeds. "
+                        + "Never overwrites a file. Returns the new context, like get_context; without a session, only the opened document and the session state.",
+                        new JObject {
+                            ["path"] = new JObject { ["type"] = "string", ["description"] = "Absolute path of the .rfa file to create. It must not exist and its folder must." },
+                            ["template"] = new JObject { ["type"] = "string", ["description"] = "Path of the .rft family template. Defaults to the Generic Model template in Revit's family template folder; the error says what was searched when there is none." },
+                            ["title"] = TitleProperty(),
+                            ["reason"] = ReasonProperty(),
+                            ["revit"] = RevitProperty(),
+                        }),
+                    arguments => CallRevit(arguments, "create_family", WithTitle(arguments, new JObject {
+                        ["path"] = arguments["path"],
+                        ["template"] = arguments["template"],
+                    }))),
+
+                new McpTool("open_document", readOnly: false, destructive: false, new[] { "path", "title" },
+                    () => ("Open an existing .rvt project or .rfa family from 'path' and make it the active document, or activate it when it is already open. "
+                        + "Workshared projects are refused: the user opens those in Revit with Create New Local. The user's policy decides: readonly refuses, ask prompts the user, auto proceeds. "
+                        + "A document opened here joins the agent session, if there is one. Returns the new context, like get_context; without a session, only the opened document and the session state.",
+                        new JObject {
+                            ["path"] = new JObject { ["type"] = "string", ["description"] = "Absolute path of an existing .rvt or .rfa file." },
+                            ["title"] = TitleProperty(),
+                            ["reason"] = ReasonProperty(),
+                            ["revit"] = RevitProperty(),
+                        }),
+                    arguments => CallRevit(arguments, "open_document", WithTitle(arguments, new JObject {
+                        ["path"] = arguments["path"],
+                    }))),
+
                 new McpTool("show_elements", readOnly: false, destructive: false, new[] { "title", "document" },
                     () => ("Show elements to the user in the active view, without an approval prompt and without changing model elements: "
                         + "select them, temporarily isolate or hide them (Revit's temporary hide/isolate), or reset that mode. "

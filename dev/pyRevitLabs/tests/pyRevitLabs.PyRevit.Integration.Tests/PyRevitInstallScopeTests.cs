@@ -421,6 +421,68 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(active.IsReadOnly, Is.False);
         }
 
+        /// <summary>
+        /// Regression for #4578: when the main config is missing and only a tool's settings file is there, pyRevit
+        /// creates a new default config and leaves the tool's file alone.
+        /// </summary>
+        [TestCase("pyRevit_filterlegend.ini")]
+        [TestCase("PYREVIT_FilterLegend.INI")]
+        [Category("Regression")]
+        public void GetActiveConfig_PerUser_OnlyToolSettingsFile_CreatesDefaultConfig(string toolFileName) {
+            Directory.CreateDirectory(PyRevitLabsConsts.PyRevitPath);
+            string toolSettings = Path.Combine(PyRevitLabsConsts.PyRevitPath, toolFileName);
+            File.WriteAllText(toolSettings, "[filterlegend]\r\n");
+            string userConfig = Path.Combine(
+                PyRevitLabsConsts.PyRevitPath, PyRevitLabsConsts.DefaultConfigsFileName);
+
+            Assert.That(PyRevitConfigPaths.UserConfigFilePath, Is.EqualTo(userConfig));
+            var active = PyRevitInstallScope.GetActiveConfig();
+
+            Assert.That(active.ConfigPath, Is.EqualTo(userConfig));
+            Assert.That(active.IsReadOnly, Is.False);
+            Assert.That(File.Exists(userConfig), Is.True);
+            Assert.That(File.ReadAllText(toolSettings), Is.EqualTo("[filterlegend]\r\n"));
+        }
+
+        /// <summary>
+        /// Regression for #4578: a custom-named user config is used even when a tool's settings file sorts before it.
+        /// Runs in Turkish, where a culture-sensitive match would not find "config" in "CONFIG".
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        [SetCulture("tr-TR")]
+        public void GetActiveConfig_PerUser_CustomConfigBesideToolSettingsFile_UsesCustomConfig() {
+            Directory.CreateDirectory(PyRevitLabsConsts.PyRevitPath);
+            File.WriteAllText(Path.Combine(PyRevitLabsConsts.PyRevitPath, "pyRevit_filterlegend.ini"), "[filterlegend]\r\n");
+            string customConfig = Path.Combine(PyRevitLabsConsts.PyRevitPath, "pyRevit_OFFICE_CONFIG.ini");
+            File.WriteAllText(customConfig, "[core]\r\n");
+
+            Assert.That(PyRevitInstallScope.GetActiveConfig().ConfigPath, Is.EqualTo(customConfig));
+        }
+
+        /// <summary>
+        /// Regression for #4578: only the user folder holds tool settings files, so a locked machine config named like
+        /// one still locks the session.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void GetActiveConfig_LockedMachineConfigNamedLikeAToolFile_IsReadOnlyMachineConfig() {
+            Directory.CreateDirectory(PyRevitLabsConsts.PyRevitProgramDataPath);
+            string machineConfig = Path.Combine(PyRevitLabsConsts.PyRevitProgramDataPath, "pyRevit_office.ini");
+            File.WriteAllText(machineConfig, "[core]\r\n");
+            File.SetAttributes(machineConfig, FileAttributes.ReadOnly);
+            try {
+                var active = PyRevitInstallScope.GetActiveConfig();
+
+                Assert.That(active.ConfigPath, Is.EqualTo(machineConfig));
+                Assert.That(active.IsMachineConfig, Is.True);
+                Assert.That(active.IsReadOnly, Is.True);
+            }
+            finally {
+                File.SetAttributes(machineConfig, FileAttributes.Normal);
+            }
+        }
+
         /// <summary>Loading the config in an elevated all-users install merges the user config's clones and extension sections into the machine config.</summary>
         [Test]
         public void MigrateSplitAdminConfig_MergesClonesAndExtensionSections() {

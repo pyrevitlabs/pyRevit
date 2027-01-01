@@ -35,4 +35,4 @@ Cancelling the CSV file picker or the folder picker keeps the previous setup.
 
 !!! note
 
-    Run the setup before the first Audit All run. Without it the check has no list of critical warnings to compare with, and it stops with an error in the output window as soon as the model has a warning.
+    Run the setup before the first Audit All run. Without it the check has no list of critical warnings, so it counts none as critical and says so below the report.

@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
 # pylint: disable=import-error,invalid-name,broad-except,superfluous-parens
-import os.path as op
-
 from pyrevit import forms, script
 from pyrevit.coreutils import applocales, escape_for_output
 from pyrevit.revit import bim360
@@ -42,17 +40,6 @@ def collect_cache_models():
     return sorted(cache_models, key=lambda cache_model: cache_model.name)
 
 
-def is_cleared(cache_model):
-    return not any(
-        op.exists(path)
-        for path in (
-            cache_model.model_path,
-            cache_model.model_backup_path,
-            cache_model.central_cache_model_path,
-        )
-    )
-
-
 def main():
     cache_models = collect_cache_models()
     if not cache_models:
@@ -71,15 +58,13 @@ def main():
     for cache_model_item in selected_cmodels:
         cache_model = cache_model_item.item
         logger.debug("Deleting %s", cache_model)
-        bim360.clear_model_cache(cache_model)
+        leftovers = bim360.clear_model_cache(cache_model)
         rows.append(
             [
                 escape_for_output(cache_model.project),
                 escape_for_output(cache_model.product),
                 _t("yes") if cache_model_item.linked else "",
-                _t("result_deleted")
-                if is_cleared(cache_model)
-                else _t("result_not_deleted"),
+                _t("result_not_deleted") if leftovers else _t("result_deleted"),
             ]
         )
 
