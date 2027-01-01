@@ -295,11 +295,24 @@ def restore_session():
 
 
 def key_of(path):
-    """Return the key get_context gives the open document saved at ``path``."""
+    """Return the key get_context gives the open document saved at ``path``.
+
+    Note:
+        get_context gives a path only for documents in the session, so a document outside
+        it is found by its title, the file name without its extension.
+    """
     wanted = op.normcase(op.normpath(path))
-    for document in request("get_context")["open_documents"]:
-        if document["path"] and op.normcase(op.normpath(document["path"])) == wanted:
+    documents = request("get_context")["open_documents"]
+    for document in documents:
+        if (
+            document.get("path")
+            and op.normcase(op.normpath(document["path"])) == wanted
+        ):
             return document["key"]
+    title = op.splitext(op.basename(path))[0]
+    titled = [document for document in documents if document["title"] == title]
+    if len(titled) == 1:
+        return titled[0]["key"]
     raise AssertionError("{} is not open".format(path))
 
 

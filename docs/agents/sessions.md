@@ -56,8 +56,8 @@ pyRevit's non-public state through reflection can also write the session's state
 entry at all. Connect only agents you trust.
 
 While a document outside the session, or none, is active, the panel says so, and `get_context`
-names an active document outside the session without its view, selection or levels. Agents still work in the session's
-documents by their keys; only `show_elements` and `capture_view` need the
+names an active document outside the session without its path, view, selection or levels. Agents still work in the session's
+documents by their keys; only `show_elements`, `navigate_revit_link` and `capture_view` need the
 document to be active, and get `wrong_document` until the user switches to it.
 
 **Record** starts a [recording](records.md#recorder) and **Stop recording** ends it, with or without a
@@ -85,7 +85,7 @@ session requests always pass.
 | `paused_by_agent` | An agent paused it, with `pyrevit agent session pause` or from code in a run | Tell the user; only they can resume it |
 | `document_not_in_session` | The request names a document outside the session, or names none while one outside it is active | Work in the session's documents, or ask the user to add the document in the agent panel |
 | `unknown_document` | No open document has the key: it was closed, or the key is wrong | Call `get_context` for the open documents' keys, and drop ids from a closed document |
-| `wrong_document` | `show_elements` or `capture_view` names a document that isn't active | Ask the user to switch to it. A document with no window, such as a family an agent opened, can't be switched to: read or change it with a run instead, as the message says |
+| `wrong_document` | `show_elements`, `navigate_revit_link` or `capture_view` names a document that isn't active | Ask the user to switch to it. A document with no window, such as a family an agent opened, can't be switched to: read or change it with a run instead, as the message says |
 | `session_locked` | Something other than the agent panel tried to start or resume the session or add a document to it, code in an agent run tried to take a document out, or an agent tried to end it while sessions start automatically | Nothing; an agent can't loosen its own session. Pause it to stop |
 
 When the user changed a document in the session, the view or the selection since the agent's

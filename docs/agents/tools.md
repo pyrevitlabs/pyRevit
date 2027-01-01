@@ -8,7 +8,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 
 - `list_revit_instances` lists running Revit sessions with the agent host, each one's agent session state, and `busy` when the session is serving another call.
 - `request_session` opens the agent panel with the `reason` (at most 300 characters), at most once a minute. Only the user can start the session.
-- `get_context` reports the agent policy and whether an administrator set it, `reckless: true` when [reckless mode](approval.md#reckless-mode) is on, and `scripting` (the engine and Python version scripts run on). The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one, and a key from an earlier Revit session is refused with `unknown_document`. The active view, selection and levels are null when the active document isn't in the session, which `document.in_session` says.
+- `get_context` reports the agent policy and whether an administrator set it, `reckless: true` when [reckless mode](approval.md#reckless-mode) is on, and `scripting` (the engine and Python version scripts run on). The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one, and a key from an earlier Revit session is refused with `unknown_document`. The active view, selection and levels are null when the active document isn't in the session, which `document.in_session` says. A document's file `path` is given only for documents in the session and the models linked into them, even when a linked model shows `in_session: false`; the other open documents are listed without it.
 - `get_skill` and `list_skills` serve the guidance described under [Skills](skills.md#skills); the server's instructions tell agents which skill to read first.
 
 ### Reading the model
@@ -76,7 +76,8 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 `document`: a key from `get_context`. All of them require it, except `run_query` while no document is open (see below). Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
 `unknown_document`. A title or path is not a key and is refused the same way; when it
-names exactly one open document, the message gives that document's key. The CLI's `pyrevit agent run` takes `--document` and works in the active
+names exactly one open document, the message gives that document's key. A path gets that hint
+only for a document in the session, or in the one about to start automatically. The CLI's `pyrevit agent run` takes `--document` and works in the active
 document without it.
 
 While no document is open, `run_query` also runs without `document`: the script's `doc` and
@@ -212,6 +213,7 @@ function they mark.
 `inspect_elements` returns an element `link` with a destination, document reference (its
 `key`, title and path) and element ids. Pass that object to `navigate_revit_link` to select,
 zoom to, isolate or temporarily hide the same elements. The Revit host checks that the link's
-document is still open and is the active document immediately before presenting elements. If the document has closed or changed, it returns `stale_link`; activate the
+document is still open and is the active document immediately before presenting elements. If the document isn't the active one, it returns `wrong_document`; if it has
+closed, `unknown_document`; and if the link doesn't match the document, `stale_link`. Activate the
 intended document and inspect the elements again. Navigation only uses the fixed presentation
 operation and never executes a command or changes model elements.

@@ -227,6 +227,41 @@ class ShowTests(TestCase):
             scratch.activate(scratch.project_path)
         self.assertEqual("wrong_document", raised.exception.code)
 
+    def test_show_does_not_confirm_the_path_of_a_document_outside_the_session(self):
+        """Regression for #4518: a link with a right or a wrong path gets the same refusal."""
+        scratch = harness.session()
+        key = harness.key_of(scratch.project_path)
+        refusals = []
+        try:
+            scratch.activate(scratch.other_path)
+            for path in (scratch.other_path, scratch.other_path + ".wrong"):
+                with self.assertRaises(AgentRequestError) as raised:
+                    request(
+                        "show",
+                        action="select",
+                        ids=scratch.wall_ids[:1],
+                        document=key,
+                        link_document={"path": path},
+                    )
+                refusals.append((raised.exception.code, raised.exception.message))
+        finally:
+            scratch.activate(scratch.project_path)
+        self.assertEqual("wrong_document", refusals[0][0])
+        self.assertEqual(refusals[0], refusals[1])
+
+    def test_show_refuses_a_link_that_does_not_match_its_document(self):
+        """A link whose path isn't the active document's is refused as stale."""
+        scratch = harness.session()
+        with self.assertRaises(AgentRequestError) as raised:
+            request(
+                "show",
+                action="select",
+                ids=scratch.wall_ids[:1],
+                document=harness.key_of(scratch.project_path),
+                link_document={"path": scratch.project_path + ".wrong"},
+            )
+        self.assertEqual("stale_link", raised.exception.code)
+
 
 class CaptureTests(TestCase):
     """The capture request."""

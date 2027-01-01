@@ -7,8 +7,11 @@ project before the modules run. Every test here restores that session when it en
 TEST_ENVIRONMENT = "Revit"
 TEST_LEVEL = "Integration"
 
+import os.path as op
+
 import agent_harness as harness
 from agent_harness import AgentRequestError, TestCase
+from pyrevit import DB, revit
 
 SELF_GRANT_SCRIPT = (
     "from System import Array, Object\n"
@@ -156,6 +159,44 @@ class SessionTests(TestCase):
         self.assertIn(scratch.project.Title, harness.session_titles())
         self.assertIn(scratch.other.Title, harness.session_titles())
 
+    def test_get_context_gives_a_path_only_for_documents_in_the_session(self):
+        """Regression for #4518: a document outside the session is listed without its path."""
+        scratch = harness.session()
+        documents = dict(
+            (document["title"], document)
+            for document in harness.request("get_context")["open_documents"]
+        )
+        inside = documents[scratch.project.Title]
+        outside = documents[scratch.other.Title]
+        self.assertTrue(inside["in_session"])
+        self.assertIn("path", inside)
+        self.assertFalse(outside["in_session"])
+        self.assertNotIn("path", outside)
+
+    def test_get_context_gives_the_path_of_a_model_linked_into_the_session(self):
+        """A linked model is outside the session, but its host in the session shows its path."""
+        scratch = harness.session()
+        path = scratch.create_extra("agent-test-linked.rvt")
+        with revit.Transaction("Agent test link", doc=scratch.project):
+            link_type_id = DB.RevitLinkType.Create(
+                scratch.project,
+                DB.ModelPathUtils.ConvertUserVisiblePathToModelPath(path),
+                DB.RevitLinkOptions(False),
+            ).ElementId
+            DB.RevitLinkInstance.Create(scratch.project, link_type_id)
+        try:
+            [linked] = [
+                document
+                for document in harness.request("get_context")["open_documents"]
+                if document["title"] == "agent-test-linked"
+            ]
+        finally:
+            with revit.Transaction("Agent test cleanup", doc=scratch.project):
+                scratch.project.Delete(link_type_id)
+        self.assertTrue(linked["linked"])
+        self.assertFalse(linked["in_session"])
+        self.assertEqual(op.normcase(path), op.normcase(linked["path"]))
+
     def test_a_request_for_another_document_is_refused(self):
         """A run named for, or defaulting to, a document outside the session is refused."""
         scratch = harness.session()
@@ -277,6 +318,20 @@ class SessionTests(TestCase):
             harness.run("result = 1", document="doc-0")
         self.assertEqual("unknown_document", raised.exception.code)
         self.assertIn("get_context", raised.exception.message)
+
+    def test_a_path_gets_a_key_hint_only_when_the_session_covers_its_document(self):
+        """Regression for #4518: a guessed path doesn't confirm a document outside the session."""
+        path = harness.session().other_path
+        with self.assertRaises(AgentRequestError) as outside:
+            harness.run("result = 1", document=path)
+        harness.end_session()
+        harness.set_session_start("auto")
+        with self.assertRaises(AgentRequestError) as before_automatic_start:
+            harness.run("result = 1", document=path)
+        self.assertEqual("unknown_document", outside.exception.code)
+        self.assertNotIn("isn't a document key", outside.exception.message)
+        self.assertEqual("unknown_document", before_automatic_start.exception.code)
+        self.assertIn("isn't a document key", before_automatic_start.exception.message)
 
     def test_while_sessions_start_automatically_nothing_can_end_the_session(self):
         """Ending it would only let the next request start another, so pause is the stop."""
