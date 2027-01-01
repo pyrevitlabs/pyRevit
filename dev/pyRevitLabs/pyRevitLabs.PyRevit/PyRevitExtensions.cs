@@ -770,8 +770,8 @@ namespace pyRevitLabs.PyRevit {
         /// Credentials for a private repository. Without them, the credential stored for the extension is used.
         /// </param>
         /// <exception cref="PyRevitException">
-        /// The extension is not on a branch that tracks a remote branch, the remote could not be reached, or the
-        /// credentials were refused.
+        /// The extension is not on a branch that tracks a remote branch or is a shallow clone, the remote could not be
+        /// reached, or the credentials were refused.
         /// </exception>
         public static UpdateCheckResult CheckExtensionUpdate(PyRevitExtension ext, GitInstallerCredentials credentials = null) {
             _logger.Debug("Checking extension \"{0}\" for updates", ext.Name);

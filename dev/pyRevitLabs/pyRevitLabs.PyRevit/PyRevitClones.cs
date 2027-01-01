@@ -833,9 +833,9 @@ namespace pyRevitLabs.PyRevit {
         /// deploys an archive clone again.
         /// </summary>
         /// <exception cref="PyRevitException">
-        /// The git clone is not on a branch that tracks a remote branch, the remote can't be reached or no longer
-        /// has the branch, or the commits conflict, or the update failed. <see cref="GitInstaller.ForcedUpdate"/>
-        /// says when uncommitted edits are kept.
+        /// The git clone is not on a branch that tracks a remote branch or is a shallow clone, the remote can't be
+        /// reached or no longer has the branch, or the commits conflict, or the update failed.
+        /// <see cref="GitInstaller.ForcedUpdate"/> says when uncommitted edits are kept.
         /// </exception>
         public static void Update(PyRevitClone clone, GitInstallerCredentials credentials, bool skipBin = false) {
             // current user config
@@ -1052,9 +1052,13 @@ namespace pyRevitLabs.PyRevit {
 
         private static string WhyUpdateRefuses(string clonePath) {
             try {
-                return !GitInstaller.IsValidRepo(clonePath) || GitInstaller.HasConfiguredUpstream(clonePath)
-                    ? null
-                    : "it is not on a branch that tracks a remote branch";
+                if (!GitInstaller.IsValidRepo(clonePath))
+                    return null;
+                if (!GitInstaller.HasConfiguredUpstream(clonePath))
+                    return "it is not on a branch that tracks a remote branch";
+                return GitInstaller.IsShallowClone(clonePath)
+                    ? "it is a shallow clone, which \"git fetch --unshallow\" in that folder completes"
+                    : null;
             }
             catch (Exception ex) {
                 return string.Format("its git data can not be read ({0})", ex.Message);
