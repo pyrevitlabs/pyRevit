@@ -244,12 +244,11 @@ def get_updates(repo_info):
 
         except libgit.PyRevitGitAuthenticationError as auth_err:
             logger.warning(
-                "Can not login to %s to check for updates: %s | %s",
-                remote.Name,
+                "Can not login to git repository to check for updates: %s | %s",
                 repo_info.directory,
                 auth_err.msg,
             )
-            continue
+            return False
 
         except credentials.PyRevitCredentialUnavailable as cred_err:
             # Not a network problem and not a "no updates" answer: the token is
