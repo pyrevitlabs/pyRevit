@@ -183,7 +183,7 @@ python dev/scripts/compare_perf_logs.py --a previous-1.log previous-2.log --b ca
 - It removes the launch directory when Revit exits. That directory holds the session's config folder, so settings changed in the session are lost.
 - It sets `PYREVIT_PATH_OVERRIDE` for the session. The loader builds the assembly cache path and the runtime log path from the Windows `ApplicationData` folder and not from that variable, while `pyrevit caches clear` follows the variable when it is set. By the source, the assembly cache and the runtime log of an isolated session are therefore in `%APPDATA%\pyRevit\<year>`, and `pyrevit caches clear` run with the variable set clears the override folder instead. This has not been confirmed in a live isolated session. To be safe, take the log from `%APPDATA%\pyRevit\<year>` by the process id that `pyrevit launch` prints, and run `pyrevit caches clear` in a shell where `PYREVIT_PATH_OVERRIDE` is not set.
 - On the first load of a Revit process, a background task (`CleanupAppDataFolder`) deletes the files named `pyRevit_<year>_<pid>_*` in `%APPDATA%\pyRevit\<year>` whose process id is not a running process of that Revit executable name. The runtime log has that name form. The task has no condition on other Revit processes and keeps the files of running ones. This has not been confirmed in a live session. Copy the log after `Session loaded` appears and before the next Revit starts.
-- The launched session starts from the seeded config, so `[core] filelogging = true` has to be in the config the launch seeds from, and both versions need the same extension settings there.
+- The launched session starts from the seeded config, so both versions need the same extension settings there. `--filelogging` turns the runtime log on in the session's own config. For a build whose CLI lacks the option, or a session that loads the machine config, set `[core] filelogging = true` in the config the launch uses and leave the option out: the launch refuses it for a session that loads the machine config.
 
 #### Results template
 
@@ -304,7 +304,7 @@ Every other finding is either fixed, or listed as a known issue in the release n
 
 ## Draft release and after publishing
 
-Pushing the tag builds the artifacts that users download. Check them before publishing the draft release. Publishing the release is what triggers the Chocolatey push and the Winget submission, so a failed check is the last chance to hold both back.
+Pushing the tag builds the artifacts that users download. Check them before publishing the draft release. Publishing the release is what triggers the Chocolatey push, the Winget submission and the comments on the linked issues, so a failed check is the last chance to hold them back.
 
 | Check | Passed when |
 |---|---|
@@ -317,6 +317,7 @@ After publishing:
 |---|---|
 | `pyrevit clone <name> --branch=v<version>` | The clone gets its binaries |
 | `Update Winget manifests` and `Push Chocolatey packages` workflows | Both ran, and the `pyrevit` and `pyrevit-cli` versions are listed on Chocolatey (pending moderation counts) |
+| `Notify issues of a release` workflow | It ran without an error, and an issue that this release fixes has the comment |
 | Documentation site, published by the tag push | The version selector lists the `X.Y` of the release, and its pages, and `/latest/` for the highest release, show the released state. A green `pyRevitDocsCI` run does not prove it: the run also ends green when it skips the deploy |
 | `docs` branch, for the highest release | Brought up to the tag through a pull request into `docs`, so that later documentation fixes are published for this release. `docs` builds from its own sources into the folder its `pyrevitlib/pyrevit/version` names. Apart from documentation changes made after the tag, `git diff v<version> origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs` is empty |
 | `develop` | Carries the next version (see [Post-release](ci-cd.md#post-release)) |

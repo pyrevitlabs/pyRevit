@@ -52,6 +52,11 @@ namespace pyRevitCLI {
         public bool PerLaunch { get; set; }
 
         /// <summary>
+        /// The session's runtime log, which exists only while file logging is on; null when the host did not record it.
+        /// </summary>
+        public string LogFile { get; set; }
+
+        /// <summary>
         /// Replaces the clone commit and binary fields recorded at startup with the live ones from a
         /// <c>ping</c> answered with <c>identity</c>. A host that does not send them keeps the recorded values.
         /// </summary>
@@ -300,6 +305,7 @@ namespace pyRevitCLI {
                         Branch = data.Value<string>("branch"),
                         ConfigRoot = data.Value<string>("config_root"),
                         PerLaunch = data.Value<bool?>("per_launch") ?? false,
+                        LogFile = data.Value<string>("log_file"),
                     };
                     var liveness = GetLiveness(instance);
                     if (liveness == InstanceLiveness.Live || (liveness == InstanceLiveness.Uncertain && HasPipe(instance)))

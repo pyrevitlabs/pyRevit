@@ -318,11 +318,15 @@ public class McpRunResultsTests {
 
         [Fact]
         public void OutputIsCutByBytesWithoutSplittingACharacter() {
-            var output = new string('\u6587', 2730) + "\U0001F6AA" + new string('b', 100);
+            var output = new string('\u6587', 4000) + "\U0001F6AA" + new string('b', 100);
 
             var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["output"] = output }));
 
-            Assert.Equal(new string('\u6587', 2730), compact.Value<string>("output"));
+            var cut = compact.Value<string>("output");
+            var strictBytes = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true).GetByteCount(cut);
+            Assert.InRange(strictBytes, PyRevitMcpRunResults.MaxInlineOutputBytes - 8, PyRevitMcpRunResults.MaxInlineOutputBytes);
+            Assert.StartsWith("\u6587\u6587", cut);
+            Assert.EndsWith("\U0001F6AA" + new string('b', 100), cut);
             Assert.True(compact.Value<bool>("output_truncated"));
         }
 
@@ -367,6 +371,20 @@ public class McpRunResultsTests {
             Assert.Equal(PyRevitMcpRunResults.MaxInlineOutputBytes, compact.Value<string>("output").Length);
             Assert.True(compact.Value<bool>("output_truncated"));
             Assert.Contains("get_run", compact.Value<string>("output_note"));
+        }
+
+        /// <summary>
+        ///     Regression for #4548: the inline cut keeps the final line of the output.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void CutOutputKeepsTheLineAScriptPrintsLast() {
+            var output = "first line\n" + new string('x', PyRevitMcpRunResults.MaxInlineOutputBytes * 4) + "\nFINAL VERDICT";
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["output"] = output }));
+
+            Assert.StartsWith("first line\n", compact.Value<string>("output"));
+            Assert.EndsWith("\nFINAL VERDICT", compact.Value<string>("output"));
         }
 
         [Fact]

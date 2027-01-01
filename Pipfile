@@ -6,9 +6,9 @@ verify_ssl = true
 [dev-packages]
 pytest = "==9.2.0"
 pytest-cov = "==7.1.0"
-coverage = "==7.13.4"
+coverage = "==7.18.1"
 pre-commit = "*"
-ruff = "*"
+ruff = "==0.17.6"
 
 [packages]
 pyyaml = ">=6.0.4"
@@ -21,7 +21,7 @@ mkdocs-literate-nav = "*"
 mkdocs-exclude = "*"
 mkdocs-section-index = "*"
 mkdocs-material = "*"
-ruff = "*"
+ruff = "==0.17.6"
 
 [requires]
 python_version = "3.14"
