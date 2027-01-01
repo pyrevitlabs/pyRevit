@@ -685,6 +685,42 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo(ownCommit ? "own" : "first"));
         }
 
+        /// <summary>
+        /// Without a new commit the clone is not behind, but the update takes the removed commit away.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ACommitThatWasRemovedFromTheRemoteBranch_IsAnUpdate([Values] bool insideRevit) {
+            CommitToUpstream("removed");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            DropLastCommitOfUpstream();
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+            Assert.That((result.BehindBy, result.AheadBy), Is.EqualTo((0, 1)));
+            Assert.That(result.UpdateAvailable, Is.True);
+            Assert.That(GitInstaller.WasRemoteBranchRewritten(clonePath), Is.True);
+
+            if (insideRevit)
+                GitInstaller.FollowRewrittenBranch(clonePath);
+            else
+                GitInstaller.ForcedUpdate(clonePath, null);
+
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo("first"));
+            Assert.That(GitInstaller.CheckForUpdates(clonePath, null).UpdateAvailable, Is.False);
+            Assert.That(GitInstaller.WasRemoteBranchRewritten(clonePath), Is.False);
+        }
+
+        /// <summary>A commit that was never on the remote branch is not an update.</summary>
+        [Test]
+        public void AnOwnCommit_IsNoUpdate() {
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "own");
+
+            Assert.That(GitInstaller.CheckForUpdates(clonePath, null).UpdateAvailable, Is.False);
+            Assert.That(GitInstaller.WasRemoteBranchRewritten(clonePath), Is.False);
+        }
+
         /// <summary>What became of the shared file in the rewritten branch.</summary>
         public enum SharedFile {
             /// <summary>It has other content.</summary>

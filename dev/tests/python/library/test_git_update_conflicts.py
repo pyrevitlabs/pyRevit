@@ -50,8 +50,9 @@ class GitPullTests(unittest.TestCase):
         Args:
             status (str): result of the merge
             error (Exception): raised by the merge
-            moves (bool or str): what following a rewritten branch returns, or
-                "in the way" for a file that stops it
+            moves (bool or str): what following a rewritten branch returns,
+                "in the way" for a file that stops it, or "old DLL" for a
+                pyRevitLabs that can't follow one
             tracks (bool): whether the branch follows a remote branch
         """
         self.libgit = mock.MagicMock()
@@ -72,6 +73,7 @@ class GitPullTests(unittest.TestCase):
             PYREVIT_ROOT / "coreutils" / "git.py",
             (
                 "git_pull",
+                "_follow_rewritten_branch",
                 "_make_pull_options",
                 "_raise_if_shallow",
                 "PyRevitGitConflictError",
@@ -81,7 +83,9 @@ class GitPullTests(unittest.TestCase):
                 "RepoInfo": lambda repo: types.SimpleNamespace(repo=repo),
                 "get_repo": lambda directory: "reopened " + directory,
                 "labs": types.SimpleNamespace(
-                    Common=types.SimpleNamespace(
+                    Common=types.SimpleNamespace(GitInstaller=types.SimpleNamespace())
+                    if moves == "old DLL"
+                    else types.SimpleNamespace(
                         GitInstaller=types.SimpleNamespace(
                             FollowRewrittenBranch=follow
                         ),
@@ -146,6 +150,14 @@ class GitPullTests(unittest.TestCase):
         self.assertEqual(1, self.libgit.Commands.Fetch.call_count)
         self.assertEqual(0, self.repo.MergeFetchedRefs.call_count)
 
+    def test_an_older_dll_merges_as_before(self):
+        """An update inside Revit replaces pyrevitlib, but not the DLLs in bin."""
+        self.pull(moves="old DLL")
+        self.assertEqual(1, self.repo.MergeFetchedRefs.call_count)
+
+        with self.assertRaises(PyRevitException):
+            self.pull(moves="old DLL", error=RuntimeError("no network"))
+
     def test_a_file_in_the_way_of_the_rewritten_branch_is_a_conflict(self):
         """Only the user can move the file, so it is reported like a conflict."""
         with self.assertRaises(PyRevitException) as raised:
@@ -195,6 +207,74 @@ class UpdateRepoTests(unittest.TestCase):
             updater.update_repo(mock.MagicMock())
 
         logger.warning.assert_called_once_with("%s", "not updated")
+
+
+class RewrittenBranchCheckTests(unittest.TestCase):
+    """The check asks pyRevitLabs, if that one is recent enough."""
+
+    def check(self, installer):
+        """Ask whether the remote branch was rewritten."""
+        git = _load(
+            PYREVIT_ROOT / "coreutils" / "git.py",
+            ("was_remote_branch_rewritten",),
+            {
+                "labs": types.SimpleNamespace(
+                    Common=types.SimpleNamespace(GitInstaller=installer)
+                )
+            },
+        )
+        return git.was_remote_branch_rewritten(types.SimpleNamespace(directory="Tool"))
+
+    def test_the_answer_is_for_the_folder_of_the_repo(self):
+        """It is the same rule that the update follows."""
+        installer = types.SimpleNamespace(
+            WasRemoteBranchRewritten=lambda folder: folder == "Tool"
+        )
+        self.assertTrue(self.check(installer))
+
+    def test_an_older_dll_knows_no_rewritten_branch(self):
+        """Revit runs this at startup, where an error would hide other updates."""
+        self.assertFalse(self.check(types.SimpleNamespace()))
+
+
+class PendingUpdatesTests(unittest.TestCase):
+    """The Update icon shows when the update button has something to do."""
+
+    def has_pending_updates(self, behind, rewritten, fetched=True):
+        """Check a clone that is this many commits behind its remote branch."""
+        updater = _load(
+            PYREVIT_ROOT / "versionmgr" / "updater.py",
+            ("has_pending_updates",),
+            {
+                "get_updates": lambda repo_info: fetched,
+                "libgit": types.SimpleNamespace(
+                    compare_branch_heads=lambda repo_info: types.SimpleNamespace(
+                        BehindBy=behind
+                    ),
+                    was_remote_branch_rewritten=lambda repo_info: rewritten,
+                ),
+            },
+        )
+        return updater.has_pending_updates(types.SimpleNamespace())
+
+    def test_new_commits_are_an_update(self):
+        """This is the usual case."""
+        self.assertTrue(self.has_pending_updates(behind=2, rewritten=False))
+
+    @pytest.mark.regression
+    def test_a_commit_removed_from_the_remote_branch_is_an_update(self):
+        """The clone is not behind then, but the update takes the commit away."""
+        self.assertTrue(self.has_pending_updates(behind=0, rewritten=True))
+
+    def test_own_commits_are_no_update(self):
+        """The clone is ahead of a remote branch that was not rewritten."""
+        self.assertFalse(self.has_pending_updates(behind=0, rewritten=False))
+
+    def test_a_failed_fetch_is_no_update(self):
+        """What the last successful fetch left is not news."""
+        self.assertFalse(
+            self.has_pending_updates(behind=2, rewritten=True, fetched=False)
+        )
 
 
 if __name__ == "__main__":

@@ -36,11 +36,12 @@ namespace pyRevitLabs.Common {
     /// How far a clone is from the remote branch it tracks, as measured by <see cref="GitInstaller.CheckForUpdates"/>.
     /// </summary>
     public sealed class UpdateCheckResult {
-        public UpdateCheckResult(string branch, string trackedBranch, int behindBy, int aheadBy) {
+        public UpdateCheckResult(string branch, string trackedBranch, int behindBy, int aheadBy, bool wasRewritten = false) {
             Branch = branch;
             TrackedBranch = trackedBranch;
             BehindBy = behindBy;
             AheadBy = aheadBy;
+            WasRewritten = wasRewritten;
         }
 
         /// <summary>The checked-out local branch.</summary>
@@ -55,7 +56,13 @@ namespace pyRevitLabs.Common {
         /// <summary>Commits on the local branch that the remote branch does not have.</summary>
         public int AheadBy { get; }
 
-        public bool UpdateAvailable => BehindBy > 0;
+        /// <summary>
+        /// Whether the remote branch had all the commits counted in <see cref="AheadBy"/> before, so that an update
+        /// takes them away. They are the user's own otherwise.
+        /// </summary>
+        public bool WasRewritten { get; }
+
+        public bool UpdateAvailable => BehindBy > 0 || WasRewritten;
     }
 
     public abstract class GitInstallerCredentials {
@@ -346,10 +353,8 @@ namespace pyRevitLabs.Common {
         public static bool FollowRewrittenBranch(string repoPath) {
             try {
                 using (var repo = new Repository(repoPath)) {
-                    if (!TryGetUpstreamRemote(repo, out _))
-                        return false;
-                    var upstreamTip = FindFetchedUpstream(repo);
-                    if (upstreamTip is null || !IsReplacedBy(repo, upstreamTip))
+                    var upstreamTip = FindRewrittenUpstream(repo);
+                    if (upstreamTip is null)
                         return false;
                     ThrowIfOperationIsUnfinished(repo, repoPath);
                     if (HasStagedEditsInTheWay(repo, upstreamTip))
@@ -364,6 +369,27 @@ namespace pyRevitLabs.Common {
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
             }
+        }
+
+        /// <summary>
+        /// Tells whether <see cref="FollowRewrittenBranch"/> would move the checked-out branch. Changes nothing and
+        /// doesn't fetch.
+        /// </summary>
+        public static bool WasRemoteBranchRewritten(string repoPath) {
+            try {
+                using (var repo = new Repository(repoPath))
+                    return FindRewrittenUpstream(repo) != null;
+            }
+            catch (Exception ex) {
+                throw new PyRevitException(ex.Message, ex);
+            }
+        }
+
+        private static Commit FindRewrittenUpstream(Repository repo) {
+            if (!TryGetUpstreamRemote(repo, out _))
+                return null;
+            var upstreamTip = FindFetchedUpstream(repo);
+            return upstreamTip != null && IsReplacedBy(repo, upstreamTip) ? upstreamTip : null;
         }
 
         /// <summary>
@@ -444,7 +470,7 @@ namespace pyRevitLabs.Common {
 
         /// <summary>
         /// Fetches from the remote of the checked-out branch and reports how many commits the branch is behind or
-        /// ahead of its tracking branch.
+        /// ahead of its tracking branch, and whether that one was rewritten.
         /// </summary>
         /// <remarks>
         /// The fetch downloads new commits into the repository and moves the remote-tracking refs, but leaves the
@@ -484,7 +510,8 @@ namespace pyRevitLabs.Common {
                         branch.FriendlyName,
                         branch.TrackedBranch.FriendlyName,
                         divergence.BehindBy ?? 0,
-                        divergence.AheadBy ?? 0);
+                        divergence.AheadBy ?? 0,
+                        IsReplacedBy(repo, trackedTip));
                 }
             }
             catch (PyRevitException) {

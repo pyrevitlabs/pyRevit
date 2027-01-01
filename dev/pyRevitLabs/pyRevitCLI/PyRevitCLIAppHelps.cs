@@ -238,7 +238,7 @@ namespace pyRevitCLI {
                             { "<origin_url>",           "New extension remote origin url" },
                             { "--reset",                "Reset remote origin url to default" },
                             { "--all",                  "All extensions" },
-                            { "--check",                "With update: only fetch and report how many commits behind each extension is, without changing it. Exit code 0 when none is behind, 1 when at least one is, -1 on error" },
+                            { "--check",                "With update: only fetch and report how many commits behind each extension is, without changing it. Exit code 0 when there is no update, 1 when there is at least one, -1 on error" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },

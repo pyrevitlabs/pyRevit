@@ -263,6 +263,29 @@ def _raise_if_shallow(repo_info):
         )
 
 
+def _follow_rewritten_branch(repo_info):
+    """Move a fetched repo to its remote branch, if that one was rewritten.
+
+    Note:
+        An update inside Revit replaces pyrevitlib, but not the DLLs in ``bin``, so
+        the loaded pyRevitLabs can be older than this file. The repo is merged then,
+        as it was before pyRevitLabs could do this.
+
+    Returns:
+        (bool): whether the repo was moved, so that there is nothing to merge
+    """
+    if not hasattr(labs.Common.GitInstaller, "FollowRewrittenBranch"):
+        return False
+    try:
+        return labs.Common.GitInstaller.FollowRewrittenBranch(repo_info.directory)
+    except labs.Common.PyRevitFilesInTheWayException:
+        raise PyRevitGitConflictError(
+            '"{}" was not updated: its remote branch was rewritten, and a file you '
+            "edited or added is in the way. Save a copy of your files, then install "
+            "it again.".format(repo_info.name)
+        )
+
+
 def git_pull(repo_info):
     """Pull the current head of given repo.
 
@@ -300,7 +323,7 @@ def git_pull(repo_info):
         libgit.Commands.Fetch(
             repo, repo.Head.RemoteName, [], pull_options.FetchOptions, None
         )
-        if labs.Common.GitInstaller.FollowRewrittenBranch(repo_info.directory):
+        if _follow_rewritten_branch(repo_info):
             mlogger.debug("Moved to the rewritten branch: %s", repo_info.directory)
             return get_repo(repo_info.directory)
 
@@ -324,16 +347,28 @@ def git_pull(repo_info):
     except PyRevitGitConflictError:
         raise
 
-    except labs.Common.PyRevitFilesInTheWayException:
-        raise PyRevitGitConflictError(
-            '"{}" was not updated: its remote branch was rewritten, and a file you '
-            "edited or added is in the way. Save a copy of your files, then install "
-            "it again.".format(repo_info.name)
-        )
-
     except Exception as pull_err:
         mlogger.debug("Failed git pull: %s | %s", repo_info.directory, pull_err)
         _process_git_error(pull_err)
+
+
+def was_remote_branch_rewritten(repo_info):
+    """Tell whether :func:`git_pull` would move the repo to a rewritten branch.
+
+    The repo is not behind its remote branch when commits were only removed from
+    there, so :func:`compare_branch_heads` doesn't show it.
+
+    Args:
+        repo_info (RepoInfo): target repo object, already fetched
+
+    Returns:
+        (bool): whether the remote branch was rewritten and the repo has no commits
+            of its own; False when the loaded pyRevitLabs is too old to tell
+    """
+    installer = labs.Common.GitInstaller
+    return hasattr(
+        installer, "WasRemoteBranchRewritten"
+    ) and installer.WasRemoteBranchRewritten(repo_info.directory)
 
 
 def git_fetch(repo_info):

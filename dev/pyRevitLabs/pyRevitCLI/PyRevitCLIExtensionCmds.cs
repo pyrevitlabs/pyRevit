@@ -343,8 +343,8 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Prints how far each requested extension is behind its remote and sets the process exit code:
-        /// 0 when none is behind, <see cref="PyRevitCLIUpdateCheck.ExitCodeUpdateAvailable"/> when at least one is, and -1 when
-        /// an extension could not be checked.
+        /// 0 when there is no update, <see cref="PyRevitCLIUpdateCheck.ExitCodeUpdateAvailable"/> when there is at least one,
+        /// and -1 when an extension could not be checked.
         /// </summary>
         /// <remarks>
         /// With <paramref name="all"/>, an extension that is not on a branch tracking a remote branch is

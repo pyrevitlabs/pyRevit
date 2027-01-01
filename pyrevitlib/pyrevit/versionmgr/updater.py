@@ -284,12 +284,12 @@ def has_pending_updates(repo_info):
             repository info wrapper object
 
     Returns:
-        bool: True if the repo's remote is ahead of the local branch head.
+        bool: True if the repo's remote is ahead of the local branch head, or was
+            rewritten, as by a force push that only removed commits.
     """
     if get_updates(repo_info):
         hist_div = libgit.compare_branch_heads(repo_info)
-        if hist_div.BehindBy > 0:
-            return True
+        return hist_div.BehindBy > 0 or libgit.was_remote_branch_rewritten(repo_info)
     return False
 
 

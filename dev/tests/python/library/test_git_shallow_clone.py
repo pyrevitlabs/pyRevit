@@ -63,6 +63,7 @@ class ShallowCloneTests(unittest.TestCase):
             PYREVIT_ROOT / "coreutils" / "git.py",
             (
                 "git_pull",
+                "_follow_rewritten_branch",
                 "git_fetch",
                 "_raise_if_shallow",
                 "PyRevitGitAuthenticationError",

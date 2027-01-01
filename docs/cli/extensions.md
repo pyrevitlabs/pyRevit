@@ -116,8 +116,8 @@ pyApex: 2 commits behind origin/main
 
 `--check` fetches from the repository, so it downloads the new commits, but it does not change the installed files. The exit code is for scripts:
 
-- `0`: the extension is not behind.
-- `1`: at least one checked extension is behind.
+- `0`: there is no update.
+- `1`: there is an update for at least one checked extension: it is behind, or its author removed commits from the branch (`1 commit removed from origin/main`).
 - `-1`: a check failed, for example because the repository could not be reached or the credential was refused.
 
 `pyrevit extensions update --all --check` checks every installed extension, and skips and continues the same way.

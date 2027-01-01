@@ -60,4 +60,15 @@ public class ExtensionsUpdateCommandTests {
 
         Assert.Equal(expected, PyRevitCLIUpdateCheck.Describe("pyApex", result));
     }
+
+    /// <summary>A clone can be ahead of its remote branch because commits were removed from there.</summary>
+    [Theory]
+    [InlineData(0, 1, "pyApex: 1 commit removed from origin/main")]
+    [InlineData(0, 2, "pyApex: 2 commits removed from origin/main")]
+    [InlineData(3, 2, "pyApex: 3 commits behind origin/main (2 local commits ahead)")]
+    public void DescribeTellsRemovedCommitsFromLocalOnes(int behind, int ahead, string expected) {
+        var result = new UpdateCheckResult("main", "origin/main", behind, ahead, wasRewritten: true);
+
+        Assert.Equal(expected, PyRevitCLIUpdateCheck.Describe("pyApex", result));
+    }
 }
