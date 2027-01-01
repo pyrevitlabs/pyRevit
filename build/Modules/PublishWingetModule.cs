@@ -1,6 +1,7 @@
 using Build.Helpers;
 using Build.Models;
 using Build.Options;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModularPipelines.Attributes;
 using ModularPipelines.Context;
@@ -35,8 +36,8 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         var pyRevitUrls = BuildPyRevitUrls(versionInfo, releaseTag).ToArray();
         var cliUrls = BuildCliUrls(versionInfo, releaseTag).ToArray();
 
-        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit", pyRevitUrls, cancellationToken);
-        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit.CLI", cliUrls, cancellationToken);
+        await EnsurePublishedBaselineSupportsAsync(context, "pyRevit.pyRevit", pyRevitUrls, cancellationToken);
+        await EnsurePublishedBaselineSupportsAsync(context, "pyRevit.pyRevit.CLI", cliUrls, cancellationToken);
 
         await PublishPackageAsync(
             context,
@@ -164,6 +165,7 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
     }
 
     private static async Task EnsurePublishedBaselineSupportsAsync(
+        IModuleContext context,
         string packageId,
         IReadOnlyCollection<WingetInstallerUrl> intended,
         CancellationToken cancellationToken)
@@ -171,6 +173,10 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         var published = await WingetManifestHelper.GetPublishedInstallerSetAsync(packageId, cancellationToken);
         if (published is null)
         {
+            context.Logger.LogWarning(
+                "Could not read a published manifest of {PackageId} from microsoft/winget-pkgs, so the architecture "
+                + "and scope of its installers were not checked. Compare them in the submitted pull request.",
+                packageId);
             return;
         }
 
