@@ -255,7 +255,7 @@ def get_updates(repo_info):
                 repo_info.directory,
                 auth_err.msg,
             )
-            return False
+            break
 
         except credentials.PyRevitCredentialUnavailable as cred_err:
             # Not a network problem and not a "no updates" answer: the token is

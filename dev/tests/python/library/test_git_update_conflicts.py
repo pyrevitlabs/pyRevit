@@ -163,8 +163,8 @@ class UpdateRepoTests(unittest.TestCase):
             self.update(AuthenticationError),
         )
 
-    def test_a_refused_login_is_a_warning_in_the_check_for_updates_too(self):
-        """Every fetch goes to the tracked remote, so a second remote adds nothing."""
+    def check_for_updates(self, *fetches):
+        """Check a repository with two remotes; return the result and the logger."""
         logger = mock.MagicMock()
         updater = _load(
             PYREVIT_ROOT / "versionmgr" / "updater.py",
@@ -174,9 +174,7 @@ class UpdateRepoTests(unittest.TestCase):
                     PyRevitGitAuthenticationError=AuthenticationError
                 ),
                 "logger": logger,
-                "_fetch_remote": mock.MagicMock(
-                    side_effect=AuthenticationError("status 401")
-                ),
+                "_fetch_remote": mock.MagicMock(side_effect=fetches),
             },
         )
         repo_info = mock.MagicMock(directory="Tool")
@@ -185,14 +183,27 @@ class UpdateRepoTests(unittest.TestCase):
             types.SimpleNamespace(Name="upstream"),
         ]
 
-        self.assertFalse(updater.get_updates(repo_info))
+        return updater.get_updates(repo_info), logger
 
+    def test_a_refused_login_is_a_warning_in_the_check_for_updates_too(self):
+        """Every fetch goes to the tracked remote, so a second remote adds nothing."""
+        refused = AuthenticationError("status 401")
+
+        fetched, logger = self.check_for_updates(refused, refused)
+
+        self.assertFalse(fetched)
         logger.warning.assert_called_once()
         text, *values = logger.warning.call_args.args
         self.assertEqual(
             "Can not login to git repository to check for updates: Tool | status 401",
             text % tuple(values),
         )
+
+    def test_a_refused_login_after_a_fetch_keeps_what_was_fetched(self):
+        """The new commits are there, so they still count as an update."""
+        fetched, _ = self.check_for_updates(None, AuthenticationError("status 401"))
+
+        self.assertTrue(fetched)
 
 
 if __name__ == "__main__":
