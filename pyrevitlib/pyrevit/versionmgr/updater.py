@@ -229,9 +229,16 @@ def update_repo(repo_info):
 def get_updates(repo_info):
     """Fetch updates on repository.
 
+    A refused login, an unreadable token and a shallow clone are logged as a
+    warning, because only the user can fix them. Other failures are debug messages.
+
     Args:
         repo_info (pyrevit.coreutils.git.RepoInfo):
             repository info wrapper object
+
+    Returns:
+        bool: True if a fetch was successful. A refused login or a shallow clone
+            ends the check at once, as every fetch goes to the tracked remote.
     """
     repo = repo_info.repo
     at_least_one_fetch_was_successful = False
