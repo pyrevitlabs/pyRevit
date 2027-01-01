@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.PyRevit;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     [Trait("Environment", "HostFree")]
@@ -15,6 +16,47 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             if (workspace != null)
                 parameters["workspace"] = workspace;
             return parameters;
+        }
+
+        /// <summary>Regression for #4517: a run refused while queued left no record for a caller that was gone.</summary>
+        [Theory]
+        [Trait("Purpose", "Regression")]
+        [InlineData(false, false, null, null)]
+        [InlineData(true, false, null, "not_run")]
+        [InlineData(true, false, "unknown", "unknown")]
+        [InlineData(true, true, null, null)]
+        [InlineData(false, false, "not_run", "not_run")]
+        public void ARefusalSaysNotRunOnlyBetweenArrivalAndTheStart(bool queued, bool admitted, string outcome, string expected) {
+            var request = AgentRunRequest.FromJson(Run());
+            request.Queued = queued;
+            request.Admitted = admitted;
+            var refusal = new AgentException("engine_locked", "Locked.");
+            if (outcome != null)
+                refusal.Details["outcome"] = outcome;
+
+            Assert.Equal(expected == "not_run", request.MarkIfNotRun(refusal));
+
+            Assert.Equal(expected, refusal.Details.Value<string>("outcome"));
+            Assert.Equal("engine_locked", refusal.Code);
+        }
+
+        [Fact]
+        public void AnEnginePinnedAfterTheRequestArrivedRefusesTheOtherEngine() {
+            var pinned = AgentRunRequest.FromJson(Run());
+            var parameters = Run();
+            parameters["engine"] = "cpython";
+            var other = AgentRunRequest.FromJson(parameters);
+
+            PyRevitConfigs.ManagedKey = PyRevitConsts.ConfigsAgentEngineKey;
+            try {
+                AgentRunRequest.RequireEngineAllowed(pinned.Engine);
+                var refused = Assert.Throws<AgentException>(() => AgentRunRequest.RequireEngineAllowed(other.Engine));
+
+                Assert.Equal("engine_locked", refused.Code);
+            }
+            finally {
+                PyRevitConfigs.ManagedKey = null;
+            }
         }
 
         [Theory]

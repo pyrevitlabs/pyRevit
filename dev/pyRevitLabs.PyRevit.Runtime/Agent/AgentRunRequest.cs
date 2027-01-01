@@ -80,6 +80,32 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         public string RevitUser { get; set; }
 
+        /// <summary>
+        /// Whether the request passed the checks on arrival, so its caller may stop waiting while Revit
+        /// is busy. Set by the request handler.
+        /// </summary>
+        public bool Queued { get; set; }
+
+        /// <summary>
+        /// Whether the run passed every check that can refuse it on the main thread. Set by
+        /// <see cref="AgentRunService"/> before the script starts.
+        /// </summary>
+        public bool Admitted { get; set; }
+
+        /// <summary>
+        /// Gives <paramref name="refusal"/> the outcome <c>not_run</c> when it refused the request
+        /// between arrival and the start of the run, unless it already carries an outcome.
+        /// </summary>
+        /// <returns>
+        /// Whether the refusal says the request never ran, so the host has to leave a record for a
+        /// caller that got no answer.
+        /// </returns>
+        public bool MarkIfNotRun(AgentException refusal) {
+            if (Queued && !Admitted && refusal.Details["outcome"] == null)
+                refusal.Details["outcome"] = "not_run";
+            return refusal.Details.Value<string>("outcome") == "not_run";
+        }
+
         public const double DefaultTimeoutSeconds = 300;
         public const double MaxTimeoutSeconds = 3600;
 
@@ -211,14 +237,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (name != "ironpython" && name != "cpython")
                 throw new AgentException("invalid_params", "'engine' must be ironpython or cpython.");
 
+            var parsed = name == "cpython" ? AgentEngine.CPython : AgentEngine.IronPython;
+            RequireEngineAllowed(parsed);
+            return parsed;
+        }
+
+        /// <exception cref="AgentException">
+        /// <c>engine_locked</c> when an administrator pinned the other engine.
+        /// </exception>
+        internal static void RequireEngineAllowed(AgentEngine engine) {
+            var name = engine == AgentEngine.CPython ? "cpython" : "ironpython";
             if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEngineKey)
                 && name != PyRevitConfigs.GetAgentEngine())
                 throw new AgentException(
                     "engine_locked",
                     "The pyRevit agent engine is locked to '" + PyRevitConfigs.GetAgentEngine()
                     + "' by your administrator.");
-
-            return name == "cpython" ? AgentEngine.CPython : AgentEngine.IronPython;
         }
     }
 

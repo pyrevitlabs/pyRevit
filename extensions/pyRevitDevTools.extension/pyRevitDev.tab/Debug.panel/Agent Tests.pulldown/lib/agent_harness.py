@@ -96,12 +96,8 @@ class AgentRequestError(Exception):
         self.message = message
 
 
-def request(method, **params):
-    """Send one request to the agent host and return its ``result``.
-
-    Raises:
-        AgentRequestError: when the host answers with a JSON-RPC error.
-    """
+def exchange(method, **params):
+    """Send one request to the agent host and return its whole JSON-RPC answer."""
     payload = json.dumps(
         {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
     )
@@ -109,9 +105,18 @@ def request(method, **params):
     try:
         handle = _HOST_TYPE.GetMethod("HandleRequest")
         args = System.Array[System.Object]([HOST_APP.uiapp, payload])
-        response = json.loads(str(handle.Invoke(None, args)))
+        return json.loads(str(handle.Invoke(None, args)))
     finally:
         _restore_interpreter_state(saved)
+
+
+def request(method, **params):
+    """Send one request to the agent host and return its ``result``.
+
+    Raises:
+        AgentRequestError: when the host answers with a JSON-RPC error.
+    """
+    response = exchange(method, **params)
     if "error" in response:
         error = response["error"]
         raise AgentRequestError(

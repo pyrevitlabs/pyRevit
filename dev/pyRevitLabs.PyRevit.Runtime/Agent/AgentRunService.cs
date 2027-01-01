@@ -89,6 +89,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// The configured policy, for a refusal on the main thread. A stricter one is also recorded as
+        /// in force, so loosening it later needs the user's confirmation.
+        /// </summary>
+        /// <remarks>
+        /// Returns the configured policy, not the one in force: a run whose config is looser than
+        /// that must pass, to reach the prompt that loosens it.
+        /// </remarks>
+        internal static AgentPolicy RecordConfiguredPolicy() {
+            var configured = ReadPolicy();
+            policyInForce.Tighten(configured);
+            return configured;
+        }
+
+        /// <summary>
         /// Whether an administrator capped the policy at <c>readonly</c>, so a refusal can say so.
         /// </summary>
         internal static bool ReadOnlySetByAdministrator() {
@@ -124,41 +138,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </exception>
         internal static bool ConfirmLooserPolicy(UIApplication app, CancellationToken callerGone) {
             AgentHost.RefreshConfigIfChanged();
-            var asked = false;
-            policyInForce.Start(ReadPolicy(), (inForce, configured) => {
-                asked = true;
-                using (AgentHost.Activity.BeginApproval())
-                    return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
-            });
-            if (asked)
-                RecheckAfterPrompt(callerGone, sessionNotNeeded: true);
-            return asked;
-        }
-
-        /// <summary>
-        /// Repeats the checks a request passed before Revit asked the user something, since the config, an
-        /// administrator pin, the session and the caller can all change while a prompt is up. Main thread only.
-        /// </summary>
-        /// <remarks>
-        /// Invariant: both settings are read, so a stricter value is recorded, before any check can throw; see
-        /// <see cref="AgentSettingInForce{T}"/>.
-        /// </remarks>
-        /// <param name="sessionNotNeeded">See <see cref="AgentSessions.CheckOnArrival"/>.</param>
-        /// <returns>The policy in force.</returns>
-        /// <exception cref="AgentException">
-        /// The not-run refusal when the caller is gone, <c>agent_disabled</c>, <c>disabled_by_admin</c>, or the
-        /// session gate's refusal.
-        /// </exception>
-        internal static AgentPolicy RecheckAfterPrompt(CancellationToken callerGone, bool sessionNotNeeded = false) {
-            AgentHost.RefreshConfigIfChanged();
-            var policy = PolicyInForce();
-            RecklessInForce();
-            if (callerGone.IsCancellationRequested)
-                throw AgentException.NotRun("The caller disconnected before the request started.");
-            AgentRequestHandler.RequireEnabled();
-            AgentHost.ApplyAdminStartPins();
-            AgentSessions.CheckOnArrival(sessionNotNeeded);
-            return policy;
+            return AgentRunStart.ConfirmPolicy(
+                policyInForce, ReadPolicy(),
+                (inForce, configured) => {
+                    using (AgentHost.Activity.BeginApproval())
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
+                },
+                () => RecheckAfterPrompt(callerGone, sessionNotNeeded: true)).Asked;
         }
 
         private static readonly AgentRecklessInForce recklessInForce = new AgentRecklessInForce();
@@ -334,6 +320,45 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static bool runInProgress;
 
+        private static void RequireCaller(CancellationToken callerGone) {
+            if (callerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected before the request started.");
+        }
+
+        /// <summary>
+        /// Repeats the checks a request passed before Revit asked the user something, since the config,
+        /// an administrator pin, the session and the caller can all change during a prompt. It is
+        /// also a run's first gate, then with no caller to check. Main thread only.
+        /// </summary>
+        /// <param name="sessionNotNeeded">See <see cref="AgentSessions.CheckOnArrival"/>.</param>
+        /// <returns>The policy in force.</returns>
+        /// <exception cref="AgentException">
+        /// The not-run refusal when the caller is gone, <c>agent_disabled</c>, <c>disabled_by_admin</c>,
+        /// or a refusal of <see cref="AgentSessions.CheckOnArrival"/>.
+        /// </exception>
+        internal static AgentPolicy RecheckAfterPrompt(CancellationToken callerGone, bool sessionNotNeeded = false) {
+            AgentHost.RefreshConfigIfChanged();
+            return AgentRunStart.Recheck(policyInForce, recklessInForce, ReadPolicy, PyRevitConfigs.GetAgentReckless, () => {
+                RequireCaller(callerGone);
+                AgentRequestHandler.RequireEnabled();
+                AgentHost.ApplyAdminStartPins();
+                AgentSessions.CheckOnArrival(sessionNotNeeded);
+            });
+        }
+
+        /// <summary>
+        /// The gate a run passes when it starts and again after each prompt that comes before the script.
+        /// </summary>
+        /// <remarks>
+        /// Important: a run whose caller left while it was queued still runs, because the client can
+        /// fetch it by its request id. Only a prompt makes the caller count.
+        /// </remarks>
+        private static AgentPolicy PassGate(AgentRunRequest request, bool afterPrompt) {
+            var policy = RecheckAfterPrompt(afterPrompt ? request.CallerGone : CancellationToken.None);
+            AgentRunRequest.RequireEngineAllowed(request.Engine);
+            return policy;
+        }
+
         private static JToken ExecuteRun(UIApplication app, Document doc, AgentRunRequest request) {
             var timings = new AgentRunTimings((Stopwatch.GetTimestamp() - request.ReceivedTimestamp) * 1000.0 / Stopwatch.Frequency);
             var uidoc = AgentDocuments.ActiveUIDocumentFor(app, doc);
@@ -344,30 +369,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (doc != null && doc.IsModifiable)
                 throw AgentException.NotRun($"Another transaction is open in '{doc.Title}'.");
 
-            AgentHost.RefreshConfigIfChanged();
-            var askedToLoosen = false;
-            var policyAtStart = request.Mode == AgentRunMode.Modify
-                ? policyInForce.Start(ReadPolicy(),
-                    (inForce, configured) => {
-                        askedToLoosen = true;
-                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
-                    })
-                : policyInForce.Tighten(ReadPolicy());
-            AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
-            var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
+            var (policyAtStart, reckless) = AgentRunStart.Settle(
+                request.Mode, policyInForce, recklessInForce, ReadPolicy, PyRevitConfigs.GetAgentReckless, ReadOnlySetByAdministrator,
+                afterPrompt => PassGate(request, afterPrompt),
                 (inForce, configured) => {
-                    askedToLoosen = true;
+                    using (AgentHost.Activity.BeginApproval())
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, request.CallerGone);
+                },
+                () => {
+                    RequireCaller(request.CallerGone);
                     return AgentApproval.ConfirmReckless(app.MainWindowHandle);
                 });
-            if (askedToLoosen) {
-                if (request.CallerGone.IsCancellationRequested)
-                    throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
-                AgentHost.RefreshConfigIfChanged();
-                AgentRequestHandler.RequireEnabled();
-                policyAtStart = policyInForce.Tighten(ReadPolicy());
-                AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
-                reckless = recklessInForce.Tighten(PyRevitConfigs.GetAgentReckless());
-            }
+            request.Admitted = true;
 
             request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);
@@ -413,6 +426,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         guard.Arm("Agent: " + request.Title);
                         timings.Lap("guard_arm");
                         int exitCode;
+                        using (AgentSessions.Tracker.BeginScript())
                         using (reckless ? null : AgentHost.Dispatcher?.BeginScript(TimeSpan.FromSeconds(request.TimeoutSeconds), runId, request.RequestId))
                             exitCode = AgentScriptRunner.Execute(context, request, runDir, AgentHost.SearchPaths);
                         timings.Lap("engine");
@@ -759,7 +773,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// that is up then closes.
         /// </exception>
         public static bool ConfirmLoosening(
-            IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone = default) {
+            IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone) {
             var text = string.Format(
                 "The pyRevit agent policy is set to '{1}', looser than '{0}'.{2}{2}"
                 + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts or the setting changes again.",

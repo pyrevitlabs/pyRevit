@@ -52,8 +52,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <param name="line">One JSON-RPC request line.</param>
         /// <param name="callerGone">Cancelled when the client disconnects before the answer is sent.
-        /// Only a <c>run</c> request, to discard a change set that waits for approval, and the requests that
-        /// create or open a document use it.</param>
+        /// Used by a <c>run</c> request, to discard a change set that waits for approval and to refuse a run that
+        /// needs the user to confirm a setting before it starts, and by the requests that create or open a
+        /// document.</param>
         public static string Handle(string line, CancellationToken callerGone = default) {
             JToken id = null;
             string method = null;
@@ -315,8 +316,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// Runs a <c>run</c> request on the main thread behind the session gate. A request the host
-        /// refused before running any of it, such as <c>revit_busy</c>, is marked <c>not_run</c>
-        /// and leaves a <c>not_run</c> record so the caller can confirm that later.
+        /// refused after it arrived and before running any of it, such as <c>revit_busy</c> or
+        /// <c>engine_locked</c>, is marked <c>not_run</c> and leaves a <c>not_run</c> record so the
+        /// caller can confirm that later.
         /// </summary>
         private static JToken InvokeRunOnMainThread(AgentRunRequest request, JObject parameters) {
             try {
@@ -328,9 +330,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         AgentPermissions.CheckRun(request.Mode, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                         AgentScripting.EnsureAvailable(request.Engine, AgentHost.RevitVersion);
                         RefuseNestedCPython(request);
+                        request.Queued = true;
                     });
             }
-            catch (AgentException ex) when (ex.Details.Value<string>("outcome") == "not_run") {
+            catch (AgentException ex) when (request.MarkIfNotRun(ex)) {
                 AgentRunService.RecordNotRun(request, ex);
                 throw;
             }
@@ -387,7 +390,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         app, target, AgentPermissions.NeedsNoSession(kind, AgentRunService.PolicyInForce(), policyPromptAnswered));
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
-                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
+                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.RecordConfiguredPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                     }
                     var sinceLastCall = AgentAwarenessWatch.SinceLastCall(app);
                     JToken done;
@@ -440,6 +443,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return dispatcher.Invoke(app => {
                 AgentHost.RefreshConfigIfChanged();
                 RequireEnabled();
+                AgentHost.ApplyAdminStartPins();
                 return work(app);
             }, startTimeout, failFastOnModalDialog);
         }

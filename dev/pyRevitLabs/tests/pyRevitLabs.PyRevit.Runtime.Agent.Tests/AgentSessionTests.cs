@@ -362,6 +362,60 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.DoesNotContain(prompt, MessageOf(() => asking.CheckOnArrival()));
         }
 
+        /// <summary>Regression for #4517: the request stayed in the agent panel with nothing to click.</summary>
+        [Theory]
+        [Trait("Purpose", "Regression")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ARequestMadeDuringTheAutomaticStartPromptIsForgottenOnceAYesIsSettled(bool answer) {
+            AgentSessionTracker asking = null;
+            asking = new AgentSessionTracker(null, () => {
+                Assert.True(asking.Request("Check the doors", Now));
+                return answer;
+            });
+
+            asking.SetStartMode(AgentSessionStart.Auto, Now);
+            asking.ForgetAnsweredRequest();
+
+            Assert.Equal(answer ? JTokenType.Null : JTokenType.Object, asking.Describe()["pending_request"].Type);
+        }
+
+        [Fact]
+        public void ARequestOutlivesAYesThatTheConfigTookBackDuringThePrompt() {
+            tracker.Request("Check the doors", Now);
+
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            tracker.TightenStartModeToUser(Now);
+            tracker.ForgetAnsweredRequest();
+
+            Assert.Equal("Check the doors", tracker.Describe()["pending_request"].Value<string>("reason"));
+        }
+
+        [Fact]
+        public void AnEarlierDeclineIsForgottenWhenSessionsStartAutomatically() {
+            tracker.Request("Check the doors", Now);
+            tracker.Decline(Now);
+
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            tracker.ForgetAnsweredRequest();
+
+            Assert.Equal(JTokenType.Null, tracker.Describe()["declined_request"].Type);
+        }
+
+        [Fact]
+        public void ARequestToResumeAPausedSessionOutlivesTheSwitchToAutoButNotTheSession() {
+            tracker.Start(new[] { Tower }, Now);
+            tracker.Pause();
+            tracker.Request("Carry on", Now);
+
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            tracker.ForgetAnsweredRequest();
+            Assert.Equal(JTokenType.Object, tracker.Describe()["pending_request"].Type);
+
+            tracker.End(AgentSessionEndReasons.DocumentClosed, Now);
+            Assert.Equal(JTokenType.Null, tracker.Describe()["pending_request"].Type);
+        }
+
         [Fact]
         public void ARunIsRefusedBeforeTheUserIsAskedToLetSessionsStartAutomatically() {
             var asked = 0;
@@ -863,6 +917,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             StartOnDocument();
 
             using (tracker.BeginRun())
+            using (tracker.BeginScript())
                 tracker.Pause();
 
             var refused = Assert.Throws<AgentException>(Arrive);
@@ -870,6 +925,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Contains("code in an agent run", refused.Message);
             tracker.Resume();
             tracker.Pause();
+            Assert.Equal("paused_by_user", CodeOf(Arrive));
+        }
+
+        /// <summary>Regression for #4643: a pause during a run's prompt was reported as the agent's.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void APauseDuringARunsPromptIsTheUsersAndTheRunStillLocksTheSession() {
+            StartOnDocument();
+
+            using (tracker.BeginRun()) {
+                tracker.BeginScript().Dispose();
+                tracker.Pause();
+                Assert.Equal("session_locked", CodeOf(() => tracker.Resume()));
+            }
+
             Assert.Equal("paused_by_user", CodeOf(Arrive));
         }
 
