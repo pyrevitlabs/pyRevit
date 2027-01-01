@@ -20,6 +20,7 @@ TEST_ENVIRONMENT = "Revit"
 TEST_LEVEL = "Integration"
 
 
+import json
 import sys
 import threading
 import time
@@ -393,6 +394,7 @@ class RoutesServerStopTests(unittest.TestCase):
             instance = self._make_routes_server()
             dispatcher = instance.server.request_handler
             callbacks = []
+            notified = threading.Event()
             uiapp = _StubUiApplication()
             external_event = instance.server.external_event
 
@@ -402,8 +404,8 @@ class RoutesServerStopTests(unittest.TestCase):
                 return {"session_id": "reloaded-session"}
 
             def callback(url, response):
-                callbacks.append((url, response))
-                self.assertEqual(0, external_event.dispose_calls)
+                callbacks.append((url, json.loads(response.data)))
+                notified.set()
 
             dispatcher.make_callback = callback
             request = base.Request(data={"callbackUrl": callback_url})
@@ -417,6 +419,8 @@ class RoutesServerStopTests(unittest.TestCase):
             self.assertEqual({"session_id": "reloaded-session"}, item.response)
             self.assertTrue(queued.event.wait(0.1))
             self.assertEqual(503, queued.response.status)
+            if callback_url:
+                self.assertTrue(notified.wait(5))
             expected = [(callback_url, item.response)] if callback_url else []
             self.assertEqual(expected, callbacks)
             self.assertEqual(0, external_event.dispose_calls)

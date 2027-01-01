@@ -14,6 +14,7 @@ from pyrevit.coreutils.logger import get_logger
 from pyrevit.coreutils import moduleutils as modutils
 from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import make_request
+from pyrevit.compat import import_request_module
 
 from pyrevit.routes.server import exceptions as excp
 from pyrevit.routes.server import base
@@ -200,21 +201,12 @@ class RequestHandler(UI.IExternalEventHandler):
             while self._queue:
                 item = self._queue.popleft()
                 item.complete(self.stopped_response(item.request))
-                if item.request.callback_url:
-                    callbacks.append(item)
+                callbacks.append(item)
             if not self._awaiting_idle and not self._raised:
                 external_event = self.external_event
                 self.external_event = None
         self._dispose_external_event(external_event)
-        if callbacks:
-
-            def notify_callbacks():
-                for item in callbacks:
-                    self._notify_callback(item)
-
-            notifier = threading.Thread(target=notify_callbacks)
-            notifier.daemon = True
-            notifier.start()
+        self._notify_callbacks(callbacks)
 
     @staticmethod
     def _dispose_external_event(external_event):
@@ -246,13 +238,41 @@ class RequestHandler(UI.IExternalEventHandler):
                 self.external_event = None
         self._dispose_external_event(external_event)
 
-    def _notify_callback(self, item):
+    def _notify_callbacks(self, items):
+        """Notify callbacks on their own thread; a slow receiver must not hold Revit.
+
+        Responses are serialized before the thread starts, as handlers may reuse
+        the result they returned.
+        """
+        callbacks = []
+        for item in items:
+            if item.request.callback_url:
+                try:
+                    import_request_module()
+                    callbacks.append(
+                        (item.request.callback_url, self.parse_response(item.response))
+                    )
+                except Exception:
+                    mlogger.warning(
+                        "Routes callback failed | %s", traceback.format_exc()
+                    )
+        if not callbacks:
+            return
+
+        def notify():
+            for callback_url, response in callbacks:
+                self._notify_callback(callback_url, response)
+
+        notifier = threading.Thread(target=notify)
+        notifier.daemon = True
+        notifier.start()
+
+    def _notify_callback(self, callback_url, response):
         """Deliver either a handler result or a queued-request rejection."""
         try:
-            if item.request.callback_url:
-                self.make_callback(item.request.callback_url, item.response)
+            self.make_callback(callback_url, response)
         except Exception:
-            mlogger.debug("Routes callback failed | %s", traceback.format_exc())
+            mlogger.warning("Routes callback failed | %s", traceback.format_exc())
 
     @staticmethod
     def run_handler(handler, kwargs):
@@ -297,12 +317,12 @@ class RequestHandler(UI.IExternalEventHandler):
 
     @staticmethod
     def make_callback(callback_url, response):
-        """Prepare request from base.Response and submit to callback url."""
-        # parse response object
-        r = RequestHandler.parse_response(response)
-        # prepare and submit request
+        """POST a parsed response to the callback url; no data sends an empty body."""
         make_request(
-            url=callback_url, headers=r.headers, data=r.data, timeout=CALLBACK_TIMEOUT
+            url=callback_url,
+            headers=response.headers,
+            data=response.data or "",
+            timeout=CALLBACK_TIMEOUT,
         )
 
     @staticmethod
@@ -446,7 +466,7 @@ class RequestHandler(UI.IExternalEventHandler):
                 )
             finally:
                 item.complete(response)
-                self._notify_callback(item)
+                self._notify_callbacks([item])
 
     def GetName(self):
         """String identification of the event handler."""

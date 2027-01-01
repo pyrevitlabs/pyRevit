@@ -524,7 +524,9 @@ class ApiRequestQueueTests(unittest.TestCase):
         calls = []
         handler.make_request = lambda **kwargs: calls.append(kwargs)
         try:
-            handler.RequestHandler.make_callback("http://callback/", "response")
+            handler.RequestHandler.make_callback(
+                "http://callback/", handler.RequestHandler.parse_response("response")
+            )
             self.assertEqual(handler.CALLBACK_TIMEOUT, calls[0]["timeout"])
             self.assertGreater(calls[0]["timeout"], 0)
         finally:
@@ -572,13 +574,15 @@ class ApiRequestQueueTests(unittest.TestCase):
         dispatcher = handler.RequestHandler()
         calls = []
         callbacks = []
+        notified = threading.Event()
 
         def route(request, uiapp):
             calls.append(request.path)
             return request.path
 
         def callback(url, response):
-            callbacks.append((url, response))
+            callbacks.append((url, response.data))
+            notified.set()
             raise ValueError("callback unavailable")
 
         dispatcher.make_callback = callback
@@ -601,7 +605,8 @@ class ApiRequestQueueTests(unittest.TestCase):
             self.assertTrue(second.event.wait(5))
             http_server.external_event.thread.join(5)
             self.assertEqual(["/callback", "/sync"], calls)
-            self.assertEqual([("http://callback/", "/callback")], callbacks)
+            self.assertTrue(notified.wait(5))
+            self.assertEqual([("http://callback/", '"/callback"')], callbacks)
             self.assertEqual("/callback", first.response)
             self.assertEqual("/sync", second.response)
         finally:
@@ -670,6 +675,7 @@ class ApiRequestQueueTests(unittest.TestCase):
         http_server = _ApiHttpServer(1)
         dispatcher = http_server.request_handler
         callbacks = []
+        notified = threading.Event()
         responses = []
         request = base.Request(data={"callbackUrl": "http://callback/"})
 
@@ -678,6 +684,7 @@ class ApiRequestQueueTests(unittest.TestCase):
 
         def callback(url, response):
             callbacks.append((url, response.status))
+            notified.set()
 
         def raise_immediately():
             dispatcher.Execute(http_server.external_event.uiapp)
@@ -694,6 +701,7 @@ class ApiRequestQueueTests(unittest.TestCase):
         try:
             request_handler._handle_route("GET")
             self.assertEqual([204], [response.status for response in responses])
+            self.assertTrue(notified.wait(5))
             self.assertEqual([("http://callback/", 409)], callbacks)
         finally:
             dispatcher.stop()
