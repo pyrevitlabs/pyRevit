@@ -574,6 +574,52 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.EqualTo(newCommit));
         }
 
+        /// <summary>
+        /// A fetch that downloads something deletes <c>.git/shallow</c>, and Git can't read the history without it (#4646).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void AShallowClone_IsLeftAloneByAnUpdateAndACheck([Values] bool checkOnly, [Values] bool newCommit) {
+            MakeCloneShallow();
+            var editedFile = EditTrackedFileOfTheClone();
+            if (newCommit)
+                CommitToUpstream("third");
+
+            Assert.That(
+                () => {
+                    if (checkOnly)
+                        GitInstaller.CheckForUpdates(clonePath, null);
+                    else
+                        GitInstaller.ForcedUpdate(clonePath, null);
+                },
+                Throws.TypeOf<PyRevitException>().With.Message.Contains("git fetch --unshallow"));
+
+            Assert.That(ReadHistoryOfTheClone(), Is.EqualTo(new[] { "second" }));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+        }
+
+        /// <summary>
+        /// Leaves the clone as <c>git clone --depth 1</c> does: its commit has a parent that was never downloaded.
+        /// </summary>
+        private void MakeCloneShallow() {
+            CommitToUpstream("second");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            var gitFolder = Path.Combine(clonePath, ".git");
+            string parent;
+            using (var clone = new Repository(clonePath)) {
+                parent = clone.Head.Tip.Parents.Single().Sha;
+                File.WriteAllText(Path.Combine(gitFolder, "shallow"), clone.Head.Tip.Sha + "\n");
+            }
+            var parentFile = Path.Combine(gitFolder, "objects", parent.Substring(0, 2), parent.Substring(2));
+            File.SetAttributes(parentFile, FileAttributes.Normal);
+            File.Delete(parentFile);
+        }
+
+        private string[] ReadHistoryOfTheClone() {
+            using (var clone = new Repository(clonePath))
+                return clone.Commits.Select(commit => commit.MessageShort).ToArray();
+        }
+
         private string EditTrackedFileOfTheClone() {
             using (var clone = new Repository(clonePath)) {
                 var editedFile = Path.Combine(clonePath, clone.Index.First().Path);

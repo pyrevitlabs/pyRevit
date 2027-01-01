@@ -15,13 +15,38 @@ Supports two API surfaces:
 
 import os.path as op
 from pyrevit import PyRevitException
+from pyrevit.compat import winreg as wr
+from pyrevit.coreutils.logger import get_logger
 from pyrevit.framework import Process, System, add_reference_to_file
 
 from pyrevit import HOST_APP
 
+mlogger = get_logger(__name__)
+
+
 ADC_NAME = "Autodesk Desktop Connector"
 ADC_SHORTNAME = "ADC"
 ADC_DRIVE_SCHEMA = "{drive_name}://"
+ADC_SETTINGS_KEY = r"SOFTWARE\Autodesk\Desktop Connector Advanced Settings"
+ADC_WORKSPACE_VALUE = "WorkspaceLocation"
+ADC_ACCEPTED_LOCK_RESULTS = ("Success", "LockNotSupported")
+ADC_LOCKED_BY_OTHER = "FileLockedByAnotherUser"
+
+
+class AdcLockRefusedError(PyRevitException):
+    """Desktop Connector refused a lock or unlock request.
+
+    Attributes:
+        result (str): name of the refusing LockResult member.
+    """
+
+    def __init__(self, result, message=None):
+        super(AdcLockRefusedError, self).__init__(result, message)
+        self.result = result
+
+    def __str__(self):
+        return " | ".join(x for x in self.args if x)
+
 
 # =====================================================================
 # API SURFACE DETECTION
@@ -225,7 +250,7 @@ def _try_load_public_api():
             API_PUBLIC = _pub
             return True
     except Exception as ex:
-        pass
+        mlogger.debug("ADC public API load failed: {}".format(ex))
     return False
 
 
@@ -253,7 +278,34 @@ def _try_load_legacy_api():
             ADC_API_DLL_PATH = dll
             return True
         except Exception as ex:
-            pass
+            mlogger.debug("ADC legacy API load failed from {}: {}".format(dll, ex))
+    return False
+
+
+def _load_api():
+    """Load the Desktop Connector API that suits the running Revit.
+
+    Without this call every operation in this module silently degrades to the
+    filesystem fallback, and locking and syncing do nothing.
+
+    Important:
+        On Revit 2025+ the legacy API must not be touched once the public API
+        has loaded. Instantiating DesktopConnectorService triggers a WCF
+        System.ServiceModel failure that stays cached in the AppDomain and
+        breaks the public API too.
+
+    Returns:
+        (str): "public", "legacy", or None if neither API could be loaded.
+    """
+    if HOST_APP.is_newer_than("2024") and _try_load_public_api():
+        return "public"
+    if _try_load_legacy_api():
+        return "legacy"
+    return None
+
+
+_api_mode = _load_api()
+mlogger.debug("ADC API mode: {}".format(_api_mode))
 
 
 # =====================================================================
@@ -295,15 +347,13 @@ def _get_drive_from_local_path(adc, local_path):
 
 def _drive_path_to_local_path(drv_info, path):
     drive_schema = ADC_DRIVE_SCHEMA.format(drive_name=drv_info.Name)
-    return op.normpath(
-        op.join(drv_info.WorkspaceLocation, path.replace(drive_schema, ""))
-    )
+    return op.normpath(op.join(drv_info.WorkspaceLocation, path[len(drive_schema) :]))
 
 
 def _ensure_local_path(adc, path):
     drv_info = _get_drive_from_path(adc, path)
     if drv_info:
-        return _drive_path_to_local_path(drv_info, path)
+        return get_local_path(path) or path
     elif not _get_drive_from_local_path(adc, path):
         raise PyRevitException("Path is not inside any ADC drive")
     return path
@@ -345,6 +395,14 @@ def _get_item_property_id_value(adc, drive, item, prop_id):
             res = adc.GetProperties([item.Id], [prop_def.Id])
             if res:
                 return res.Values[0]
+
+
+def _require_accepted(response):
+    result = getattr(response, "Result", None)
+    if result is None:
+        return
+    if str(result) not in ADC_ACCEPTED_LOCK_RESULTS:
+        raise AdcLockRefusedError(str(result), response.Message)
 
 
 # =====================================================================
@@ -405,17 +463,47 @@ def _adc_process_running():
     return False
 
 
+def _configured_workspace_roots():
+    """Return the custom workspace folders set in the registry.
+
+    The current user's setting comes before the machine-wide one. Variables
+    such as %userprofile% are expanded.
+    """
+    roots = []
+    for hive in (wr.HKEY_CURRENT_USER, wr.HKEY_LOCAL_MACHINE):
+        try:
+            key = wr.OpenKey(hive, ADC_SETTINGS_KEY)
+            try:
+                location = wr.QueryValueEx(key, ADC_WORKSPACE_VALUE)[0]
+            finally:
+                wr.CloseKey(key)
+        except EnvironmentError:
+            continue
+        if isinstance(location, (str, type(""))) and location:
+            roots.append(op.normpath(op.expandvars(location)))
+    return roots
+
+
 def _find_workspace_roots():
     """Find ADC workspace root directories on this machine.
     Returns a list of directories that contain org/project folders.
 
+    Folders configured in the registry come first, then the defaults.
+
     Known ADC workspace layouts:
+      {workspace}\\ACCDocs\\{org}\\{project}\\...
+      {workspace}\\{org}\\{project}\\...
       %USERPROFILE%\\ACCDocs\\{org}\\{project}\\...
       %USERPROFILE%\\DC\\ACCDocs\\{org}\\{project}\\...
       %USERPROFILE%\\DC\\{org}\\{project}\\..."""
     import os as _os
 
     roots = []
+    for workspace in _configured_workspace_roots():
+        for candidate in [op.join(workspace, "ACCDocs"), workspace]:
+            if op.isdir(candidate) and candidate not in roots:
+                roots.append(candidate)
+
     user_profile = _os.environ.get("USERPROFILE", "")
     if not user_profile:
         return roots
@@ -564,13 +652,22 @@ def get_drive_paths():
 
 
 def get_local_path(path):
-    """Convert ADC cloud drive path to local path."""
+    """Convert ADC cloud drive path to local path.
+
+    Falls back to searching the workspace folders when the API cannot name an
+    existing path.
+
+    Returns:
+        (str): an existing local path, or None.
+    """
     # Try Public API first (v2027+)
     if API_PUBLIC:
         try:
             sub, schema = _pub_drive_from_path(path)
             if sub:
-                return _pub_drive_path_to_local(sub, schema, path)
+                local_path = _pub_drive_path_to_local(sub, schema, path)
+                if op.exists(local_path):
+                    return local_path
         except Exception as ex:
             pass
     # Try Legacy API
@@ -579,7 +676,9 @@ def get_local_path(path):
             adc = _get_adc()
             drv_info = _get_drive_from_path(adc, path)
             if drv_info:
-                return _drive_path_to_local_path(drv_info, path)
+                local_path = _drive_path_to_local_path(drv_info, path)
+                if op.exists(local_path):
+                    return local_path
         except Exception as ex:
             pass
     # Filesystem fallback
@@ -590,12 +689,16 @@ def get_local_path(path):
 
 
 def lock_file(path):
-    """Lock given file. No-op if only Public API available."""
+    """Lock given file. No-op if only Public API available.
+
+    Raises:
+        AdcLockRefusedError: Desktop Connector did not lock the file.
+    """
     if not API:
         return
     adc = _get_adc()
     item = _get_item(adc, path)
-    adc.LockFile(item.Id)
+    _require_accepted(adc.LockFile(item.Id))
 
 
 def is_locked(path):
@@ -609,12 +712,16 @@ def is_locked(path):
 
 
 def unlock_file(path):
-    """Unlock given file. No-op if only Public API available."""
+    """Unlock given file. No-op if only Public API available.
+
+    Raises:
+        AdcLockRefusedError: Desktop Connector did not unlock the file.
+    """
     if not API:
         return
     adc = _get_adc()
     item = _get_item(adc, path)
-    adc.UnlockFile(item.Id)
+    _require_accepted(adc.UnlockFile(item.Id))
 
 
 def is_synced(path):

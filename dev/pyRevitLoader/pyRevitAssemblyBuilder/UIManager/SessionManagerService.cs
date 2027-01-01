@@ -535,10 +535,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 if (Process.GetProcessesByName(processName).Length != 1)
                     return;
 
-                var appDataDir = System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "pyRevit",
-                    version);
+                var appDataDir = AssemblyBuilderService.GetAssemblyFolder(version);
 
                 if (!System.IO.Directory.Exists(appDataDir))
                     return;
@@ -622,6 +619,10 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// Removes pid-stamped appdata files left behind by Revit instances that are no longer
         /// running. This is only called during initial session load to preserve active reload data.
         /// </summary>
+        /// <remarks>
+        /// Cleans the user's folder also in a session with its own pyRevit folder, because the runtime
+        /// logs of all sessions are there.
+        /// </remarks>
         private void CleanupAppDataFolder(string version)
         {
             try

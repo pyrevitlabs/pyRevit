@@ -244,8 +244,9 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// override alone would move into the session folder, and the launcher's Routes registry, so two
         /// sessions don't take the same port. A session that is not isolated, started
         /// from one that is, drops the config folder and clone-config overrides instead of inheriting
-        /// its parent's folder. Every other inherited variable, including a deliberately set agent
-        /// folder, is left as it is.
+        /// its parent's folder. An override that names another folder, as set in a shell, is kept, as a
+        /// full path, because Revit starts in another working directory. Every other inherited variable,
+        /// including a deliberately set agent folder, is left as it is.
         /// </remarks>
         internal static void ConfigureEnvironment(ProcessStartInfo startInfo, string manifestFile, int revitYear, string configRoot) {
             var environment = startInfo.EnvironmentVariables;
@@ -258,12 +259,20 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                 environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = configRoot;
                 environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] = "1";
             }
-            else if (environment.ContainsKey(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar)
-                     && environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] == "1") {
-                environment.Remove(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar);
-                environment.Remove(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+            else if (!string.IsNullOrWhiteSpace(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar])) {
+                var inherited = Path.GetFullPath(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar]);
+                if (IsInLaunchRoot(inherited)) {
+                    environment.Remove(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar);
+                    environment.Remove(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+                }
+                else
+                    environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = inherited;
             }
         }
+
+        private static bool IsInLaunchRoot(string folder) =>
+            folder.StartsWith(
+                Path.GetFullPath(LaunchRoot) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// The config file an isolated session loads: the machine config when the config service would pick

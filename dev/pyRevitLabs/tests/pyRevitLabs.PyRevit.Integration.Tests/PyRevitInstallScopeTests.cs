@@ -754,6 +754,27 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             }
         }
 
+        /// <summary>A session with its own pyRevit folder looks for installed extensions there and not in the user's folder (#4427).</summary>
+        [Test]
+        [Category("Regression")]
+        public void GetExtensionRoots_WithAnOwnPyRevitFolder_LeavesTheUsersExtensionsAlone() {
+            string ownExtensions = Path.Combine(PyRevitLabsConsts.PyRevitPath, "Extensions");
+            string usersExtensions = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "pyRevit", "Extensions");
+            Directory.CreateDirectory(ownExtensions);
+            ExtensionParser.ClearAllCaches();
+
+            try {
+                var roots = ExtensionParser.GetExtensionRoots();
+
+                Assert.That(roots, Does.Contain(ownExtensions));
+                Assert.That(roots, Does.Not.Contain(usersExtensions));
+            }
+            finally {
+                ExtensionParser.ClearAllCaches();
+            }
+        }
+
         /// <summary>A new machine extension path is loaded for a standard user and written into the user config.</summary>
         [Test]
         public void GetExtensionRoots_AllUsers_StandardUser_PicksUpNewMachinePaths() {

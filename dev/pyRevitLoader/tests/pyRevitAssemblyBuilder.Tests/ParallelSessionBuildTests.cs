@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using pyRevitAssemblyBuilder.AssemblyMaker;
+using pyRevitLabs.Common;
 using pyRevitLoader.Tests.TestSupport;
 
 namespace pyRevitAssemblyBuilder.Tests
@@ -111,6 +112,28 @@ namespace pyRevitAssemblyBuilder.Tests
 
             service.WriteSource(sourcePath, "from this session");
             Assert.That(File.ReadAllText(sourcePath), Is.EqualTo("from this session"));
+        }
+
+        [Test]
+        [NonParallelizable]
+        public void AssembliesOfASessionWithItsOwnFolder_StayInThatFolder()
+        {
+            var previous = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+            try
+            {
+                Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, TestTempDir);
+                Assert.That(AssemblyBuilderService.GetAssemblyFolder("2024"), Is.EqualTo(Path.Combine(TestTempDir, "2024")));
+
+                Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, null);
+                Assert.That(
+                    AssemblyBuilderService.GetAssemblyFolder("2024"),
+                    Is.EqualTo(Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "pyRevit", "2024")));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, previous);
+            }
         }
 
         private static bool TakeAndRelease(string assemblyPath, TimeSpan timeout)

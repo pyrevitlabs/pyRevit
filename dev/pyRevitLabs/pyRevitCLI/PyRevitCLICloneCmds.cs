@@ -252,12 +252,18 @@ namespace pyRevitCLI {
 
             // update clones that do not include this process
             foreach (var clone in targetClones) {
-                if (allClones && !HasUpstream(clone)) {
-                    PrintSkippedClone(clone);
-                    continue;
+                try {
+                    if (allClones && !HasUpstream(clone)) {
+                        PrintSkippedClone(clone);
+                        continue;
+                    }
+                    logger.Debug("Updating clone \"{0}\"", clone.Name);
+                    PyRevitClones.Update(clone, credentials, skipBin: skipBin);
                 }
-                logger.Debug("Updating clone \"{0}\"", clone.Name);
-                PyRevitClones.Update(clone, credentials, skipBin: skipBin);
+                catch (Exception ex) when (allClones) {
+                    logger.Error("{0}: could not update | {1}", clone.Name, ex.Message);
+                    Environment.ExitCode = -1;
+                }
             }
 
             // now update myClone if any, as last step

@@ -153,7 +153,7 @@ APP_LOCALES.append(
     AppLocale(
         lang_type="Arabic",
         locale_codes=["ar", "arabic"],
-        lang_name="العربیه",
+        lang_name="العربية",
         lang_dir="RTL",
     )
 )

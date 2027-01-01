@@ -949,6 +949,25 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
         }
 
         /// <summary>
+        /// Regression for #4646: a registered shallow clone can not be updated, so the advice for its folder says how
+        /// to complete it instead.
+        /// </summary>
+        [Test]
+        public void DeployFromRepo_WhenTheFolderIsARegisteredShallowClone_DoesNotAdviseAnUpdate() {
+            var source = CreateSourceRepo();
+            var dest = Path.Combine(_tempRoot, "repoDest");
+            PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false);
+            using (var kept = new Repository(Path.Combine(dest, CloneName)))
+                File.WriteAllText(Path.Combine(kept.Info.Path, "shallow"), kept.Head.Tip.Sha + "\n");
+
+            var ex = Assert.Throws<PyRevitException>(
+                () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false));
+
+            Assert.That(ex.Message, Does.Contain("clones update refuses it, because it is a shallow clone"));
+            Assert.That(ex.Message, Does.Contain("git fetch --unshallow"));
+        }
+
+        /// <summary>
         /// Regression for #4580: a registered clone whose git config can't be read is still reported as an existing
         /// clone, without the advice to update it, which would fail on the same config.
         /// </summary>
