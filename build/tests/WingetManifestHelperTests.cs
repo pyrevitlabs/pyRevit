@@ -1,4 +1,5 @@
 using Build.Helpers;
+using Build.Modules;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Build.Tests;
@@ -274,6 +275,43 @@ public sealed class WingetManifestHelperTests
     public void ToArgument_overridesTheArchitectureAndScope()
     {
         Assert.AreEqual("https://example.com/setup.exe|x64|machine", Intended("x64", "machine").ToArgument());
+    }
+
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4642: when GitHub didn't return the published manifest, the check was
+    /// skipped without a word.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    public void EnsurePublishedBaselineSupports_warnsWhenThePublishedInstallersAreUnknown()
+    {
+        var warnings = new List<string>();
+
+        PublishWingetModule.EnsurePublishedBaselineSupports(
+            null,
+            [Intended("x64", "machine")],
+            "pyRevit.pyRevit",
+            warnings.Add);
+
+        Assert.HasCount(1, warnings);
+        StringAssert.Contains(warnings[0], "pyRevit.pyRevit");
+        StringAssert.Contains(warnings[0], "not checked");
+    }
+
+    [TestMethod]
+    public void EnsurePublishedBaselineSupports_stopsWithoutAWarningWhenTheInstallersDiffer()
+    {
+        var warnings = new List<string>();
+        var published = new WingetPublishedInstallers("7.2.0.26357", [new WingetInstaller("x86", "user", "inno")]);
+
+        Assert.ThrowsExactly<InvalidOperationException>(
+            () => PublishWingetModule.EnsurePublishedBaselineSupports(
+                published,
+                [Intended("x64", "machine")],
+                "pyRevit.pyRevit",
+                warnings.Add));
+
+        Assert.IsEmpty(warnings);
     }
 
     private static WingetInstallerUrl Intended(string architecture, string scope) =>

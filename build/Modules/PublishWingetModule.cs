@@ -35,8 +35,11 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         var pyRevitUrls = BuildPyRevitUrls(versionInfo, releaseTag).ToArray();
         var cliUrls = BuildCliUrls(versionInfo, releaseTag).ToArray();
 
-        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit", pyRevitUrls, cancellationToken);
-        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit.CLI", cliUrls, cancellationToken);
+        foreach (var (packageId, urls) in new[] { ("pyRevit.pyRevit", pyRevitUrls), ("pyRevit.pyRevit.CLI", cliUrls) })
+        {
+            var published = await WingetManifestHelper.GetPublishedInstallerSetAsync(packageId, cancellationToken);
+            EnsurePublishedBaselineSupports(published, urls, packageId, context.Summary.Warning);
+        }
 
         await PublishPackageAsync(
             context,
@@ -163,14 +166,21 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
             cancellationToken: cancellationToken);
     }
 
-    private static async Task EnsurePublishedBaselineSupportsAsync(
-        string packageId,
+    /// <summary>
+    /// Stops the run when the published installers differ from the intended ones. Only warns when they are unknown.
+    /// </summary>
+    internal static void EnsurePublishedBaselineSupports(
+        WingetPublishedInstallers? published,
         IReadOnlyCollection<WingetInstallerUrl> intended,
-        CancellationToken cancellationToken)
+        string packageId,
+        Action<string> warn)
     {
-        var published = await WingetManifestHelper.GetPublishedInstallerSetAsync(packageId, cancellationToken);
         if (published is null)
         {
+            warn(
+                $"Found no published manifest of {packageId} in microsoft/winget-pkgs: GitHub refused the request, or "
+                + "the package is not published yet. The architecture and scope of its installers were not checked. "
+                + "Compare them in the submitted pull request.");
             return;
         }
 
