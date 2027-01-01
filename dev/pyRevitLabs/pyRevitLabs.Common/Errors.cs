@@ -50,6 +50,20 @@ namespace pyRevitLabs.Common {
         public PyRevitException(string message, Exception innerException) : base(message, innerException) { }
     }
 
+    /// <summary>
+    /// A clone was not moved to its rewritten remote branch, because that would overwrite a file the user edited or
+    /// added. Its branch still has the old commit.
+    /// </summary>
+    public class PyRevitFilesInTheWayException : PyRevitException {
+        /// <summary>Creates the exception for the clone in <paramref name="repoPath"/>.</summary>
+        public PyRevitFilesInTheWayException(string repoPath, Exception innerException)
+            : base(string.Format(
+                "\"{0}\" was not updated: its remote branch was rewritten, and a file you edited or added is in the way. "
+                + "Save a copy of your files, then install it again.",
+                repoPath), innerException) {
+        }
+    }
+
     /// <summary>Raised when a setting an administrator pinned is changed to a value the pin forbids.</summary>
     public class PyRevitSettingManagedException : PyRevitException {
         /// <summary>Creates the exception for <paramref name="settingName"/>.</summary>

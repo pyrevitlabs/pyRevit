@@ -8,6 +8,7 @@ import os.path as op
 from collections import OrderedDict
 
 from pyrevit import HOST_APP, PyRevitException
+from pyrevit import labs
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils import get_exception_message
 from pyrevit import framework
@@ -46,7 +47,11 @@ class PyRevitGitAuthenticationError(PyRevitException):
 
 
 class PyRevitGitConflictError(PyRevitException):
-    """The commits of a repo and of its remote branch conflict."""
+    """An update would overwrite something of the user's, so it changed no file.
+
+    Either the commits of a repo and of its remote branch conflict, or an edited or
+    added file is in the way of a rewritten branch.
+    """
 
     pass
 
@@ -258,13 +263,39 @@ def _raise_if_shallow(repo_info):
         )
 
 
+def _follow_rewritten_branch(repo_info):
+    """Move a fetched repo to its remote branch, if that one was rewritten.
+
+    Note:
+        An update inside Revit replaces pyrevitlib, but not the DLLs in ``bin``, so
+        the loaded pyRevitLabs can be older than this file. The repo is merged then,
+        as it was before pyRevitLabs could do this.
+
+    Returns:
+        (bool): whether the repo was moved, so that there is nothing to merge
+    """
+    if not hasattr(labs.Common.GitInstaller, "FollowRewrittenBranch"):
+        return False
+    try:
+        return labs.Common.GitInstaller.FollowRewrittenBranch(repo_info.directory)
+    except labs.Common.PyRevitFilesInTheWayException:
+        raise PyRevitGitConflictError(
+            '"{}" was not updated: its remote branch was rewritten, and a file you '
+            "edited or added is in the way. Save a copy of your files, then install "
+            "it again.".format(repo_info.name)
+        )
+
+
 def git_pull(repo_info):
     """Pull the current head of given repo.
 
+    A repo whose commits were all on the remote branch before is not merged with
+    that branch after it was rewritten, as by a force push, but moved to it.
+
     Important:
-        A merge that conflicts changes no file, so conflict markers never get
-        into them. Commits can also conflict without any of the user's own,
-        after the remote branch was rewritten.
+        An update that conflicts changes no file, so conflict markers never get
+        into them, and edits and added files are kept. Files that git ignores are
+        replaced.
 
     Args:
         repo_info (RepoInfo): target repo object
@@ -273,15 +304,31 @@ def git_pull(repo_info):
         (RepoInfo): repo object with updated head
 
     Raises:
-        PyRevitGitConflictError: the commits conflict, so nothing was merged
+        PyRevitGitConflictError: the commits conflict, or an edited or added file
+            is in the way of the rewritten branch, so nothing was changed
         PyRevitGitShallowCloneError: the repo is a shallow clone, so nothing was
             fetched
+        PyRevitException: the branch follows no remote branch, or the update failed
     """
     _raise_if_shallow(repo_info)
     repo = repo_info.repo
+    if not repo.Head.IsTracking or not repo.Head.RemoteName:
+        raise PyRevitException(
+            '"{}" is not on a branch that follows a remote branch.'.format(
+                repo_info.name
+            )
+        )
     try:
-        merge_result = libgit.Commands.Pull(
-            repo, _make_pull_signature(), _make_pull_options(repo_info)
+        pull_options = _make_pull_options(repo_info)
+        libgit.Commands.Fetch(
+            repo, repo.Head.RemoteName, [], pull_options.FetchOptions, None
+        )
+        if _follow_rewritten_branch(repo_info):
+            mlogger.debug("Moved to the rewritten branch: %s", repo_info.directory)
+            return get_repo(repo_info.directory)
+
+        merge_result = repo.MergeFetchedRefs(
+            _make_pull_signature(), pull_options.MergeOptions
         )
         if merge_result.Status == libgit.MergeStatus.Conflicts:
             raise PyRevitGitConflictError(
@@ -303,6 +350,25 @@ def git_pull(repo_info):
     except Exception as pull_err:
         mlogger.debug("Failed git pull: %s | %s", repo_info.directory, pull_err)
         _process_git_error(pull_err)
+
+
+def was_remote_branch_rewritten(repo_info):
+    """Tell whether :func:`git_pull` would move the repo to a rewritten branch.
+
+    The repo is not behind its remote branch when commits were only removed from
+    there, so :func:`compare_branch_heads` doesn't show it.
+
+    Args:
+        repo_info (RepoInfo): target repo object, already fetched
+
+    Returns:
+        (bool): whether the remote branch was rewritten and the repo has no commits
+            of its own; False when the loaded pyRevitLabs is too old to tell
+    """
+    installer = labs.Common.GitInstaller
+    return hasattr(
+        installer, "WasRemoteBranchRewritten"
+    ) and installer.WasRemoteBranchRewritten(repo_info.directory)
 
 
 def git_fetch(repo_info):
