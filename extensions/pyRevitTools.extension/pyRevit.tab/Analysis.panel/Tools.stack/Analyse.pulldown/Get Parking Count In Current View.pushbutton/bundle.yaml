@@ -7,6 +7,7 @@ title:
   es_es: Obtener cantidad de estacionamientos en la vista actual
   de_de: Anzahl der Parkplätze in aktueller Ansicht ausgeben
   pt_br: Obter Contagem de Vagas na Vista Atual
+  vi: "Đếm chỗ đỗ xe trong View hiện tại"
 tooltip:
   en_us: Count the parking elements in the active view and list the count per type.
   ko: 현재 뷰의 주차 요소 총 수 및 유형을 가져옵니다
@@ -16,6 +17,7 @@ tooltip:
   es_es: Obtener un recuento total y los tipos de elementos de estacionamiento en la vista actual
   de_de: Es wird die Gesamtanzahl und die Typen von Parkelementen in der aktiven Ansicht ausgegeben
   pt_br: Obtém uma contagem total e tipos de elementos de vaga de estacionamento na vista atual
+  vi: "Đếm các Element thuộc Category Parking trong View hiện tại và liệt kê số lượng theo Type."
 context:
   - doc-project
   - any:

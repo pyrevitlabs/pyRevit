@@ -7,6 +7,7 @@ title:
   ko: 비가시성 진단
   chinese_s: 诊断 不可见性
   pt_br: Diagnosticar Invisibilidade
+  vi: "Tìm nguyên nhân Element bị ẩn"
 
 tooltip:
   en_us: |-
@@ -49,5 +50,10 @@ tooltip:
 
     Shift 키를 누르고 클릭:
     활성 뷰에서 숨겨진 모든 요소를 사유별 색상으로 Revit에 그려 보여 줍니다.
+  vi: |-
+    Xác định vì sao các Element đã chọn không hiển thị trong một View. Công cụ kiểm tra Workset, Phase, Design Option, trạng thái hiển thị của Category và Subcategory, trạng thái ẩn của Element, View Filter, Crop Region, Section Box, View Range, View Template và View sở hữu Element. Trong cửa sổ WebView2, bạn có thể sửa lỗi bằng một lần nhấp, chọn Element và xem trước phạm vi cắt của View ở dạng 3D. Bạn cũng có thể thêm hoặc bỏ Element và View khỏi báo cáo, ẩn hoặc hiện Element trên nhiều View.
+
+    Shift-click:
+    Hiện tất cả Element bị ẩn trong View hiện tại, mỗi màu tương ứng với một nguyên nhân.
 engine:
   persistent: true

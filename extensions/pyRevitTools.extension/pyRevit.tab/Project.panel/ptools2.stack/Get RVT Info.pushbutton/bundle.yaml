@@ -7,6 +7,7 @@ title:
   es_es: Obtener información RVT
   de_de: Infos einer RVT Datei abrufen
   pt_br: Obter Informações do Rvt
+  vi: "Lấy thông tin RVT"
 tooltip:
   en_us: Pick a Revit model, template or family file and list what it stores without opening it in Revit, such as the Revit release that saved it, worksharing, paths and project information. The result is a table in the output window. No model has to be open.
   ko: Revit 모델, 템플릿 또는 패밀리 파일을 선택하여, Revit에서 열지 않고 저장된 정보(저장한 Revit 버전, 공유 작업, 경로, 프로젝트 정보 등)를 나열합니다. 결과는 출력 창에 표로 표시됩니다. 열려 있는 모델이 없어도 됩니다.
@@ -16,5 +17,7 @@ tooltip:
   es_es: Elegir un archivo de modelo, plantilla o familia de Revit y listar lo que guarda sin abrirlo en Revit, como la versión de Revit que lo guardó, el trabajo compartido, las rutas y la información del proyecto. El resultado es una tabla en la ventana de salida. No hace falta tener ningún modelo abierto.
   de_de: Eine Revit-Modell-, Vorlagen- oder Familiendatei auswählen und auflisten, was darin gespeichert ist, ohne sie in Revit zu öffnen, zum Beispiel die Revit-Version, mit der sie gespeichert wurde, Arbeitsteilung, Pfade und Projektinformationen. Das Ergebnis ist eine Tabelle im Ausgabefenster. Es muss kein Modell geöffnet sein.
   pt_br: Escolha um arquivo de modelo, modelo de projeto ou família do Revit e liste o que ele guarda sem abri-lo no Revit, como a versão do Revit que o salvou, o compartilhamento de trabalho, os caminhos e as informações do projeto. O resultado é uma tabela na janela de saída. Nenhum modelo precisa estar aberto.
+  vi: |-
+    Chọn một tệp mô hình, template hoặc Family của Revit và liệt kê những gì được lưu trong đó mà không cần mở trong Revit, như phiên bản Revit đã lưu tệp, worksharing, đường dẫn và thông tin dự án. Kết quả là một bảng trong cửa sổ kết quả. Không cần mở mô hình nào.
 help_url: https://docs.pyrevitlabs.io/tools/get-rvt-info/
 context: zero-doc

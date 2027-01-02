@@ -8,6 +8,7 @@ title:
   es_es: Purgar archivos de memoria
   de_de: Speicherdateien löschen
   pt_br: Eliminar Arquivos de Memória
+  vi: "Xóa tệp bộ nhớ"
 tooltip:
   en_us: |-
     Delete the selection memory files of this Revit version from %appdata%\pyRevit, for all documents. This clears every selection memory and the position of Next and Prev. The data of Copy State and of other tools is kept. It cannot be undone.
@@ -25,4 +26,6 @@ tooltip:
     删除 %appdata%\pyRevit 中此 Revit 版本的选择内存文件，涉及所有文档。这会清除所有选择内存以及“下一个”和“上一个”的位置。“复制状态”和其他工具的数据会保留。此操作无法撤销。
   ko: |-
     %appdata%\pyRevit에서 이 Revit 버전의 선택 메모리 파일을 모든 문서에 대해 삭제합니다. 모든 선택 메모리와 '다음' 및 '이전'의 위치가 지워집니다. '상태 복사'와 다른 도구의 데이터는 유지됩니다. 이 작업은 되돌릴 수 없습니다.
+  vi: |-
+    Xóa các tệp bộ nhớ lựa chọn của phiên bản Revit này khỏi %appdata%\pyRevit, cho tất cả tài liệu. Thao tác này xóa mọi bộ nhớ lựa chọn và vị trí của Next và Prev. Dữ liệu của Sao chép trạng thái và các công cụ khác được giữ lại. Không thể hoàn tác.
 context: zero-doc

@@ -7,6 +7,7 @@ title:
   es_es: Highlight 2D
   de_de: 2D hervorheben
   pt_br: Destacar 2D
+  vi: "Tô sáng 2D"
 tooltip:
   en_us: Higlight 2D elements in red
   ko: 2D 요소를 빨간색으로 강조
@@ -17,4 +18,5 @@ tooltip:
   de_de: >-
     2D Elemente werden in der aktuellen Ansicht mit rot hervorgehoben.  Es handelt sich dabei um eine grafische Überschreibung der Elemente.  Wenn man nochmals auf das Werkzeug klickt, wird die grafische  Überschreibung wieder rückgängig gemacht.
   pt_br: Destacar elementos 2D em vermelho
+  vi: "Tô sáng Element 2D màu đỏ"
 author: Jean-Marc Couffin

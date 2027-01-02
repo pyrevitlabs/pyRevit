@@ -7,6 +7,7 @@ title:
   es_es: Decrementar números de hojas seleccionadas
   de_de: Verkleinere die gewählten Plannummern
   pt_br: Diminuir Números das Folhas Selecionadas
+  vi: "Giảm số Sheet đã chọn"
 tooltip:
   en_us: >-
     Decreases the sheet number of the selected sheets by one. The sheet name
@@ -28,5 +29,7 @@ tooltip:
   pt_br: >-
     Diminui o número da folha das folhas selecionadas em um. A alteração do nome da folha 
     será impressa se o log estiver definido como Verbose nas configurações do pyRevit
+  vi: |-
+    Giảm số hiệu mỗi Sheet đã chọn đi một đơn vị. Nếu đặt mức ghi nhật ký là Verbose trong cài đặt pyRevit, công cụ sẽ hiển thị thay đổi tên Sheet.
 context:
   - doc-project

@@ -7,6 +7,7 @@ title:
   es_es: Encontrar hojas con elementos de mi propiedad
   de_de: Finde alle Pläne mit Elementen die mir gehören
   pt_br: Encontrar Folhas com Elementos Sob Minha Posse
+  vi: "Tìm Sheet có Element do tôi sở hữu"
 tooltip:
   en_us: List the sheets on which you own view-specific elements, such as tags, text or detail items, on the sheet itself or in a view placed on it. Owned elements are the ones you borrowed and have not relinquished yet; model elements are not checked. The result is a table with links in the output window.
   ko: 시트 자체나 시트에 배치된 뷰에 내가 소유한 뷰 전용 요소(태그, 문자, 상세 항목 등)가 있는 시트를 나열합니다. 소유한 요소는 내가 빌려 와서 아직 반납하지 않은 요소이며, 모델 요소는 검사하지 않습니다. 결과는 출력 창에 링크가 포함된 표로 표시됩니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Listar las hojas en las que usted posee elementos específicos de vista, como etiquetas, texto o elementos de detalle, en la propia hoja o en una vista colocada en ella. Los elementos en posesión son los que usted ha tomado prestados y aún no ha liberado; los elementos de modelo no se comprueban. El resultado es una tabla con enlaces en la ventana de salida.
   de_de: Die Pläne auflisten, auf denen Ihnen ansichtsspezifische Elemente wie Beschriftungen, Text oder Detailbauteile gehören, auf dem Plan selbst oder in einer darauf platzierten Ansicht. Ihnen gehören die Elemente, die Sie ausgeliehen und noch nicht freigegeben haben; Modellelemente werden nicht geprüft. Das Ergebnis ist eine Tabelle mit Links im Ausgabefenster.
   pt_br: Lista as folhas em que você tem a posse de elementos específicos de vista, como identificadores, textos ou itens de detalhe, na própria folha ou em uma vista colocada nela. Elementos sob sua posse são os que você pegou emprestado e ainda não liberou; elementos de modelo não são verificados. O resultado é uma tabela com links na janela de saída.
+  vi: |-
+    Liệt kê các Sheet mà bạn sở hữu Element riêng theo View, như Tag, text hoặc detail item, ngay trên Sheet hoặc trong View được đặt trên Sheet đó. Element được sở hữu là những Element bạn đã mượn và chưa nhả quyền; Element mô hình không được kiểm tra. Kết quả là một bảng kèm liên kết trong cửa sổ kết quả.
 context: doc-workshared

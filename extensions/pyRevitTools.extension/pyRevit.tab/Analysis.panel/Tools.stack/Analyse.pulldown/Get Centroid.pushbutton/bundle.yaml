@@ -7,6 +7,7 @@ title:
   es_es: Obtener el centroide ●
   de_de: Schwerpunkt vom gewählten Element markieren ●
   pt_br: Obter Centroide ●
+  vi: "Tìm trọng tâm ●"
 tooltip:
   en_us: |-
     Calculate the centroid of the selected elements and place three model lines that intersect at that point.
@@ -48,5 +49,10 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher o estilo de linha dos marcadores do centroide.
+  vi: |-
+    Tính trọng tâm của các Element đã chọn và vẽ ba Model Line giao nhau tại đó.
+
+    Shift-click:
+    Chọn Line Style để đánh dấu trọng tâm.
 author: Tamás Déri
 context: selection

@@ -8,6 +8,7 @@ title:
   es_es: Copiar estado
   de_de: Zustand kopieren
   pt_br: Copiar Estado
+  vi: "Sao chép trạng thái"
 tooltip:
   en_us: |-
     Copy a property of the active view, or of the selected views or viewport, to memory so Paste State can apply it elsewhere. A dialog lists what can be copied right now: zoom and pan, visibility graphics, the crop region, filter overrides, the section box of a 3D view and the placement of a viewport on its sheet.
@@ -41,6 +42,10 @@ tooltip:
     활성 뷰(또는 선택한 뷰나 뷰포트)의 속성을 메모리에 복사하여 '상태 붙여넣기'로 다른 곳에 적용할 수 있게 합니다. 대화상자에는 지금 복사할 수 있는 항목이 표시됩니다: 확대/축소 및 이동, 가시성 그래픽, 자르기 영역, 필터 재정의, 3D 뷰의 단면 상자, 시트상의 뷰포트 배치.
 
     가시성 그래픽과 필터 재정의는 같은 프로젝트에만 붙여넣을 수 있습니다.
+  vi: |-
+    Sao chép một thuộc tính của View hiện tại, hoặc của các View hay Viewport đã chọn, vào bộ nhớ để Dán trạng thái áp dụng ở nơi khác. Hộp thoại liệt kê những gì có thể sao chép ngay lúc này: zoom và pan, Visibility Graphics, vùng crop, ghi đè Filter, Section Box của View 3D và vị trí Viewport trên Sheet.
+
+    Visibility Graphics và ghi đè Filter chỉ dán được trong cùng dự án.
 author: >-
   Gui Talarico
 

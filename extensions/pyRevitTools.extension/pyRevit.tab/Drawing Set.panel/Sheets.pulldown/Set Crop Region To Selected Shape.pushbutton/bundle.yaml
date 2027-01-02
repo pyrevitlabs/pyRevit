@@ -7,6 +7,7 @@ title:
   es_es: Establecer región de recorte a forma seleccionada
   de_de: Zuschneidebereich der Ansicht von Detaillinien übernehmen
   pt_br: Definir Região de Recorte para Forma Selecionada
+  vi: "Đặt Crop Region theo hình dạng đã chọn"
 tooltip:
   en_us: >-
     Draw the desired crop boundary as a closed polygon on your sheet (using
@@ -39,5 +40,7 @@ tooltip:
     Desenhe o limite de recorte desejado como um polígono fechado em sua folha (usando 
     linhas de detalhe). Em seguida, selecione o limite e a viewport de destino e execute 
     o script. Este script aplicará o limite desenhado à vista da viewport selecionada
+  vi: |-
+    Vẽ ranh giới crop mong muốn dưới dạng đa giác khép kín trên Sheet (dùng Detail Line). Sau đó chọn ranh giới và Viewport đích rồi chạy script. Script sẽ áp dụng ranh giới đã vẽ cho View của Viewport đã chọn
 context:
   - doc-project

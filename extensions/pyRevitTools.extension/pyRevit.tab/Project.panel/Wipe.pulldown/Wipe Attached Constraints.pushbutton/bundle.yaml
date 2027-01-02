@@ -7,6 +7,7 @@ title:
   es_es: Limpiar restricciones adjuntas
   de_de: Lösche alle Abhängigkeiten
   pt_br: Remover Restrições Anexadas
+  vi: "Xóa Constraint đính kèm"
 tooltip:
   en_us: Delete the constraints attached to the selected elements, such as locked alignments and locked or equality dimensions. The output window lists each constraint and the elements it connects, then how many were deleted.
   ko: 선택한 요소에 연결된 구속 조건(잠긴 정렬, 잠긴 치수 또는 균등 치수 등)을 삭제합니다. 출력 창에 각 구속 조건과 연결된 요소, 삭제된 개수가 표시됩니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Elimina las restricciones adjuntas a los elementos seleccionados, como alineaciones bloqueadas y cotas bloqueadas o de igualdad. La ventana de salida muestra cada restricción y los elementos que une, y cuántas se eliminaron.
   de_de: Löscht die Abhängigkeiten der gewählten Elemente, etwa gesperrte Ausrichtungen und gesperrte oder gleich verteilte Bemaßungen. Das Ausgabefenster listet jede Abhängigkeit mit den verbundenen Elementen und dann die Anzahl der gelöschten.
   pt_br: Exclui as restrições anexadas aos elementos selecionados, como alinhamentos travados e cotas travadas ou de igualdade. A janela de saída lista cada restrição e os elementos que ela liga, e quantas foram excluídas.
+  vi: |-
+    Xóa các Constraint gắn với Element được chọn, như Align bị khóa và Dimension bị khóa hoặc Dimension equality. Cửa sổ kết quả liệt kê từng Constraint cùng các Element mà nó kết nối, sau đó là số lượng đã xóa.
 context: selection

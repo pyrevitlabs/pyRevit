@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar ranuras verticales/horizontales ●
   de_de: Vertikale/horizontale Wandfugen auswählen ●
   pt_br: Selecionar Frisos Verticais/Horizontais ●
+  vi: "Chọn Reveal dọc/ngang ●"
 tooltip:
   en_us: |-
     Select all vertical wall reveals in the project and replace the current selection.
@@ -48,4 +49,9 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Seleciona, em vez disso, todos os frisos de parede horizontais.
+  vi: |-
+    Chọn tất cả reveal dọc của tường trong dự án và thay thế lựa chọn hiện tại.
+
+    Shift-click:
+    Chọn tất cả reveal ngang của tường thay vào đó.
 context: doc-project

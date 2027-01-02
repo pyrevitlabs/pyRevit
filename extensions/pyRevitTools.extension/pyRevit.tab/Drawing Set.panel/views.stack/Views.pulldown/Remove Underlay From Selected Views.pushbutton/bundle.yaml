@@ -7,6 +7,7 @@ title:
   es_es: Eliminar fondo de las vistas seleccionadas
   de_de: Entferne die Unterlage von gewählten Ansichten
   pt_br: Remover Subjacência das Vistas Selecionadas
+  vi: "Xóa Underlay khỏi View đã chọn"
 tooltip:
   en_us: Removes Underlay From Selected Views
   ko: 선택한 뷰에서 밑그림을 제거합니다
@@ -19,4 +20,5 @@ tooltip:
     oder es erscheint ein Auswahldialog mit verfübaren Ansichten im  Projekt. Von den ausgewählten Ansichten wird die Unterlage
     entfernt.
   pt_br: Remove subjacência das vistas selecionadas
+  vi: "Xóa Underlay khỏi View đã chọn"
 context: doc-project

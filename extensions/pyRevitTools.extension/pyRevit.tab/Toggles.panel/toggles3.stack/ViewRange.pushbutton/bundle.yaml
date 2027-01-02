@@ -7,6 +7,7 @@ title:
   es_es: Mostrar el rango de la vista
   de_de: Ansichtsbereich anzeigen
   pt_br: Faixa da Vista
+  vi: "Hiển thị View Range"
 tooltip:
   en_us: Tool to illustrate the view range of plan views in a 3D view using colored planes. Open a 3D view and select the plan views to illustrate in the project browser.
   ko: 색상 평면을 사용하여 3D 뷰에서 평면도의 뷰 범위를 시각화하는 도구입니다. 3D 뷰를 열고 프로젝트 탐색기에서 시각화할 평면도를 선택합니다.
@@ -24,6 +25,8 @@ tooltip:
   de_de: >-
     Zunächst öffnet man eine 3D Ansicht, in der der Ansichtsbereich  eines Grundrisses farblich temporär mit Flächen dargestellt  werden soll. Nachdem man das Skript gestartet hat, muss man im  Projektbrowser eine Ansicht auswählen (z.B. einen Grundriss).  Die Oberkante (Top Plane), die Schnittebene (Cut Plane),  die Unterkane (Bottom Plane) und die Ebene der Ansichtstiefe  (View Depth) werden nun grafisch in der 3D Ansicht als  Fläche eingeblendet. Zudem werden im Dialog die Höhen angezeigt.
   pt_br: Ferramenta para ilustrar a faixa da vista de vistas de planta em uma vista 3D usando planos coloridos. Abra uma vista 3D e selecione as vistas de planta para ilustrar no navegador de projeto.
+  vi: |-
+    Công cụ minh họa View Range của các Plan View trong một View 3D bằng các mặt phẳng màu. Mở một View 3D và chọn các Plan View cần minh họa trong Project Browser.
 author: Tamás Déri
 min_revit_version: 2023
 engine:

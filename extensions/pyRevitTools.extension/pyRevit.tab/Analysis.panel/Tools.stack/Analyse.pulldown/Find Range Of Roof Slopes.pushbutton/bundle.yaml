@@ -7,6 +7,7 @@ title:
   es_es: Encontrar rangos de pendientes de techo
   de_de: Liste alle Dachneigungen auf
   pt_br: Encontrar Intervalo de Inclinações de Telhado
+  vi: "Tìm khoảng độ dốc mái"
 tooltip:
   en_us: List all roof slopes in the model, with the roofs that use each slope. Only roofs created from a footprint profile are analyzed; extrusion roofs and roofs created from mass faces are not included.
   ko: 모델의 모든 지붕 경사를 나열합니다. 이 도구는 프로파일에서 생성된 지붕에 정의된 경사를 분석합니다. 돌출 지붕과 매스 면에서 생성된 지붕은 분석에 포함되지 않습니다
@@ -16,5 +17,7 @@ tooltip:
   es_es: Lista todas las pendientes de techo en el modelo. Esta herramienta analiza las pendientes definidas en techos creados a partir de un perfil. Los techos hechos por extrusión y los techos creados a partir de caras de volumen no están incluidos en el análisis
   de_de: Listet alle Dachneigungen im Modell auf. Diese Werkzeug analysiert die Dachneigungen im Modell, von Dächern, die mit "Dach über Grundfläche" (mit einer Skizze) erstellt wurden. Dächer die mit "Dach über Extrusion" oder "Dach über Fläche" erstellt wurden, werden nicht aufgelistet.
   pt_br: Lista todas as inclinações de telhado no modelo. Esta ferramenta analisa as inclinações definidas em telhados criados a partir de um perfil. Telhados por extrusão e telhados criados a partir de faces de massa não estão incluídos na análise
+  vi: |-
+    Liệt kê các độ dốc mái và những mái có cùng độ dốc trong mô hình. Chỉ xét Roof by Footprint, bỏ qua Roof by Extrusion và Roof by Face.
 context:
   - doc-project

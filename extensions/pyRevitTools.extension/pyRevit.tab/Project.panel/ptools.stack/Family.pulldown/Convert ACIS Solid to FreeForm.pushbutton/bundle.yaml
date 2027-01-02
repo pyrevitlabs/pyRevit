@@ -7,6 +7,7 @@ title:
   es_es: Convertir sólido ACIS a forma libre
   de_de: Konvertiere ACIS Solid in FreeForm
   pt_br: Converter Sólido ACIS para Freeform
+  vi: "Chuyển ACIS Solid thành FreeForm"
 tooltip:
   en_us: Create a FreeForm element from every solid of the selected imported ACIS (SAT) geometry or DirectShapes in the Family Editor. FreeForm elements can be turned into voids, take materials and show shape handles. The imported elements are kept.
   ko: 패밀리 편집기에서 선택한 가져온 ACIS(SAT) 형상 또는 DirectShape의 모든 솔리드로부터 FreeForm 요소를 만듭니다. FreeForm 요소는 보이드로 바꾸고 재료를 지정하며 형상 핸들을 표시할 수 있습니다. 가져온 요소는 유지됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Crear un elemento de forma libre a partir de cada sólido de la geometría ACIS (SAT) importada o de los DirectShapes seleccionados en el editor de familias. Los elementos de forma libre pueden convertirse en vacíos, recibir materiales y mostrar controles de forma. Los elementos importados se conservan.
   de_de: Im Familieneditor aus jedem Volumenkörper der ausgewählten importierten ACIS-Geometrie (SAT) oder DirectShapes ein FreeForm-Element erstellen. FreeForm-Elemente können in Abzugskörper umgewandelt werden, Materialien erhalten und Formgriffe zeigen. Die importierten Elemente bleiben erhalten.
   pt_br: Criar um elemento FreeForm a partir de cada sólido da geometria ACIS (SAT) importada ou dos DirectShapes selecionados no Editor de Famílias. Elementos FreeForm podem virar vazios, receber materiais e mostrar alças de forma. Os elementos importados são mantidos.
+  vi: |-
+    Tạo Element FreeForm từ mọi solid của hình học ACIS (SAT) đã nhập hoặc DirectShape được chọn trong Family Editor. Element FreeForm có thể chuyển thành void, nhận material và hiển thị shape handle. Các Element đã nhập được giữ nguyên.
 authors:
   - '{{author}}'
   - Frederic Beaupere

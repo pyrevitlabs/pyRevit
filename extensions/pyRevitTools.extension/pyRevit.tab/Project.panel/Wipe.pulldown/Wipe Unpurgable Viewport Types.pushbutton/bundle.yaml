@@ -7,6 +7,7 @@ title:
   es_es: Limpiar tipos de ventana gráfica no purgables
   de_de: Lösche nicht löschbare Ansichtsfenster Typen
   pt_br: Remover Tipos de Viewport Não Elimináveis
+  vi: "Xóa Viewport Type không thể Purge"
 tooltip:
   en_us: Move every viewport, also the ones on no sheet, from the viewport types you pick to a replacement type you pick next. Use it for viewport types that duplicated themselves and cannot be purged; afterwards Purge Unused can delete them. The types themselves are not deleted.
   ko: 선택한 뷰포트 유형의 모든 뷰포트(어느 시트에도 없는 뷰포트 포함)를 다음에 선택하는 대체 유형으로 변경합니다. 스스로 복제되어 소거할 수 없는 뷰포트 유형에 사용하며, 그 후 사용하지 않는 항목 소거로 삭제할 수 있습니다. 유형 자체는 삭제되지 않습니다.
@@ -16,5 +17,7 @@ tooltip:
   es_es: Pasar todas las ventanas gráficas, también las que no están en ningún plano, de los tipos de ventana gráfica elegidos a un tipo de sustitución elegido después. Para tipos de ventana gráfica que se duplicaron solos y no se pueden limpiar; después, Limpiar no utilizados puede eliminarlos. Los tipos en sí no se eliminan.
   de_de: Alle Ansichtsfenster, auch die auf keinem Plan, von den gewählten Ansichtsfenstertypen auf einen danach gewählten Ersatztyp umstellen. Für Ansichtsfenstertypen, die sich selbst dupliziert haben und nicht bereinigt werden können; danach kann Nicht verwendete bereinigen sie löschen. Die Typen selbst werden nicht gelöscht.
   pt_br: Passar todas as viewports, também as que não estão em nenhuma folha, dos tipos de viewport escolhidos para um tipo de substituição escolhido em seguida. Para tipos de viewport que se duplicaram sozinhos e não podem ser eliminados; depois, Eliminar não utilizados pode excluí-los. Os tipos em si não são excluídos.
+  vi: |-
+    Chuyển mọi Viewport, kể cả những Viewport không nằm trên Sheet nào, từ các Viewport Type bạn chọn sang một Type thay thế mà bạn chọn tiếp theo. Dùng cho các Viewport Type bị nhân bản và không thể purge; sau đó Purge Unused có thể xóa chúng. Bản thân các Type không bị xóa.
 context:
   - doc-project

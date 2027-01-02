@@ -7,6 +7,7 @@ title:
   es_es: Portapapeles de historial
   de_de: Zwischenablage-Verlauf
   pt_br: Histórico de transferência
+  vi: "Lịch sử sao chép thuộc tính"
 tooltip:
   en_us: >
     Toggle the Match History Clipboard dockable pane.
@@ -51,4 +52,6 @@ tooltip:
     vista e aplique-os a quantos elementos quiser — um a um, por seleção
     retangular ou a partir da seleção atual.
     O histórico armazena até 50 entradas reutilizáveis.
+  vi: |-
+    Bật/tắt dockable pane Match History Clipboard. Nạp giá trị Parameter từ Element hoặc View Filter, rồi dán lên bất kỳ số lượng Element nào — từng cái một, theo vùng chọn kéo khung, hoặc từ vùng chọn hiện tại. Lịch sử lưu tối đa 50 mục để bạn dùng lại giá trị qua nhiều thao tác mà không cần chọn lại.
 author: wurschdhaud

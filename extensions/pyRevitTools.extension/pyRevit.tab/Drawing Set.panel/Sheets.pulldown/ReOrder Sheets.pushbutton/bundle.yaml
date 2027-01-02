@@ -7,6 +7,7 @@ title:
   es_es: Reordenar hojas
   de_de: Planreihenfolge neu anordnen
   pt_br: Reordenar Folhas
+  vi: "Sắp xếp lại Sheet"
 tooltip:
   en_us: >-
     Print items in order from a sheet index
@@ -44,5 +45,8 @@ tooltip:
     
     Esta ferramenta procura parâmetros de projeto (em Folhas) que são de 
     Instância, do tipo 'Numero inteiro', e têm "Order" em seus nomes
+  vi: |-
+    In các mục theo thứ tự từ bảng chỉ mục Sheet
+    Công cụ này tìm các project parameter (trên Sheet) có Instance, kiểu Integer và có "Order" trong tên
 context:
   - doc-project

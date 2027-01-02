@@ -8,6 +8,7 @@ title:
   es_es: MDeducir
   de_de: Aktuelle Auswahl vom Speicher abziehen
   pt_br: MDeduct
+  vi: "MDeduct"
 tooltip:
   en_us: |-
     Remove the selected elements from the selection memory of the active document and keep the rest, like M- on a calculator.
@@ -41,4 +42,8 @@ tooltip:
     선택한 요소를 활성 문서의 선택 메모리에서 제거하고 나머지는 유지합니다. 계산기의 M- 버튼과 같습니다.
 
     각 문서에는 자체 메모리가 있으며 %appdata%\pyRevit 폴더에 .pym 파일로 저장됩니다.
+  vi: |-
+    Xóa các Element đã chọn khỏi bộ nhớ lựa chọn của tài liệu đang mở và giữ lại phần còn lại, như nhấn M- trên máy tính.
+
+    Mỗi tài liệu có bộ nhớ riêng, được lưu thành tệp .pym trong %appdata%\pyRevit.
 context: selection

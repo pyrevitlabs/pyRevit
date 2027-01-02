@@ -7,6 +7,7 @@ title:
   es_es: Renumerar ●
   de_de: Umummerieren ●
   pt_br: Renumerar ●
+  vi: "Đánh số lại ●"
 tooltip:
   en_us: |-
     Renumber numbered elements in the order you select them.
@@ -48,4 +49,9 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher como lidar com números duplicados: alertar, ignorar ou continuar a numeração.
+  vi: |-
+    Đánh số lại các Element đã có số theo thứ tự bạn chọn.
+
+    Shift-click:
+    Chọn cách xử lý số trùng: cảnh báo, bỏ qua hoặc sweep.
 author: '{{author}}'

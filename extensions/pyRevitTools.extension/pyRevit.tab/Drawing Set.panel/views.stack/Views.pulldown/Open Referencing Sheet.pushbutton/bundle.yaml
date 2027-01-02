@@ -13,6 +13,7 @@ title:
     Öffne den referenzierten Plan
   pt_br: |-
     Abrir Folha de Referência
+  vi: "Mở Sheet tham chiếu"
 tooltip:
   en_us: |-
     Opens the sheet containing this view and zooms to the viewport
@@ -28,5 +29,6 @@ tooltip:
     Es wird der Plan geöffnet, der die Ansicht enthält und zoomt auf das Ansichtsfenster
   pt_br: |-
     Abre a folha contendo esta vista e aplica zoom na viewport
+  vi: "Mở Sheet chứa View này và zoom tới Viewport"
 context:
   - doc-project

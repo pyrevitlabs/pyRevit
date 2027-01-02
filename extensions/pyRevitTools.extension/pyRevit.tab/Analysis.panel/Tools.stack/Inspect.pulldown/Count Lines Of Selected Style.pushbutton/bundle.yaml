@@ -7,6 +7,7 @@ title:
   es_es: Contar líneas del estilo seleccionado ●
   de_de: Zähle die Linien des ausgewählten Stils ●
   pt_br: Contar Linhas do Estilo Selecionado ●
+  vi: "Đếm đường theo Line Style đã chọn ●"
 tooltip:
   en_us: |-
     Count all lines in the model that have the line style of the selected lines.
@@ -48,4 +49,9 @@ tooltip:
 
     Shift+clique:
     Listar cada linha correspondente.
+  vi: |-
+    Đếm tất cả đường trong mô hình có cùng Line Style với các đường đã chọn.
+
+    Shift-click:
+    Liệt kê từng đường phù hợp.
 context: OST_Lines

@@ -21,6 +21,7 @@ title:
   pt_br: |-
     Definir
     Workset
+  vi: "Đặt\nWorkset"
 tooltip:
   en_us: |-
     Make the workset of the selected element the active workset. With nothing selected, pick an element. If several elements are selected, the first one is used.
@@ -62,6 +63,11 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher o que o botão define a partir do elemento: o workset ativo, o empréstimo do seu workset, o plano de trabalho ativo no seu nível e se esse plano de trabalho é exibido, e a fase da vista ativa.
+  vi: |-
+    Đặt Workset của Element đã chọn làm Workset hiện tại. Khi chưa chọn gì, hãy chọn một Element. Nếu chọn nhiều Element, Element đầu tiên được dùng.
+
+    Shift-click:
+    Chọn những gì nút sẽ đặt từ Element: Workset hiện tại, checkout Workset của nó, work plane hiện tại tại Level của nó và có hiển thị work plane đó không, và phase của View hiện tại.
 author: 'Jean-Marc Couffin, Wurschdhaud (extra functionality)'
 contact: 'https://github.com/jmcouffin, https://github.com/Wurschdhaud'
 context:

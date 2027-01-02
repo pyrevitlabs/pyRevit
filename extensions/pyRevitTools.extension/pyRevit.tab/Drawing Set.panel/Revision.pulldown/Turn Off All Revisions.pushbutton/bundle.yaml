@@ -7,6 +7,7 @@ title:
   es_es: Desactivar todas las revisiones
   de_de: Alle Änderungen ausblenden
   pt_br: Desativar Todas as Revisões
+  vi: "Ẩn tất cả Revision"
 tooltip:
   en_us: Sets the revision visibility parameter to None for all revisions
   ko: 모든 수정 사항의 수정 가시성 매개변수를 없음으로 설정합니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Establece el parámetro de visibilidad de revisión en Ninguno para todas las revisiones
   de_de: Setzt im Dialog Planausgabe/Änderungen bei allen Änderungen den Sichtbarkeitsparameter "Anzeigen" auf "Keine"
   pt_br: Define o parâmetro de visibilidade da revisão como Nenhum para todas as revisões
+  vi: "Đặt thuộc tính hiển thị của tất cả Revision thành None."
 context:
   - doc-project

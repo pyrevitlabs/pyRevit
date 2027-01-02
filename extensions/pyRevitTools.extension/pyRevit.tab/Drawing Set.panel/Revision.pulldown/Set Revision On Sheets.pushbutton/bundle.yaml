@@ -7,6 +7,7 @@ title:
   es_es: Establecer revisión en hojas ●
   de_de: Aktiviere eine Änderung auf Plänen ●
   pt_br: Definir Revisão nas Folhas ●
+  vi: "Gán Revision cho Sheet ●"
 tooltip:
   en_us: |-
     Select a revision and add it to all sheets in the model.
@@ -48,5 +49,10 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Definir a revisão mesmo que esteja marcada como emitida.
+  vi: |-
+    Chọn một Revision để thêm vào tất cả Sheet trong mô hình.
+
+    Shift-click:
+    Gán cả Revision đã đánh dấu là đã phát hành.
 context:
   - doc-project

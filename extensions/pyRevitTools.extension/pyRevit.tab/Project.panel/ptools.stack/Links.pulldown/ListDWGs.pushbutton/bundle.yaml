@@ -7,6 +7,7 @@ title:
   es_es: Listar DWG
   de_de: Liste DWGs auf
   pt_br: Listar Dwgs
+  vi: "Liệt kê DWG"
 tooltip:
   en_us: List the linked and imported DWG files of the whole model, or only those placed in the active view with Current View Only, in the output window. Show the level and offset of each file, and its creator and workset in a workshared model.
   ko: 모델 전체의 링크 및 가져온 DWG 파일, 또는 "현재 뷰만"으로 활성 뷰에 배치된 파일만 출력 창에 나열합니다. 각 파일의 레벨과 간격띄우기를 표시하고, 작업 공유 모델에서는 작성자와 작업 세트도 표시합니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Muestra en la ventana de salida los archivos DWG vinculados e importados de todo el modelo, o solo los colocados en la vista activa con "Solo vista actual". Indica el nivel y el desfase de cada archivo y, en un modelo compartido, su creador y subproyecto.
   de_de: Listet die verknüpften und importierten DWG-Dateien des ganzen Modells oder nur die mit "Nur aktuelle Ansicht" in der aktiven Ansicht platzierten im Ausgabefenster auf. Zeigt Ebene und Versatz jeder Datei, in einem Modell mit Bearbeitungsbereichen auch Ersteller und Bearbeitungsbereich.
   pt_br: Lista na janela de saída os arquivos DWG vinculados e importados de todo o modelo, ou apenas os posicionados na vista ativa com "Somente vista atual". Mostra o nível e o deslocamento de cada arquivo e, em um modelo compartilhado, o criador e o workset.
+  vi: |-
+    Liệt kê các tệp DWG được liên kết và nhập của toàn bộ mô hình, hoặc chỉ những tệp được đặt trong View hiện tại khi bật Current View Only, trong cửa sổ kết quả. Hiển thị Level và offset của từng tệp, cùng người tạo và Workset của nó trong mô hình có worksharing.
 author: 'Frederic Beaupere'
 context:
   any:

@@ -20,6 +20,7 @@ title:
   pt_br: |-
     Cotagem
     automática
+  vi: "Ghi kích thước\ntự động"
 tooltip:
   en_us: |-
     Places dimension strings automatically on the active floor plan.
@@ -160,5 +161,17 @@ tooltip:
 
     Faça primeiro uma simulação (Dry run): ela relata as cotas sem alterar o
     modelo.
+  vi: |-
+    Tự động đặt chuỗi Dimension trên Floor Plan hiện tại.
+
+    Exterior:
+    Chọn tường bao trước. Mỗi hướng có ba lớp kích thước lần lượt thể hiện các đoạn giật cấp và Opening, riêng các đoạn giật cấp, rồi chiều dài tổng thể.
+
+    Interior:
+    Cần có Room trong mô hình. Công cụ bỏ qua lựa chọn hiện tại. Trong mỗi Room, công cụ ghi chiều dài các cạnh cách tường song song một phần tư chiều sâu phòng, đặt một chuỗi Dimension cho mỗi tường có Opening và đo từ tâm từng Plumbing Fixture, Casework và Column đến tường gần nhất. Mỗi chuỗi nằm trong phạm vi Room để tránh đo xuyên tường.
+
+    Bạn có thể đo đến mặt hoàn thiện hoặc mặt lõi tường, đến tim hoặc mép ô chờ của Opening. Công cụ ghi nhớ cả hai lựa chọn cho lần sau.
+
+    Hãy chạy Dry run trước để xem danh sách Dimension dự kiến mà không thay đổi mô hình.
 author: Roi Hason @ Swich Design
 context: doc-project

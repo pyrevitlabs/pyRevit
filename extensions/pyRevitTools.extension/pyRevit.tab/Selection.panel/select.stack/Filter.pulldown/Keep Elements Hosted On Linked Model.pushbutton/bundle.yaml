@@ -7,6 +7,7 @@ title:
   es_es: Elementos alojados en modelo vinculado
   de_de: Aufwahl auf Elemente mit verknüpftem Modell als Host reduzieren
   pt_br: Elementos Hospedados em Modelo Vinculado
+  vi: "Element có host trong mô hình liên kết"
 tooltip:
   en_us: |-
     Keep only the elements in the current selection that are hosted on a linked model, such as a face-based family placed on a surface of a linked file. With nothing selected, draw a rectangle to select those elements inside it.
@@ -24,6 +25,8 @@ tooltip:
     In der aktuellen Auswahl nur die Elemente behalten, die auf einem verknüpften Modell gehostet sind, z. B. eine flächenbasierte Familie auf einer Fläche einer verknüpften Datei. Ist nichts ausgewählt, ein Rechteck aufziehen, um diese Elemente darin auszuwählen.
   pt_br: |-
     Mantenha na seleção atual apenas os elementos hospedados em um modelo vinculado, como uma família baseada em face colocada em uma superfície de um arquivo vinculado. Se nada estiver selecionado, desenhe um retângulo para selecionar esses elementos dentro dele.
+  vi: |-
+    Chỉ giữ các Element trong lựa chọn hiện tại được host trên mô hình liên kết, như Family dạng face-based đặt trên bề mặt của tệp Link. Khi chưa chọn gì, vẽ hình chữ nhật để chọn các Element đó bên trong.
 context:
   any:
     - selection

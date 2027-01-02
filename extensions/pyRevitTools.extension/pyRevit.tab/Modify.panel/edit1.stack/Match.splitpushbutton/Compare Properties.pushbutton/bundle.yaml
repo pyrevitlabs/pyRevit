@@ -7,6 +7,7 @@ title:
   es_es: Comparar propiedades
   de_de: Eigenschaften vergleichen
   pt_br: Comparar Propriedades
+  vi: "So sánh thuộc tính"
 tooltip:
   en_us: Compare instance and type properties between two elements
   ko: 두 요소 간의 인스턴스 및 유형 속성을 비교합니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: Comparar propiedades de instancia y tipo entre dos elementos
   de_de: Vergleicht die Exemplar und Typeneigenschaften zwischen zwei Elementen
   pt_br: Comparar propriedades de instância e tipo entre dois elementos
+  vi: "So sánh thuộc tính instance và type giữa hai Element"
 author: '{{author}}'

@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar últimos editados por mí en la vista actual
   de_de: Wähle Elemente die zuletzt von mir bearbeitet wurden in dieser Ansicht
   pt_br: Selecionar Último Editado por Mim na Vista Atual
+  vi: "Chọn Element do tôi sửa gần nhất trong View"
 tooltip:
   en_us: Select the elements in the active view that you changed last, as the worksharing history records it when changes are synchronized with central. On a sheet, the views placed on it are searched too.
   ko: 활성 뷰에서 내가 마지막으로 변경한 요소를 선택합니다. 이 정보는 중앙 파일과 동기화할 때 공유 작업 기록에 저장됩니다. 시트에서는 시트에 배치된 뷰도 검색합니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Seleccionar los elementos de la vista activa que usted modificó por última vez, según el historial de trabajo compartido que se registra al sincronizar con el modelo central. En una hoja, también se buscan las vistas colocadas en ella.
   de_de: Die Elemente der aktiven Ansicht auswählen, die zuletzt von Ihnen geändert wurden, so wie es der Arbeitsteilungsverlauf beim Synchronisieren mit der Zentraldatei festhält. Auf einem Plan werden auch die darauf platzierten Ansichten durchsucht.
   pt_br: Seleciona os elementos da vista ativa que você alterou por último, conforme o histórico de compartilhamento de trabalho registrado ao sincronizar com o modelo central. Em uma folha, as vistas colocadas nela também são pesquisadas.
+  vi: |-
+    Chọn các Element trong View hiện tại mà bạn thay đổi gần nhất, theo lịch sử worksharing ghi nhận khi thay đổi được đồng bộ với central. Khi ở trên Sheet, các View được đặt trên đó cũng được tìm kiếm.
 context:
   all:
     - doc-workshared

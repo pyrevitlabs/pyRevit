@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar todas las nubes de revisión específica
   de_de: Alle Wolken einer bestimmten Änderung auswählen
   pt_br: Selecionar Todas as Nuvens de Uma Revisão Específica
+  vi: "Chọn tất cả Cloud của một Revision"
 tooltip:
   en_us: Select all revision clouds of one revision in the project, on all views and sheets. A window asks for the revision. Useful to set a parameter or comment on all of them at once.
   ko: 프로젝트에서 한 수정 사항의 모든 수정 기호를 모든 뷰와 시트에서 선택합니다. 창에서 수정 사항을 선택합니다. 모든 수정 기호에 매개변수나 주석을 한 번에 설정할 때 유용합니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Selecciona todas las nubes de revisión de una revisión del proyecto, en todas las vistas y planos. Una ventana pregunta por la revisión. Es útil para establecer un parámetro o comentario en todas a la vez.
   de_de: Wählt alle Änderungswolken einer Änderung im Projekt aus, in allen Ansichten und Plänen. Ein Fenster fragt nach der Änderung (Revision). Praktisch, um einen Parameter oder Kommentar für alle auf einmal zu setzen.
   pt_br: Seleciona todas as nuvens de revisão de uma revisão do projeto, em todas as vistas e folhas. Uma janela pergunta a revisão. Útil para definir um parâmetro ou comentário em todas de uma vez.
+  vi: |-
+    Chọn tất cả Revision Cloud của một Revision trong dự án, trên mọi View và Sheet. Cửa sổ sẽ hỏi Revision. Hữu ích khi đặt Parameter hoặc comment cho tất cả cùng lúc.
 context: doc-project

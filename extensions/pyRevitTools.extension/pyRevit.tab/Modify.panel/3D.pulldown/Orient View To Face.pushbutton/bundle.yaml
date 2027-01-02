@@ -8,6 +8,7 @@ title:
   es_es: Orientar vista a cara
   de_de: 3D Kamera Ansicht auf Fläche ausrichten
   pt_br: Orientar Vista para a Face
+  vi: "Xoay View theo mặt"
 tooltip:
   en_us: Reorients the current 3D view camera, perpendicular to the selected face. This tool will set a sketch plane over the selected face for 3d drawing
   ko: 현재 3D 뷰 카메라를 선택한 면에 수직으로 재방향 설정합니다. 이 도구는 3D 드로잉을 위해 선택한 면 위에 스케치 평면을 설정합니다
@@ -18,4 +19,6 @@ tooltip:
   de_de: >-
     Diese Skript richtet die aktuelle Kamera Ansicht senkrecht auf die  gewählte Fläche aus. Das Tool erstellt eine Skizzenebene über der  gewählten Fläche für die 3D Ansicht
   pt_br: Reorienta a câmera da vista 3D atual, perpendicular à face selecionada. Esta ferramenta definirá um plano de trabalho sobre a face selecionada para desenho 3D
+  vi: |-
+    Định hướng lại camera của 3D View hiện tại, vuông góc với mặt đã chọn. Công cụ này sẽ đặt sketch plane trên mặt đã chọn để vẽ 3D
 context: active-3d-view

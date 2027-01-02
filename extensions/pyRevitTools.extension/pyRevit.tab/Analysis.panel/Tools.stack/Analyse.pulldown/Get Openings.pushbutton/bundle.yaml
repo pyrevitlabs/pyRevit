@@ -7,6 +7,7 @@ title:
   es_es: Obtener aberturas
   de_de: Öffnungen ermitteln
   pt_br: Obter Aberturas
+  vi: "Tìm Opening"
 tooltip:
   en_us: |-
     Scan the project for openings and list them with clickable links. Create or update a selection filter that selects all openings with one click.
@@ -22,6 +23,8 @@ tooltip:
   de_de: |
     Durchsucht das Projekt nach Öffnungen. Eine Liste mit anklickbaren Links wird angezeigt. Öffnen Sie eine 3D-Ansicht, um auf die ausgewählten Öffnungen zuzugreifen und diese zu sehen. Es wird ein Auswahlfilter erstellt oder aktualisiert, um alle Öffnungen mit einem Klick auszuwählen.
   pt_br: Analisa o projeto em busca de aberturas. Uma lista com links clicáveis será apresentada. Abra uma vista 3D para acessar e visualizar as aberturas selecionadas. Um filtro de seleção será criado ou atualizado para selecionar todas as aberturas com um clique.
+  vi: |-
+    Tìm các Opening trong dự án và liệt kê kèm liên kết. Tạo hoặc cập nhật Selection Filter để chọn tất cả Opening chỉ với một lần nhấp.
 authors: Jakob Steiner, inspired by the initial work of Andreas Draxl, Mohamed Bedair, special thanks to Erik Frits
 context:
   - doc-project

@@ -7,6 +7,7 @@ title:
   es_es: Sobrescribir dimensiones
   de_de: Bemaßungen überschreiben
   pt_br: Substituir Cotas
+  vi: "Ghi đè Dimension"
 tooltip:
   en_us: Provides options for overriding values on selected dimensions
   ko: 선택한 치수의 값 재지정 옵션을 제공합니다
@@ -18,6 +19,7 @@ tooltip:
     Damit der Befehl angewendet kann, muss zunächst eine Bemaßungskette ausgewählt werden.  Mit diesem Befehl können Werte von den ausgewählten Bemaßungen überschrieben werden.  Es stehen zahlreiche Optionen zur Auswahl, aber die Optionen beziehen sich aktuell häufig
     auf die Englische Sprache!
   pt_br: Fornece opções para substituir valores nas cotas selecionadas
+  vi: "Cung cấp tùy chọn ghi đè giá trị trên các Dimension được chọn"
 context: OST_Dimensions
 author: >-
   {{author}}

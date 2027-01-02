@@ -7,6 +7,7 @@ title:
   es_es: Limpiar
   de_de: Löschen
   pt_br: Remover
+  vi: "Xóa"
 layout:
   - Deep Purge
   - Wipe Model Components

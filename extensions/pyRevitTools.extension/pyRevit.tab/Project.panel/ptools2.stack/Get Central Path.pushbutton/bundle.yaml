@@ -7,6 +7,7 @@ title:
   es_es: Obtener ruta central ●
   de_de: Pfad von Zentraldatei abrufen ●
   pt_br: Obter Caminho do Central ●
+  vi: "Lấy đường dẫn Central ●"
 tooltip:
   en_us: |-
     Print the path of the central model of a workshared model, or the file path of any other model or family, in the output window.
@@ -48,3 +49,8 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Mostra o arquivo do modelo no Explorador de Arquivos, ou abre a página do projeto no Autodesk Docs para um modelo compartilhado na nuvem.
+  vi: |-
+    Hiển thị đường dẫn đến Central Model trong mô hình có worksharing, hoặc đường dẫn tệp của bất kỳ mô hình hay Family nào khác, trong cửa sổ kết quả.
+
+    Shift-click:
+    Hiển thị tệp mô hình trong File Explorer, hoặc mở trang dự án trong Autodesk Docs đối với mô hình đám mây có worksharing.

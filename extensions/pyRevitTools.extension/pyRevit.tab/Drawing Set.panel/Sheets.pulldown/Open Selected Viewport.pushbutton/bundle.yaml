@@ -7,6 +7,7 @@ title:
   es_es: Abrir ventanas gráficas seleccionadas
   de_de: Öffne Ansicht des ausgewählten Ansichtsfensters
   pt_br: Abrir Viewports Selecionadas
+  vi: "Mở Viewport đã chọn"
 tooltip:
   en_us: >-
     Opens the view associated to the selected viewport. You can assign a
@@ -31,5 +32,7 @@ tooltip:
     Abre a vista associada à viewport selecionada. Você pode atribuir um 
     atalho a esta ferramenta e esta é uma maneira rápida de abrir as 
     vistas ao trabalhar em folhas
+  vi: |-
+    Mở View liên kết với Viewport đã chọn. Bạn có thể gán phím tắt cho công cụ này và đây là cách nhanh để mở View khi làm việc trên Sheet
 context:
   - doc-project

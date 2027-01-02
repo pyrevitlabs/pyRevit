@@ -7,6 +7,7 @@ title:
   es_es: Exportar etiquetas
   de_de: Getaggte exportieren
   pt_br: Exportar Identificados
+  vi: "Xuất Element có Tag"
 tooltip:
   en_us: Manage sheet packages
   ko: 시트 패키지 관리
@@ -16,4 +17,5 @@ tooltip:
   es_es: Gestionar paquetes de planos
   de_de: Plan Pakete verwalten.
   pt_br: Gerenciar pacotes de folhas
+  vi: "Quản lý gói Sheet"
 author: '{{author}}'

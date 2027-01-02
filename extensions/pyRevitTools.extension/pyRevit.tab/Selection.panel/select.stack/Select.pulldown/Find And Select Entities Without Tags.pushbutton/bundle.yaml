@@ -7,6 +7,7 @@ title:
   es_es: Encontrar y seleccionar entidades sin etiquetas
   de_de: Nur Elemente ohne Beschriftung auswählen
   pt_br: Encontrar e Selecionar Elementos sem Identificadores
+  vi: "Tìm và chọn đối tượng không có Tag"
 tooltip:
   en_us: Select the elements of one category that have no tag in the active view. A window asks for the category (rooms, doors, walls, furniture, equipment and more). Tags in other views and multi-category tags do not count.
   ko: 활성 뷰에 태그가 없는 한 카테고리의 요소를 선택합니다. 창에서 카테고리(방, 문, 벽, 가구, 장비 등)를 선택합니다. 다른 뷰의 태그와 다중 카테고리 태그는 계산하지 않습니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Selecciona los elementos de una categoría que no tienen etiqueta en la vista activa. Una ventana pregunta por la categoría (habitaciones, puertas, muros, mobiliario, equipos y más). Las etiquetas de otras vistas y las etiquetas multicategoría no cuentan.
   de_de: Wählt die Elemente einer Kategorie aus, die in der aktiven Ansicht keine Beschriftung haben. Ein Fenster fragt nach der Kategorie (Räume, Türen, Wände, Möbel, Ausrüstung und weitere). Beschriftungen in anderen Ansichten und Mehrkategorie-Beschriftungen zählen nicht.
   pt_br: Seleciona os elementos de uma categoria que não têm identificador na vista ativa. Uma janela pergunta a categoria (ambientes, portas, paredes, mobiliário, equipamentos e mais). Os identificadores de outras vistas e os identificadores multicategoria não contam.
+  vi: |-
+    Chọn các Element thuộc một Category không có Tag trong View hiện tại. Cửa sổ sẽ hỏi Category (Rooms, Doors, Walls, Furniture, Equipment,...). Tag ở các View khác và multi-category Tag không được tính.
 context:
   all:
     - doc-project

@@ -9,6 +9,7 @@ title:
   es_es: Copiar ventanas gráficas (leyendas) a otras hojas
   de_de: Kopiere Legenden auf andere Pläne
   pt_br: Copiar Viewports (Legendas) para Outras Folhas
+  vi: "Sao chép Viewport (Legend) sang Sheet khác"
 tooltip:
   en_us: >-
     Open the source sheet. Run this script and select destination sheets. Select
@@ -39,5 +40,7 @@ tooltip:
     Selecione as Viewports e pressione o botão Concluir na barra de propriedades. 
     As vistas selecionadas serão adicionadas às folhas de destino. Se a vista ou 
     tabela já existir nessa folha, a localização e o tipo serão atualizados.
+  vi: |-
+    Mở Sheet nguồn. Chạy script này và chọn các Sheet đích. Chọn Viewport và nhấn nút Finish trên thanh thuộc tính. Các View đã chọn sẽ được thêm vào Sheet đích. Nếu View hoặc Schedule đã tồn tại trên Sheet đó, vị trí và loại sẽ được cập nhật
 context:
   - doc-project

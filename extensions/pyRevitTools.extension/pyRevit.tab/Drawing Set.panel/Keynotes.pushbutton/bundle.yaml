@@ -25,6 +25,7 @@ title:
 
     키노트
   chinese_s: 管理注释
+  vi: "Quản lý\nKeynote"
 engine:
   persistent: true
 help_url: https://docs.pyrevitlabs.io/tools/keynotes/
@@ -88,5 +89,11 @@ tooltip:
 
 
     重置窗口配置并打开
+  vi: |-
+    Quản lý Keynote của dự án.
+
+    Shift+Click
+
+    Đặt lại cấu hình cửa sổ trước khi mở.
 context:
   - doc-project

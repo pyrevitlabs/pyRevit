@@ -7,6 +7,7 @@ title:
   es_es: Establecer grosor de línea de caja de recorte
   de_de: Linienstärke vom Zuschneidebereich ändern
   pt_br: Definir Espessura de Linha da Caixa de Recorte
+  vi: "Đặt Line Weight cho Crop Box"
 tooltip:
   en_us: Set Crop Box Line Weight for selected views and views placed on sheets
   ko: 선택한 뷰와 시트에 배치된 뷰의 자르기 영역 선 두께를 설정합니다
@@ -20,6 +21,7 @@ tooltip:
     die Liniestärke auswählen. Achtung: Wenn man viele Ansichten auswählt, kann
     dieser Prozess sehr lange dauern! Der Prozess kann nicht unterbrochen werden!
   pt_br: Definir espessura de linha da caixa de recorte para vistas selecionadas e vistas colocadas em folhas
+  vi: "Đặt Line Weight Crop Box cho các View đã chọn và các View được đặt trên Sheet"
 author: Jean-Marc Couffin
 context:
   - doc-project

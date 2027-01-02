@@ -7,6 +7,7 @@ title:
   es_es: Copiar plantillas de vista seleccionadas a otros modelos abiertos
   de_de: Kopiere ausgewählte Ansichtsvorlagen in andere geöffnete Projekte
   pt_br: Copiar Modelos de Vista Selecionados para Outros Modelos Abertos
+  vi: "Sao chép View Template đã chọn sang mô hình đang mở khác"
 tooltip:
   en_us: Copy selected view templates to other open models
   ko: 다른 열린 모델에 선택한 뷰 템플릿을 복사합니다.
@@ -20,3 +21,4 @@ tooltip:
     alle Projekte aufgelistet, die aktuell geöffnet sind. In die hier ausgewählten
     Projekte werden die Ansichtsvorlagen übertragen.
   pt_br: Copiar modelos de vista selecionados para outros modelos abertos
+  vi: "Sao chép View Template đã chọn sang mô hình đang mở khác"

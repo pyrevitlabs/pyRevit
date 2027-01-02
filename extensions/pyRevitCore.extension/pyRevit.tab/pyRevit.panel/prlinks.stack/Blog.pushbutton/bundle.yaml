@@ -7,6 +7,7 @@ title:
   es_es: Blog
   de_de: Blog
   pt_br: Blog
+  vi: "Blog"
 tooltip:
   en_us: Opens the pyRevit blog.
   ko: pyRevit 블로그를 엽니다.
@@ -16,4 +17,5 @@ tooltip:
   es_es: Abre el blog de pyRevit.
   de_de: Öffnet den pyRevit Blog.
   pt_br: Abre o blog do pyRevit.
+  vi: "Mở blog pyRevit."
 context: zero-doc

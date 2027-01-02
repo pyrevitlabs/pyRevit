@@ -11,6 +11,7 @@ title:
   en_us: Open keynotes file
   ko: 키노트 파일 열기
   chinese_s: 打开注释文件
+  vi: "Mở tệp Keynote"
 tooltip:
   de_de: Öffnet die Bauelementschlüssel Datei
   ru: Открывает файл ключевых пометок.
@@ -20,5 +21,6 @@ tooltip:
   en_us: Open keynotes file
   ko: 키노트 파일 열기
   chinese_s: 打开注释文件
+  vi: "Mở tệp Keynote"
 context:
   - doc-project

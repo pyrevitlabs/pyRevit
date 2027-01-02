@@ -7,6 +7,7 @@ title:
   es_es: Mantener editables
   de_de: Nur bearbeitbare Elemente in aktueller Auswahl belassen
   pt_br: Manter Editáveis
+  vi: "Giữ Element chỉnh sửa được"
 tooltip:
   en_us: |-
     Keep only the elements in the current selection that are not checked out by another user. With nothing selected, draw a rectangle to select the editable elements inside it. In a model without worksharing, every element counts as editable.
@@ -24,6 +25,8 @@ tooltip:
     In der aktuellen Auswahl nur die Elemente behalten, die nicht von einem anderen Benutzer ausgeliehen sind. Ist nichts ausgewählt, ein Rechteck aufziehen, um die bearbeitbaren Elemente darin auszuwählen. In einem Modell ohne Worksharing gilt jedes Element als bearbeitbar.
   pt_br: |-
     Mantenha na seleção atual apenas os elementos que não foram emprestados por outro usuário. Se nada estiver selecionado, desenhe um retângulo para selecionar os elementos editáveis dentro dele. Em um modelo sem worksharing, todos os elementos contam como editáveis.
+  vi: |-
+    Chỉ giữ các Element trong lựa chọn hiện tại không bị người dùng khác checkout. Khi chưa chọn gì, vẽ hình chữ nhật để chọn các Element chỉnh sửa được bên trong. Trong mô hình không bật worksharing, mọi Element đều được tính là chỉnh sửa được.
 context:
   any:
     - selection

@@ -7,6 +7,7 @@ title:
   es_es: Eliminar etiquetas vacías ●
   de_de: Lösche alle leeren Beschriftungen ●
   pt_br: Remover Identificadores Vazios ●
+  vi: "Gỡ Tag trống ●"
 tooltip:
   en_us: |-
     Remove the tags whose label shows no text from the active view. Tags without a label, such as symbol-only tags, are kept. The output window lists how many tags were removed.
@@ -48,5 +49,10 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher as vistas das quais remover identificadores vazios.
+  vi: |-
+    Gỡ các Tag có nhãn không hiển thị văn bản khỏi View hiện tại. Tag không có nhãn, như Tag chỉ chứa ký hiệu, được giữ lại. Cửa sổ kết quả liệt kê số lượng Tag đã gỡ.
+
+    Shift-click:
+    Chọn các View cần gỡ Tag trống.
 context:
   - doc-project

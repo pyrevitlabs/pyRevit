@@ -7,6 +7,7 @@ title:
   es_es: Encontrar y seleccionar entidades sin dimensiones
   de_de: Nur Elemente ohne Bemaßungsreferenzen auswählen
   pt_br: Encontrar e Selecionar Elementos sem Cotas
+  vi: "Tìm và chọn đối tượng không có Dimension"
 tooltip:
   en_us: Select the elements of one category that no dimension in the active view references. A window asks for the category (rooms, doors, walls, columns and more). Dimensions in other views do not count.
   ko: 활성 뷰의 어떤 치수도 참조하지 않는 한 카테고리의 요소를 선택합니다. 창에서 카테고리(방, 문, 벽, 기둥 등)를 선택합니다. 다른 뷰의 치수는 계산하지 않습니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Selecciona los elementos de una categoría a los que no hace referencia ninguna dimensión de la vista activa. Una ventana pregunta por la categoría (habitaciones, puertas, muros, pilares y más). Las dimensiones de otras vistas no cuentan.
   de_de: Wählt die Elemente einer Kategorie aus, auf die keine Bemaßung in der aktiven Ansicht verweist. Ein Fenster fragt nach der Kategorie (Räume, Türen, Wände, Stützen und weitere). Bemaßungen in anderen Ansichten zählen nicht.
   pt_br: Seleciona os elementos de uma categoria que nenhuma cota da vista ativa referencia. Uma janela pergunta a categoria (ambientes, portas, paredes, pilares e mais). As cotas de outras vistas não contam.
+  vi: |-
+    Chọn các Element thuộc một Category mà không có Dimension nào trong View hiện tại tham chiếu tới. Cửa sổ sẽ hỏi Category (Rooms, Doors, Walls, Columns,...). Dimension ở các View khác không được tính.
 context:
   not_any:
     - active-sheet

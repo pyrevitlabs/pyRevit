@@ -7,6 +7,7 @@ title:
   es_es: Colocar marcador de origen
   de_de: Setze eine Ursprungsmarkierung
   pt_br: Inserir Marcador de Origem
+  vi: "Đặt marker gốc tọa độ"
 tooltip:
   en_us: Place a cross marker at the Earth origin at 0,0,0
   ko: 0,0,0 좌표의 원점에 십자 마커를 배치합니다
@@ -17,3 +18,4 @@ tooltip:
   de_de: >-
     Erstellt eine Ursprungsmarkierung mit 2 sich kreuzenden  Detaillinien auf der interenen Koordinate 0,0,0
   pt_br: Coloca um marcador em cruz na origem da Terra em 0,0,0
+  vi: "Đặt marker chữ thập tại Earth origin ở 0,0,0"

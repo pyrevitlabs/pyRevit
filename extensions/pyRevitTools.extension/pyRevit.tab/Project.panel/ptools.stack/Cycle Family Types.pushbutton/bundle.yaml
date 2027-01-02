@@ -7,6 +7,7 @@ title:
   es_es: Ciclar tipos
   de_de: Familientypen durchwechseln
   pt_br: Alternar Tipos
+  vi: "Chuyển sang Type kế tiếp"
 tooltip:
   en_us: Switch the family being edited to its next type, in alphabetical order. After the last type, start again at the first one. The name of the new type shows in the status bar.
   ko: 편집 중인 패밀리를 알파벳 순서로 다음 유형으로 전환합니다. 마지막 유형 다음에는 첫 번째 유형으로 돌아갑니다. 새 유형의 이름이 상태 표시줄에 표시됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Cambiar la familia en edición a su siguiente tipo, en orden alfabético. Después del último tipo, volver a empezar por el primero. El nombre del nuevo tipo aparece en la barra de estado.
   de_de: Die bearbeitete Familie auf ihren nächsten Typ in alphabetischer Reihenfolge umschalten. Nach dem letzten Typ geht es mit dem ersten weiter. Der Name des neuen Typs erscheint in der Statusleiste.
   pt_br: Muda a família em edição para o próximo tipo, em ordem alfabética. Depois do último tipo, volta ao primeiro. O nome do novo tipo aparece na barra de status.
+  vi: |-
+    Chuyển Family đang chỉnh sửa sang Type kế tiếp theo thứ tự bảng chữ cái. Sau Type cuối cùng, bắt đầu lại từ Type đầu tiên. Tên của Type mới hiển thị trên thanh trạng thái.
 context: doc-family
 authors:
   - '{{author}}'

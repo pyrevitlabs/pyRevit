@@ -12,6 +12,7 @@ title:
     Suche Ansichten mit/ohne Unterlagen o. Ansichtsvorlagen
   pt_br: |-
     Pesquisar Vistas por Filtro
+  vi: "Tìm View theo Filter"
 tooltip:
   en_us: |-
     Lists views based on a search option
@@ -30,4 +31,5 @@ tooltip:
     4) Ohne Ansichtsvorlage
   pt_br: |-
     Lista vistas com base em uma opção de pesquisa
+  vi: "Liệt kê View dựa trên tùy chọn tìm kiếm"
 context: doc-project

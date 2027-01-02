@@ -7,6 +7,7 @@ title:
   es_es: Copiar los valores de varios parámetros a un parámetro seleccionado
   de_de: Werte mehrerer Parameter in einen ausgewählten Parameter kopieren
   pt_br: Copiar Valores de Vários Parâmetros para Um Parâmetro Escolhido
+  vi: "Gộp giá trị từ nhiều Parameter"
 tooltip:
   en_us: Selection of the category, then the parameters of the category of interest, and concatenating the data into a chosen parameter
   ko: 카테고리를 선택하고, 관심 카테고리의 매개변수를 선택한 다음, 데이터를 선택한 매개변수에 연결합니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: Selección de la categoría, luego los parámetros de la categoría de interés, y concatenación de los datos en un parámetro seleccionado
   de_de: Auswahl der Kategorie, dann der Parameter der Kategorie von Interesse, und Konkatenation der Daten in einen ausgewählten Parameter
   pt_br: Seleção da categoria, depois os parâmetros da categoria de interesse e concatenação dos dados em um parâmetro escolhido
+  vi: "Chọn Category, các Parameter nguồn và một Parameter đích để lưu chuỗi giá trị đã ghép."
 author: Jean-Marc Couffin

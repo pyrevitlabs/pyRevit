@@ -7,6 +7,7 @@ title:
   es_es: Encontrar filtros de plantillas de vista utilizados
   de_de: Finde verwendete Ansichtsvorlagen Filter
   pt_br: Encontrar Filtros de Modelos de Vista Usados
+  vi: "Tìm Filter của View Template đang dùng"
 tooltip:
   en_us: Lists all view templates and the filters that has been assigned to each
   ko: 모든 뷰 템플릿과 각 뷰 템플릿에 지정된 필터를 나열합니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: Lista todas las plantillas de vista y los filtros que se han asignado a cada una
   de_de: Es werden alle Ansichtvorlagen und die darauf angewendeten Filter aufgelistet
   pt_br: Lista todos os modelos de vista e os filtros atribuídos a cada um
+  vi: "Liệt kê tất cả View Template và các Filter đã được gán cho từng Template"
 context: doc-project

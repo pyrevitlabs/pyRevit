@@ -7,6 +7,7 @@ title:
   es_es: Regenerar regiones rellenas
   de_de: Gefüllte Bereiche regenerieren
   pt_br: Atualizar Regiões Preenchidas
+  vi: "Làm mới Filled Region"
 tooltip:
   en_us: >-
     Moves all Filled Regions on the seleced views back-and-forth by a tiny  amount to push Revit to regenerate the filled region and update the  display. This tool is meant to be used in conjunction with the  "Convert Line Styles" tool. The convert tool updates the line  styles inside Filled region but does not currently shake the  filled regions (Revit crashes on large models.)
@@ -23,3 +24,5 @@ tooltip:
     Die Regenierung der gefüllten Bereiche muss jedoch separat  durchgeführt werden, damit Revit bei großen Modellen nicht abstürzt.
   pt_br: >-
     Move todas as Regiões Preenchidas nas vistas selecionadas para frente e para trás em uma quantidade minúscula para forçar o Revit a regenerar a região preenchida e atualizar a exibição. Esta ferramenta deve ser usada em conjunto com a ferramenta "Converter Estilos de Linha". a ferramenta de conversão atualiza os estilos de linha dentro da Região Preenchida, mas atualmente não atualiza as regiões preenchidas (o Revit trava em modelos grandes.)
+  vi: |-
+    Dịch chuyển nhẹ các Filled Region trong những View đã chọn rồi đưa về vị trí cũ để Revit tạo lại và cập nhật hiển thị.

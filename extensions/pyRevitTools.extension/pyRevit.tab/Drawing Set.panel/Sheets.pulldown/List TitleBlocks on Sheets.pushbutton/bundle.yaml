@@ -7,6 +7,7 @@ title:
   es_es: Listar/Seleccionar bloques de título en hojas ●
   de_de: Liste alle Planköpfe auf Plänen auf ●
   pt_br: Listar/Selecionar Margens e Carimbos em Folhas ●
+  vi: "Liệt kê/Chọn TitleBlock trên Sheet ●"
 tooltip:
   en_us: |-
     Choose sheets and list their titleblocks with links for review or selection.
@@ -48,5 +49,10 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Ignorar a seleção de folhas e selecionar as margens e os carimbos das folhas já selecionadas.
+  vi: |-
+    Chọn Sheet và liệt kê TitleBlock của chúng kèm liên kết để xem xét hoặc chọn.
+
+    Shift-click:
+    Bỏ qua bộ chọn Sheet và chọn TitleBlock cho các Sheet đang được chọn.
 context:
   - doc-project

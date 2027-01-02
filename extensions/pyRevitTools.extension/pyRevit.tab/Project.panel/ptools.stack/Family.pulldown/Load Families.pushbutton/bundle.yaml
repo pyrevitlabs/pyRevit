@@ -7,6 +7,7 @@ title:
   es_es: Cargar familias
   de_de: Familien laden
   pt_br: Carregar Famílias
+  vi: "Tải Family"
 tooltip:
   en_us: Load several families from a folder and its subfolders into the active document. Pick the families from a list, then load each one with all its types or choose its types. Families that are already loaded are skipped or overwritten, as you choose; tables list the overwritten, skipped and failed ones.
   ko: 폴더와 하위 폴더의 여러 패밀리를 활성 문서에 로드합니다. 목록에서 패밀리를 선택한 다음 각 패밀리를 모든 유형과 함께 로드하거나 유형을 선택합니다. 이미 로드된 패밀리는 선택에 따라 건너뛰거나 덮어쓰며, 덮어쓴 패밀리, 건너뛴 패밀리, 실패한 패밀리가 표로 표시됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Cargar varias familias de una carpeta y sus subcarpetas en el documento activo. Elija las familias de una lista y cargue cada una con todos sus tipos o elija sus tipos. Las familias ya cargadas se omiten o sobrescriben, según elija; unas tablas muestran las sobrescritas, omitidas y fallidas.
   de_de: Mehrere Familien aus einem Ordner und seinen Unterordnern in das aktive Dokument laden. Die Familien aus einer Liste auswählen und jede mit allen Typen laden oder ihre Typen auswählen. Bereits geladene Familien werden nach Wahl übersprungen oder überschrieben; Tabellen listen die überschriebenen, übersprungenen und fehlgeschlagenen Familien.
   pt_br: Carregar várias famílias de uma pasta e suas subpastas no documento ativo. Escolha as famílias em uma lista e carregue cada uma com todos os seus tipos ou escolha seus tipos. Famílias já carregadas são ignoradas ou substituídas, conforme sua escolha; tabelas listam as substituídas, ignoradas e com falha.
+  vi: |-
+    Tải nhiều Family từ một thư mục và các thư mục con vào tài liệu hiện tại. Chọn các Family từ danh sách, sau đó tải từng Family cùng toàn bộ Type hoặc chọn Type của nó. Family đã được tải sẽ bị bỏ qua hoặc ghi đè tùy bạn chọn; các bảng liệt kê các Family bị ghi đè, bị bỏ qua và tải thất bại.
 author: Hikmet Deniz Kibar
 help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#load-families
 context:

@@ -7,6 +7,7 @@ title:
   es_es: Alternar
   de_de: Umschalter
   pt_br: Alternadores
+  vi: "Bật/tắt"
 layout:
   - toggles1
   - toggles2

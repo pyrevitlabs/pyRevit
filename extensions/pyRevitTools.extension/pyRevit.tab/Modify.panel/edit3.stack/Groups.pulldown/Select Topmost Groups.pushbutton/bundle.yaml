@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar grupos superiores ●
   de_de: Oberste übergeordnete Gruppe auswählen ●
   pt_br: Selecionar Grupos de Nível Superior ●
+  vi: "Chọn các Group ngoài cùng ●"
 tooltip:
   en_us: |-
     Select group instances that contain the selected elements. Ungrouped elements are excluded.
@@ -52,4 +53,9 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Incluir elementos não agrupados
+  vi: |-
+    Chọn các Group instance chứa những Element được chọn. Các Element không thuộc Group sẽ bị loại trừ.
+
+    Shift-click:
+    Bao gồm cả Element không thuộc Group trong vùng chọn.
 context: selection

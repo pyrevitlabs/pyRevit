@@ -7,6 +7,7 @@ title:
   es_es: Elegir elementos de detalle
   de_de: Nur 2D Detail-Elemente auswählen
   pt_br: Selecionar Elementos de Detalhe
+  vi: "Chọn Detail Element"
 tooltip:
   en_us: |-
     Draw a rectangle to select only the 2D detail elements inside it, such as detail lines, text notes, dimensions and tags. Elements that are part of a group are skipped. The result replaces the current selection.
@@ -24,6 +25,8 @@ tooltip:
     Ein Rechteck aufziehen, um nur die 2D-Detailelemente darin auszuwählen, z. B. Detaillinien, Textnotizen, Bemaßungen und Beschriftungen. Elemente in Gruppen werden übersprungen. Das Ergebnis ersetzt die aktuelle Auswahl.
   pt_br: |-
     Desenhe um retângulo para selecionar apenas os elementos de detalhe 2D dentro dele, como linhas de detalhe, notas de texto, cotas e etiquetas. Elementos que fazem parte de um grupo são ignorados. O resultado substitui a seleção atual.
+  vi: |-
+    Vẽ hình chữ nhật để chỉ chọn các Element chi tiết 2D bên trong, như Detail Line, Text Note, dimension và Tag. Các Element thuộc Group sẽ bị bỏ qua. Kết quả thay thế lựa chọn hiện tại.
 context:
   not_any:
     - active-schedule

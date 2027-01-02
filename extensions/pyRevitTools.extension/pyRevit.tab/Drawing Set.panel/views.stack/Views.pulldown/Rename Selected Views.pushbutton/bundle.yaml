@@ -13,6 +13,7 @@ title:
     Schreibweise von ausgewählte Ansichten ändern
   pt_br: |-
     Renomear Vistas Selecionadas
+  vi: "Đổi tên View đã chọn"
 tooltip:
   en_us: |-
     Changes the selected view names
@@ -30,3 +31,4 @@ tooltip:
     4) camel Case 5) Sentence case
   pt_br: |-
     Altera os nomes das vistas selecionadas
+  vi: "Thay đổi tên View đã chọn"

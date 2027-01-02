@@ -7,6 +7,7 @@ title:
   es_es: FamSlide
   de_de: FamSlide
   pt_br: FamSlide
+  vi: "FamSlide"
 tooltip:
   en_us: |-
     Open a panel with a slider, checkbox or value box for every parameter of the family being edited. Each change is applied to the current family type when you release the slider or press Enter, so you see the shape update or the constraint error without the Family Types dialog. Right-click a parameter to rename it or switch it between instance and type.
@@ -24,6 +25,8 @@ tooltip:
     Ein Fenster mit einem Schieberegler, Kontrollkästchen oder Wertfeld für jeden Parameter der bearbeiteten Familie öffnen. Jede Änderung wird auf den aktuellen Familientyp angewendet, sobald der Schieberegler losgelassen oder die Eingabetaste gedrückt wird; so zeigen sich Formänderungen und Abhängigkeitsfehler ohne den Dialog "Familientypen". Mit einem Rechtsklick einen Parameter umbenennen oder zwischen Exemplar und Typ umschalten.
   pt_br: |-
     Abra um painel com um controle deslizante, uma caixa de seleção ou uma caixa de valor para cada parâmetro da família em edição. Cada alteração é aplicada ao tipo de família atual ao soltar o controle deslizante ou pressionar Enter, para que você veja a mudança de forma ou o erro de restrição sem a caixa de diálogo Tipos de Família. Clique com o botão direito em um parâmetro para renomeá-lo ou alterná-lo entre instância e tipo.
+  vi: |-
+    Mở một bảng điều khiển có slider, checkbox hoặc ô giá trị cho mọi Parameter của Family đang chỉnh sửa. Mỗi thay đổi được áp dụng cho Family Type hiện tại khi bạn thả slider hoặc nhấn Enter, để bạn thấy hình dạng cập nhật hoặc lỗi ràng buộc mà không cần hộp thoại Family Types. Nhấp chuột phải vào Parameter để đổi tên hoặc chuyển nó giữa instance và type.
 help_url: https://docs.pyrevitlabs.io/tools/famslide/
 authors: Archilizer Ltd / dnenov (original concept), wurschdhaud (migration)
 context: doc-family

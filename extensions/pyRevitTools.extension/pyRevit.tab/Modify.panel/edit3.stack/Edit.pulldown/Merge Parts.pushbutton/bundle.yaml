@@ -7,6 +7,7 @@ title:
   es_es: Fusionar partes
   de_de: Teile vereinigen
   pt_br: Combinar Peças
+  vi: "Hợp nhất Part"
 tooltip:
   en_us: Merge selected parts into one element
   ko: 선택한 파트를 하나의 요소로 병합합니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Fusionar las partes seleccionadas en un elemento
   de_de: Die ausgewählten Teile werden in ein Element vereinigt
   pt_br: Combinar peças selecionadas em um único elemento
+  vi: "Hợp nhất các Part được chọn thành một Element"
 author: '{{author}}'
 context: selection

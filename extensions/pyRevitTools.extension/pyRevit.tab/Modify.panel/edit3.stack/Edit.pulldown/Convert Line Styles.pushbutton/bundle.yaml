@@ -7,6 +7,7 @@ title:
   es_es: Convertir estilos de línea
   de_de: Linienstile konvertieren
   pt_br: Converter Estilos de Linha
+  vi: "Chuyển đổi Line Style"
 tooltip:
   en_us: >-
     This is a tool to convert line styles. Run the tool,
@@ -50,3 +51,5 @@ tooltip:
     linha com o estilo a ser substituído e, em seguida, selecione uma linha com o estilo desejado. 
     O script corrigirá os estilos de linha no modelo. NO ENTANTO, as linhas que fazem parte de um 
     grupo não serão afetadas. Veja também a ferramenta "Atualizar Regiões Preenchidas"
+  vi: |-
+    Chọn một đường có Line Style cần thay thế, sau đó chọn một đường có Line Style mới. Công cụ cập nhật các đường tương ứng trong mô hình và bỏ qua những đường thuộc Group. Xem thêm công cụ Làm mới Filled Region.

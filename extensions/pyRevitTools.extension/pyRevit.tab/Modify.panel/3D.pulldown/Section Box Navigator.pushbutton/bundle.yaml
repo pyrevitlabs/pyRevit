@@ -7,6 +7,7 @@ title:
   es_es: Navegador de caja de sección
   de_de: Schnittbox-Navigator
   pt_br: Navegador de Caixa de Corte
+  vi: "Điều hướng Section Box"
 tooltip:
   en_us: |
     Modeless window for section box navigation in 3D views and crop box navigation in plan, section and elevation views.
@@ -52,6 +53,13 @@ tooltip:
     A navegação por níveis e a visualização prévia ao passar o cursor só estão disponíveis em vistas 3D.
     Crie uma caixa ausente a partir dos elementos visíveis ou de uma caixa de escopo.
     Abra a visualização 3D nas configurações para arrastar as faces da caixa até níveis e eixos e ver o que ela corta.
+  vi: |-
+    Cửa sổ modeless để điều hướng Section Box trong 3D View và điều hướng Crop Box trong plan, section và elevation View.
+    Nhanh chóng bắt dính ranh giới vào Level và Grid, dịch chuyển chính xác, mở rộng/thu nhỏ đồng đều.
+    Xem trước thời gian thực khi di chuột hiển thị thay đổi trước khi áp dụng.
+    Điều hướng Level và xem trước khi di chuột chỉ có trong 3D View.
+    Tạo hộp còn thiếu từ các Element hiển thị hoặc từ Scope Box.
+    Mở bản xem trước 3D từ Settings để kéo các mặt hộp tới Level và Grid và xem hộp cắt gì.
 help_url: https://docs.pyrevitlabs.io/tools/section-box-navigator/
 author: wurschdhaud
 context:

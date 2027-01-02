@@ -7,6 +7,7 @@ title:
   es_es: Buscar todos los ensamblados cargados
   de_de: Suche alle geladene DLL Bibliotheken
   pt_br: Encontrar Todos os Assemblies Carregados
+  vi: "Tìm tất cả Assembly đã tải"
 tooltip:
   en_us: List all currently loaded assemblies
   ko: 현재 로드된 모든 어셈블리를 나열합니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: Lista todos los ensamblados cargados en la consola
   de_de: Listet alle geladenen DLL Bibliotheken in der Konsole auf
   pt_br: Lista todos os assemblies carregados atualmente
+  vi: "Liệt kê tất cả Assembly hiện đang được tải."
 context: zero-doc

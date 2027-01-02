@@ -7,6 +7,7 @@ title:
   es_es: Encontrar notas clave no utilizadas
   de_de: Suche nach nicht verwendeten Bauelementschlüsseln
   pt_br: Encontrar Notas-Chave Não Utilizadas
+  vi: "Tìm Keynote chưa dùng"
 tooltip:
   en_us: Lists keynotes that have not been used in this model
   ko: 이 모델에서 사용되지 않은 키노트를 나열합니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Lista las notas clave que no se han utilizado en este modelo
   de_de: Listet alle Bauelementschlüssel auf, die in diesem Modell nicht verwendet werden
   pt_br: Lista notas-chave que não foram usadas neste modelo
+  vi: "Liệt kê các Keynote chưa được dùng trong mô hình này"
 context:
   - doc-project

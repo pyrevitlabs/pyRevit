@@ -7,6 +7,7 @@ title:
   es_es: ¿Quién hizo eso??
   de_de: Wer hat das getan??
   pt_br: Quem Fez Isso??
+  vi: "Ai đã thực hiện thay đổi?"
 tooltip:
   en_us: Answer one worksharing question in a message. Ask who created the active view, who created, owns and last changed the selected element, or who reloaded the keynote table. The element question needs exactly one selected element, and the keynote answer names the user who has the keynote table borrowed, usually the one who reloaded it.
   ko: 공유 작업에 관한 질문 하나에 메시지로 답합니다. 활성 뷰를 누가 만들었는지, 선택한 요소를 누가 만들고 소유하고 마지막으로 변경했는지, 또는 누가 키노트 테이블을 다시 로드했는지 묻습니다. 요소 질문에는 요소를 정확히 하나 선택해야 하며, 키노트 답변은 키노트 테이블을 빌린 사용자로, 보통 다시 로드한 사람입니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Responder en un mensaje a una pregunta de trabajo compartido. Preguntar quién creó la vista activa, quién creó, posee y modificó por última vez el elemento seleccionado, o quién recargó la tabla de notas clave. La pregunta sobre el elemento requiere exactamente un elemento seleccionado, y la respuesta sobre las notas clave indica el usuario que tiene prestada la tabla, normalmente quien la recargó.
   de_de: Eine Frage zur Arbeitsteilung in einer Meldung beantworten. Fragen, wer die aktive Ansicht erstellt hat, wer das ausgewählte Element erstellt hat, besitzt und zuletzt geändert hat, oder wer die Schlüsselvermerktabelle neu geladen hat. Für die Elementfrage genau ein Element auswählen; die Antwort zu den Schlüsselvermerken nennt den Benutzer, der die Tabelle ausgeliehen hat, meist den, der sie neu geladen hat.
   pt_br: Responda em uma mensagem a uma pergunta de compartilhamento de trabalho. Pergunte quem criou a vista ativa, quem criou, tem a posse e alterou por último o elemento selecionado, ou quem recarregou a tabela de notas-chave. A pergunta sobre o elemento exige exatamente um elemento selecionado, e a resposta sobre as notas-chave indica o usuário que pegou a tabela emprestada, geralmente quem a recarregou.
+  vi: |-
+    Trả lời một câu hỏi về worksharing trong hộp thoại thông báo. Hỏi ai đã tạo View hiện tại, ai đã tạo, sở hữu và thay đổi gần nhất Element được chọn, hoặc ai đã tải lại bảng keynote. Câu hỏi về Element yêu cầu chọn đúng một Element, còn câu trả lời về keynote nêu tên người đang mượn bảng keynote, thường là người đã tải lại bảng đó.
 author: >-
   Frederic Beaupere
 

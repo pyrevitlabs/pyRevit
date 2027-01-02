@@ -7,6 +7,7 @@ title:
   es_es: Voltear
   de_de: Umdrehen
   pt_br: Inverter
+  vi: "Lật"
 tooltip:
   en_us: Provides options for flipping (Hand/Face) selected elements
   ko: 선택한 요소에 대한 뒤집기(손/면) 옵션을 제공합니다
@@ -17,4 +18,5 @@ tooltip:
   de_de: >-
     Dieser Befehl bietet die Möglichkeit ausgewählte Elemente umzudrehen:  1) Flip Hand  2) Flip Facing (Ausrichtung umkehren)  3) Flip Wall Location Line (Basislinie der Wand umkehren)  4) Flip Wall On CenterLine (Wand an Kernachse umkehren)
   pt_br: Fornece opções para inverter (Mão/Face) os elementos selecionados
+  vi: "Cung cấp tùy chọn lật (Hand/Face) cho các Element được chọn"
 context: selection

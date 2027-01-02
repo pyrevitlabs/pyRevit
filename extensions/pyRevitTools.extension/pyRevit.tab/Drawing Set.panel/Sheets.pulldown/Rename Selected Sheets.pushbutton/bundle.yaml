@@ -7,6 +7,7 @@ title:
   es_es: Renombrar hojas seleccionadas
   de_de: Gewählte Pläne umbenennen
   pt_br: Renomear Folhas Selecionadas
+  vi: "Đổi tên Sheet đã chọn"
 tooltip:
   en_us: >-
     Batch rename selected sheet names using find & replace, prefix, suffix,
@@ -28,5 +29,7 @@ tooltip:
   pt_br: >-
     Renomear em lote as folhas selecionadas (localizar e substituir, prefixo,
     sufixo ou alteração de maiúsculas/minúsculas)
+  vi: |-
+    Đổi tên hàng loạt các Sheet đã chọn bằng cách tìm và thay thế, thêm tiền tố, hậu tố hoặc chuyển đổi chữ hoa và chữ thường.
 context:
   - doc-project

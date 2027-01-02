@@ -8,6 +8,7 @@ title:
   es_es: Guardar memoria como selección
   de_de: Speicher als Auswahlsatz speichern
   pt_br: Salvar Memória Como Seleção
+  vi: "Lưu bộ nhớ thành lựa chọn"
 tooltip:
   en_us: |-
     Save the selection memory of the active document as a new selection filter named SavedSelection_<project name>_<time stamp>. Elements that no longer exist are left out.
@@ -25,6 +26,8 @@ tooltip:
     将活动文档的选择内存保存为名为 SavedSelection_<项目名称>_<时间戳> 的新选择过滤器。已不存在的图元将被忽略。
   ko: |-
     활성 문서의 선택 메모리를 SavedSelection_<프로젝트 이름>_<타임스탬프> 이름의 새 선택 필터로 저장합니다. 더 이상 존재하지 않는 요소는 제외됩니다.
+  vi: |-
+    Lưu bộ nhớ lựa chọn của tài liệu đang mở thành Filter lựa chọn mới có tên SavedSelection_<project name>_<time stamp>. Các Element không còn tồn tại sẽ bị loại.
 context:
   any:
     - doc-project

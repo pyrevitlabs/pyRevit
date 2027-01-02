@@ -19,6 +19,7 @@ title:
   pt_br: |-
     Preflight
     Checks
+  vi: "Kiểm tra\nsơ bộ"
 tooltip:
   en_us: |-
     Choose a preflight check from pyRevit or an installed extension and run it on the active model. The check prints its report in the output window.
@@ -60,6 +61,11 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolha o arquivo CSV com os avisos críticos que a verificação Audit All conta e defina se e para onde ela exporta os dados coletados.
+  vi: |-
+    Chọn một mục kiểm tra sơ bộ từ pyRevit hoặc extension đã cài đặt và chạy nó trên mô hình hiện tại. Kết quả kiểm tra được in trong cửa sổ kết quả.
+
+    Shift-click:
+    Chọn tệp CSV chứa các cảnh báo nghiêm trọng mà mục kiểm tra Audit All sẽ đếm, và chọn xem có xuất dữ liệu thu thập hay không cùng nơi xuất.
 authors:
   - '{{author}}'
 help_url: https://docs.pyrevitlabs.io/tools/preflight-checks/

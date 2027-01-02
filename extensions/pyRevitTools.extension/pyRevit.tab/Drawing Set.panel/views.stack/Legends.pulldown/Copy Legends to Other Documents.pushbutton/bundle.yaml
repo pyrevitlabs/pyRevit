@@ -8,6 +8,7 @@ title:
   es_es: Copiar leyendas a otros documentos
   de_de: Kopiere Legenden in ein anderes Projekt
   pt_br: Copiar Legendas para Outros Documentos
+  vi: "Sao chép Legend sang tài liệu khác"
 tooltip:
   en_us: Copy legends to others documents
   ko: 다른 문서에 범례 복사
@@ -18,5 +19,6 @@ tooltip:
   de_de: >-
     Zunächst muss ein Projekt als Quelle definiert werden, durch die aktive Ansicht.  Beim Ausführen des Befehls öffnet sich ein Auswahldialog mit aktuell parallel  geöffneten Projekten. Im nächsten Dialog können Legendenansichten ausgewählt  werden, die in das zuvor gewählten Projekte kopiert werden sollen. Auf den  Legenden dürfen keine Legendenkomponenten platziert sein, da ansonsten das  Skript nicht funktioniert.
   pt_br: Copiar legendas para outros documentos
+  vi: "Sao chép Legend sang tài liệu khác"
 context:
   - doc-project

@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar todos los elementos de la misma familia
   de_de: Alle Elemente der aktuell ausgewählten Familie auswählen
   pt_br: Selecionar Todos os Elementos da Mesma Família
+  vi: "Chọn tất cả Element cùng Family"
 tooltip:
   en_us: Select all instances in the project of the families of the selected elements, whatever their type. Family instances and family types picked in the Project Browser work. Other elements, such as walls, are ignored.
   ko: 선택한 요소의 패밀리에 속한 프로젝트의 모든 인스턴스를 유형과 관계없이 선택합니다. 패밀리 인스턴스와 프로젝트 탐색기에서 선택한 패밀리 유형에서 작동합니다. 벽 같은 다른 요소는 무시됩니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Selecciona todas las instancias del proyecto de las familias de los elementos seleccionados, sea cual sea su tipo. Funciona con instancias de familia y con tipos de familia elegidos en el Navegador de proyectos. Los demás elementos, como los muros, se ignoran.
   de_de: Wählt alle Exemplare der Familien der ausgewählten Elemente im Projekt aus, unabhängig vom Typ. Familienexemplare und im Projektbrowser gewählte Familientypen funktionieren. Andere Elemente, etwa Wände, werden ignoriert.
   pt_br: Seleciona todas as instâncias do projeto das famílias dos elementos selecionados, seja qual for o tipo. Funciona com instâncias de família e com tipos de família escolhidos no Navegador de projeto. Os demais elementos, como paredes, são ignorados.
+  vi: |-
+    Chọn tất cả instance trong dự án thuộc các Family của những Element đã chọn, bất kể Type nào. Family instance và Family Type được chọn trong Project Browser đều dùng được. Các Element khác như tường sẽ bị bỏ qua.
 context: selection

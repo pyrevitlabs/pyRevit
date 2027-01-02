@@ -1,8 +1,11 @@
 title:
   en_us: "Python\nShell"
+  vi: "Python\nShell"
 tooltip:
   en_us: >-
     Open the interactive IronPython shell running on the engine pyRevit is currently loaded
     with. Type Python and see results immediately, with syntax highlighting and CTRL+SPACE
     autocompletion. Shift+Click to choose how it opens (modal, modeless, or docked).
+  vi: |-
+    Mở cửa sổ lệnh IronPython tương tác trên engine đang chạy pyRevit. Nhập mã Python để xem kết quả ngay, với tính năng tô màu cú pháp và tự động hoàn thành bằng Ctrl+Space. Giữ Shift khi nhấp để chọn kiểu cửa sổ (modal, modeless hoặc docked).
 context: zero-doc

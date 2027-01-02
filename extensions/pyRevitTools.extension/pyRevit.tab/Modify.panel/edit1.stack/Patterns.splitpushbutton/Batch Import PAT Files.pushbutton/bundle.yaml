@@ -7,6 +7,7 @@ title:
   es_es: Importar archivos PAT por lotes
   de_de: Massenimport von PAT Dateien
   pt_br: Importar Arquivos Pat em Lote
+  vi: "Nhập hàng loạt tệp PAT"
 tooltip:
   en_us: Batch import AutoCAD PAT files into Revit model
   ko: AutoCAD PAT 파일을 Revit 모델에 일괄 가져옵니다
@@ -16,3 +17,4 @@ tooltip:
   es_es: Importar archivos PAT de AutoCAD por lotes al modelo Revit
   de_de: Es können damit viele AutoCAD PAT Dateien in das Revit Modell geladen werden
   pt_br: Importar arquivos PAT do AutoCAD em lote para o modelo do Revit
+  vi: "Nhập hàng loạt tệp PAT của AutoCAD vào mô hình Revit"

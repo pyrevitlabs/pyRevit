@@ -7,6 +7,7 @@ title:
   es_es: Guardar familias
   de_de: Familien speichern
   pt_br: Salvar Famílias
+  vi: "Lưu Family"
 tooltip:
   en_us: Save families of the model as .rfa files. Pick the families from a list and a target folder, then choose whether to skip or overwrite files that already exist and whether to sort them into one subfolder per category. A table lists the result per family.
   ko: 모델의 패밀리를 .rfa 파일로 저장합니다. 목록에서 패밀리와 대상 폴더를 고른 다음, 이미 있는 파일을 건너뛸지 덮어쓸지와 카테고리별 하위 폴더로 나눌지 선택합니다. 패밀리별 결과가 표로 표시됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Guardar familias del modelo como archivos .rfa. Elija las familias de una lista y una carpeta de destino; después indique si se omiten o sobrescriben los archivos existentes y si se ordenan en una subcarpeta por categoría. Una tabla muestra el resultado por familia.
   de_de: Familien des Modells als .rfa-Dateien speichern. Die Familien aus einer Liste und einen Zielordner auswählen, dann festlegen, ob vorhandene Dateien übersprungen oder überschrieben werden und ob je Kategorie ein Unterordner angelegt wird. Eine Tabelle zeigt das Ergebnis je Familie.
   pt_br: Salvar famílias do modelo como arquivos .rfa. Escolha as famílias em uma lista e uma pasta de destino; depois defina se arquivos existentes são ignorados ou substituídos e se ficam em uma subpasta por categoria. Uma tabela mostra o resultado por família.
+  vi: |-
+    Lưu các Family của mô hình thành tệp .rfa. Chọn Family từ danh sách và một thư mục đích, sau đó chọn bỏ qua hay ghi đè tệp đã tồn tại và có sắp xếp chúng vào một thư mục con cho mỗi category hay không. Một bảng liệt kê kết quả theo từng Family.
 help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#save-families
 context:
   - doc-project

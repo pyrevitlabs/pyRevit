@@ -8,6 +8,7 @@ title:
   es_es: Revalorizar
   de_de: Hochzählen
   pt_br: ReValue
+  vi: "ReValue"
 tooltip:
   en_us: Reformat parameter string values (Super handy for renaming elements)
   ko: 매개변수 문자열 값 재형식화(요소 이름 변경에 매우 유용)
@@ -18,4 +19,5 @@ tooltip:
   de_de: >-
     Textparameterwerte von bestimmten Element Kategorien (Räume, MEP-Räume,  Türen, Türen<-Räume, Wände, Fenster, Parkplatz, Ebenen, Raster) können  damit mit neuen Werten versehen werden. Dabei muss ein Startwert angegeben  werden. pyRevit zählt dann automatisch hoch und übernimmt dabei die Reihenfolge  der nacheinander angeklickten Elemente.
   pt_br: Reformatar valores de string de parâmetro (Super útil para renomear elementos)
+  vi: "Định dạng lại giá trị chuỗi của Parameter (rất tiện để đổi tên Element)"
 context: selection

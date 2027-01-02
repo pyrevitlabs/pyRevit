@@ -7,6 +7,7 @@ title:
   es_es: Encontrar enlaces Revit monitoreados
   de_de: Suche Revit Verknüpfung die das gewählte Element überwacht
   pt_br: Encontrar Vínculos do Revit Monitorados
+  vi: "Tìm Revit Link đang được theo dõi"
 tooltip:
   en_us: List the Revit links that are monitored by the selected elements.
   ko: 선택한 요소에 의해 모니터링되는 Revit 링크를 나열합니다
@@ -17,6 +18,7 @@ tooltip:
   de_de: >-
     Es werden alle Revit Verknüpfungen aufgelistet,  die von dem/den ausgewälten Element(en) überwacht  werden. (Kopieren u. Überwachen Funktion)
   pt_br: Lista o vínculo do Revit que está sendo monitorado pelo(s) elemento(s) selecionado(s)
+  vi: "Liệt kê các Revit Link mà các Element đã chọn đang theo dõi."
 context:
   - doc-project
   - selection

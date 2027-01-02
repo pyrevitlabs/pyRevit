@@ -7,6 +7,7 @@ title:
   es_es: Medición 3D
   de_de: 3D Messen
   pt_br: Medição 3D
+  vi: "Đo 3D"
 tooltip:
   en_us: Measure distances between two points with visual aids and measurement history, the results are copied to the clipboard at the closing of the window
   ko: 시각적 보조 도구와 측정 기록으로 두 점 사이의 거리를 측정하며, 창을 닫을 때 결과가 클립보드에 복사됩니다
@@ -16,6 +17,8 @@ tooltip:
   es_es: Medir distancias entre dos puntos con ayudas visuales e historial de mediciones, los resultados se copian al portapapeles al cerrar la ventana
   de_de: Abstände zwischen zwei Punkten messen mit visuellen Hilfslinien und Messhistorie, die Ergebnisse werden in die Zwischenablage kopiert, wenn die Fenster geschlossen wird
   pt_br: Medir distâncias entre dois pontos com recursos visuais e histórico de medição, os resultados são copiados para a área de transferência ao fechar a janela
+  vi: |-
+    Đo khoảng cách giữa hai điểm với trợ giúp trực quan và lịch sử đo, kết quả được sao chép vào clipboard khi đóng cửa sổ
 author: wurschdhaud
 context:
   - doc-project

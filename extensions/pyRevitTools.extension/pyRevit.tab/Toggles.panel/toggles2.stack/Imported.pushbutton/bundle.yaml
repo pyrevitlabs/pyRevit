@@ -7,6 +7,7 @@ title:
   es_es: Importado
   de_de: Importe an/aus
   pt_br: Importado
+  vi: "Dữ liệu nhập"
 tooltip:
   en_us: Toggles visibility of imported categories on current view
   ko: 현재 뷰에서 가져온 카테고리의 가시성을 전환합니다
@@ -17,3 +18,4 @@ tooltip:
   de_de: >-
     Schaltet die importierten Kategorien in der aktuellen Ansicht sichtbar bzw  unsichtbar. Im Grunde werden die Einstellungen im Dialog Sichtbarkeit/Grafiken im Tab Importierte Kategorien geändert.
   pt_br: Alterna a visibilidade de categorias importadas na vista atual
+  vi: "Bật/tắt hiển thị các Category đã nhập trên View hiện tại"

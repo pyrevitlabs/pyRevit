@@ -7,6 +7,7 @@ title:
   es_es: Fijar/Desfijar referencias en masa ●
   de_de: Referenzen massenhaft (ent-)sperren ●
   pt_br: Fixar/Desafixar Referências em Massa ●
+  vi: "Ghim/Bỏ ghim tham chiếu hàng loạt ●"
 tooltip:
   en_us: |-
     Choose categories and pin all unpinned instances in those categories.
@@ -48,3 +49,8 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Desafixa todas as instâncias fixadas nas categorias selecionadas.
+  vi: |-
+    Chọn các Category và ghim tất cả instance chưa được ghim trong các Category đó.
+
+    Shift-click:
+    Bỏ ghim các instance đã được ghim trong các danh mục được chọn.

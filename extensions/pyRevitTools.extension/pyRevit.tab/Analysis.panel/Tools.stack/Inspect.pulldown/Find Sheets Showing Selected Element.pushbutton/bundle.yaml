@@ -10,6 +10,7 @@ title:
   es_es: Encontrar hojas que muestran el elemento seleccionado
   de_de: Finde Pläne die das Element anzeigen
   pt_br: Encontrar Folhas Exibindo Elemento Selecionado
+  vi: "Tìm Sheet hiển thị Element đã chọn"
 tooltip:
   en_us: List all sheets and views that show the selected elements.
   ko: 선택한 요소가 표시되는 모든 시트와 뷰를 나열합니다
@@ -19,3 +20,4 @@ tooltip:
   es_es: Lista todas las hojas y vistas en las que los elementos seleccionados son visibles
   de_de: Es werden alle Pläne und die dazugehörigen Ansichten aufgelistet, auf denen das/die Element(e) sichtbar sind
   pt_br: Lista todas as folhas e vistas nas quais os elementos selecionados estão visíveis
+  vi: "Liệt kê tất cả Sheet và View hiển thị các Element đã chọn."

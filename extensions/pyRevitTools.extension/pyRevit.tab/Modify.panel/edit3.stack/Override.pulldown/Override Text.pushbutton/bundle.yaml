@@ -7,6 +7,7 @@ title:
   es_es: Fusionar / Ajustar elementos de texto
   de_de: Texte zusammenführen / anpassen
   pt_br: Combinar / Ajustar Elementos de Texto
+  vi: "Gộp / Điều chỉnh Text Element"
 tooltip:
   en_us: Provides options for merging or adjusting the style of selected text notes
   ko: 선택한 텍스트 메모의 병합 또는 스타일 조정 옵션을 제공합니다
@@ -18,4 +19,5 @@ tooltip:
     Damit der Befehl angewendet kann, muss zunächst mindestens ein Text Element ausgewählt werden.  Nach dem Ausführen stehen dem Anwender mehrere Optionen zur Auswahl, die auf die zurvor
     gewählten Textelemente angewendet werden:  1) Merge (Mehrere ausgewählte Text Elemente Zusammenführen)  2) Remove Returns (Umbrüche entfernen)  3) Text To Lower (Text in Kleinbuchstaben umwandeln)  4) Text To Title Case  5) Text to Upper (Text in Großbuchstaben umwandeln)
   pt_br: Fornece opções para combinar ou ajustar o estilo das notas de texto selecionadas
+  vi: "Cung cấp tùy chọn gộp hoặc điều chỉnh style của các Text Note được chọn"
 context: OST_TextNotes

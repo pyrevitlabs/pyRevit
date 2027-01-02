@@ -7,6 +7,7 @@ title:
   es_es: Encontrar números de habitación idénticos
   de_de: Finde identische Raum Nummern
   pt_br: Encontrar Números de Ambiente Idênticos
+  vi: "Tìm Room trùng số"
 tooltip:
   en_us: Find and list rooms with identical numbers in the active view.
   ko: 동일한 번호의 방을 찾아 나열합니다
@@ -16,6 +17,7 @@ tooltip:
   es_es: Encuentra y lista las habitaciones con números idénticos
   de_de: Es werden alle alle Räume mit identischen Nummern aufgelistet
   pt_br: Encontra e lista ambientes com números idênticos
+  vi: "Liệt kê các Room trùng số trong View hiện tại."
 context:
   - doc-project
   - any:

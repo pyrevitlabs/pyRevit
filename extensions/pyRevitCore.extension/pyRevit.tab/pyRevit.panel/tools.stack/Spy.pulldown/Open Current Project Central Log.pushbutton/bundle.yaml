@@ -7,6 +7,7 @@ title:
   es_es: Abrir el log central del proyecto actual
   de_de: Öffnet das Änderungsprotokoll der Projektdatei
   pt_br: Abrir Log Central do Projeto Atual
+  vi: "Mở Central Log của dự án"
 tooltip:
   en_us: Opens the central log for the current workshared project
   ko: 현재 공유 작업 프로젝트의 중앙 로그를 엽니다
@@ -16,3 +17,4 @@ tooltip:
   es_es: Abre el log central del proyecto actual
   de_de: Öffnet das Änderungsprotkoll der aktiven Projektdatei. Die Arbeitsteilung muss dafür aktiviert sein, da ansonstten kein Protokoll vorhanden ist.
   pt_br: Abre o log central para o projeto com compartilhamento de trabalho atual
+  vi: "Mở Central Log của dự án đang dùng Worksharing."

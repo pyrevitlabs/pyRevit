@@ -7,6 +7,7 @@ title:
   es_es: Explotar y eliminar grupos seleccionados
   de_de: Ausgewählte Gruppen auflösen und entfernen
   pt_br: Explodir e Remover Grupos Selecionados
+  vi: "Phân rã và xóa các Group được chọn"
 tooltip:
   en_us: >-
     Explodes all instances of the selected groups and removes
@@ -26,4 +27,5 @@ tooltip:
   pt_br: >-
     Explode todas as instâncias dos grupos selecionados e remove a 
     definição do grupo do navegador de projeto
+  vi: "Phân rã tất cả instance của các Group được chọn và xóa định nghĩa Group khỏi Project Browser"
 context: selection

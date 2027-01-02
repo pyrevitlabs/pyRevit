@@ -7,6 +7,7 @@ title:
   es_es: Importar configuración de familia
   de_de: Familien Konfiguration importieren
   pt_br: Importar Config. da Família
+  vi: "Nhập cấu hình Family"
 tooltip:
   en_us: Read a YAML file written by Export Family Config into the open family. Add the parameters it lists, set their formulas and default values, and create or update its family types with their values. Parameters already in the family keep their definition but take the formula and values from the file; a table lists the result per parameter and type.
   ko: “패밀리 구성 내보내기”로 기록한 YAML 파일을 열린 패밀리로 읽어 들입니다. 파일에 나열된 매개변수를 추가하고 수식과 기본값을 설정하며, 패밀리 유형을 값과 함께 생성하거나 업데이트합니다. 패밀리에 이미 있는 매개변수는 정의를 유지하되 파일의 수식과 값을 받습니다. 매개변수 및 유형별 결과가 표로 표시됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Leer en la familia abierta un archivo YAML escrito por Exportar configuración de familia. Agregar los parámetros que lista, definir sus fórmulas y valores por defecto, y crear o actualizar sus tipos de familia con sus valores. Los parámetros que ya están en la familia conservan su definición pero toman la fórmula y los valores del archivo; una tabla muestra el resultado por parámetro y tipo.
   de_de: Eine mit Familien Konfiguration exportieren geschriebene YAML-Datei in die geöffnete Familie einlesen. Die aufgeführten Parameter hinzufügen, ihre Formeln und Vorgabewerte setzen und die Familientypen mit ihren Werten erstellen oder aktualisieren. Parameter, die schon in der Familie sind, behalten ihre Definition, übernehmen aber Formel und Werte aus der Datei; eine Tabelle zeigt das Ergebnis je Parameter und Typ.
   pt_br: Ler na família aberta um arquivo YAML gravado por Exportar Config. da Família. Adicionar os parâmetros listados, definir suas fórmulas e valores padrão, e criar ou atualizar os tipos de família com seus valores. Parâmetros que já estão na família mantêm a definição, mas recebem a fórmula e os valores do arquivo; uma tabela mostra o resultado por parâmetro e tipo.
+  vi: |-
+    Đọc tệp YAML do Export Family Config ghi vào Family đang mở. Thêm các Parameter có trong tệp, đặt công thức và giá trị mặc định cho chúng, đồng thời tạo hoặc cập nhật các Family Type với giá trị tương ứng. Parameter đã có trong Family giữ nguyên định nghĩa nhưng nhận công thức và giá trị từ tệp; một bảng liệt kê kết quả theo từng Parameter và Type.
 author: '{{author}}'
 help_url: https://docs.pyrevitlabs.io/tools/family-config/#import-family-config
 context: doc-family

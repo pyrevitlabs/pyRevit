@@ -7,6 +7,7 @@ title:
   es_es: Encontrar todas las hojas con la revisión seleccionada
   de_de: Finde alle Pläne mit der ausgewählten Änderung
   pt_br: Encontrar Todas as Folhas com a Revisão Selecionada
+  vi: "Tìm Sheet có Revision đã chọn"
 tooltip:
   en_us: Select a revision cloud and this tool will list all the sheets revised under the same revision
   ko: 수정 기호를 선택하면 이 도구가 같은 수정 사항으로 수정된 모든 시트를 나열합니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Seleccione una nube de revisión y esta herramienta listará todas las hojas revisadas bajo la misma revisión
   de_de: Wählen Sie eine Änderungswolke aus und dieses Tool listet alle Pläne auf, die unter der gleichen Änderung überarbeitet wurden.
   pt_br: Selecione uma nuvem de revisão e esta ferramenta listará todas as folhas revisadas sob a mesma revisão
+  vi: "Chọn một Revision Cloud để liệt kê tất cả Sheet có cùng Revision."
 context:
   - doc-project

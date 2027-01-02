@@ -13,6 +13,7 @@ title:
     Dupliziere ausgewählte Ansichten
   pt_br: |-
     Duplicar Vistas Selecionadas
+  vi: "Nhân bản View đã chọn"
 tooltip:
   en_us: |-
     Batch duplicates the selected views with or without detailing
@@ -32,3 +33,4 @@ tooltip:
     Ansicht dupliziert werden" (z.B. 3D Ansichten).
   pt_br: |-
     Duplica em lote as vistas selecionadas com ou sem detalhamento
+  vi: "Nhân bản hàng loạt các View đã chọn có hoặc không có detailing"

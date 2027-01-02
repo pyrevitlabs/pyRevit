@@ -7,6 +7,7 @@ title:
   es_es: Descartar elementos fijados
   de_de: Gepinnte Elemente von der aktuellen Auswahl ausschliessen
   pt_br: Descartar Elementos Fixados
+  vi: "Bỏ chọn Element đã ghim"
 tooltip:
   en_us: |-
     Remove pinned elements from the current selection. The elements are not deleted. With nothing selected, draw a rectangle to select everything inside it that is not pinned.
@@ -24,6 +25,8 @@ tooltip:
     Gepinnte Elemente aus der aktuellen Auswahl entfernen. Die Elemente werden nicht gelöscht. Ist nichts ausgewählt, ein Rechteck aufziehen, um alles darin auszuwählen, was nicht gepinnt ist.
   pt_br: |-
     Remova os elementos fixados da seleção atual. Os elementos não são excluídos. Se nada estiver selecionado, desenhe um retângulo para selecionar tudo o que estiver dentro dele e não estiver fixado.
+  vi: |-
+    Xóa Element đã ghim khỏi lựa chọn hiện tại. Các Element không bị xóa. Khi chưa chọn gì, vẽ hình chữ nhật để chọn mọi thứ bên trong không bị ghim.
 context:
   any:
     - selection
