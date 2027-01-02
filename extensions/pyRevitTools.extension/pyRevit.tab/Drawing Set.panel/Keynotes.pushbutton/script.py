@@ -3037,7 +3037,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
                     os.makedirs(folder)
                 if op.exists(sidecar) and not os.access(sidecar, os.W_OK):
                     raise IOError("Sidecar is read-only: " + sidecar)
-            self._probe_folder(sidecar or kfile)
+            self._probe_folder(kfile)
+            if sidecar and op.normcase(op.dirname(sidecar)) != op.normcase(
+                op.dirname(kfile)
+            ):
+                self._probe_folder(sidecar)
             return sidecar
         except Exception as ex:
             raise KeynoteSetupError(coreutils.get_exception_message(ex))
@@ -5242,7 +5246,10 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 forms.alert("Choose a separate export file.")
                 return
             try:
-                kdb.export_legacy_keynotes(self._conn, kfile)
+                conn = self._conn
+                if isinstance(conn, sidecars.PlainKeynotes):
+                    conn = conn.export_snapshot()
+                kdb.export_legacy_keynotes(conn, kfile)
             except Exception as ex:
                 forms.alert(coreutils.get_exception_message(ex))
 
@@ -5329,9 +5336,19 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 "No keynote file is connected for this project.", title=LOCK_ALERT_TITLE
             )
             return
-        kfile = (
-            getattr(self._conn, "sidecar", None) or self._sidecar_path(kfile) or kfile
-        )
+        if self._conn is not None:
+            kfile = getattr(self._conn, "sidecar", None) or kfile
+        else:
+            try:
+                kfile = self._sidecar_path(kfile) or kfile
+            except Exception as ex:
+                forms.alert(
+                    "Cannot determine the lock location for this keynote file.\n"
+                    + kfile,
+                    sub_msg=coreutils.get_exception_message(ex),
+                    title=LOCK_ALERT_TITLE,
+                )
+                return
         write_lock = kdb.datastore_lock_stamp(kfile)
         if write_lock is not None and not kdb.is_stale_datastore_lock(write_lock):
             forms.alert(

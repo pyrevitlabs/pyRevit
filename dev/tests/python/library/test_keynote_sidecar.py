@@ -120,6 +120,43 @@ class SidecarTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.open_file()
 
+    def test_metadata_words_in_comments_and_text_round_trip(self):
+        raw = "# Do not add @table(...) metadata\r\nA\tSee @table(details)\r\n"
+        self.file.write_bytes(raw.encode())
+        self.assertFalse(sc.embedded(self.path))
+        conn = self.open_file()
+        conn.UpdateRecord(
+            "db", "categories", "A", {"cat_title": "See @datastore(notes)"}
+        )
+        conn.reload()
+        self.assertEqual(
+            raw.replace("@table(details)", "@datastore(notes)").encode(),
+            self.file.read_bytes(),
+        )
+
+    def test_partial_schema_in_plain_file_is_rejected(self):
+        self.file.write_bytes(b"A\tGroup\r# ----- @table(keynotes:...)\r")
+        with self.assertRaises(ValueError):
+            self.open_file()
+
+    def test_unsupported_encoding_has_actionable_error(self):
+        for raw in (
+            b"\x81",
+            b"\x8d",
+            b"\x8f",
+            b"\x90",
+            b"\x9d",
+            b"\xff\xfeA",
+            b"\xef\xbb\xbf\xff",
+        ):
+            with self.subTest(raw=raw):
+                self.file.write_bytes(raw)
+                with self.assertRaisesRegex(ValueError, "Check the file"):
+                    sc.embedded(self.path)
+                with self.assertRaisesRegex(ValueError, "Check the file"):
+                    self.open_file()
+                self.connect.assert_not_called()
+
     def test_empty_file_is_utf16_on_first_write(self):
         self.file.write_bytes(b"")
         conn = self.open_file()
@@ -141,7 +178,14 @@ class SidecarSettingsTests(unittest.TestCase):
             method
             for method in window.body
             if getattr(method, "name", "")
-            in ("_sidecar_path", "_set_sidecar_folder", "choose_sidecar")
+            in (
+                "_sidecar_path",
+                "_set_sidecar_folder",
+                "choose_sidecar",
+                "release_stale_locks",
+                "_preflight_kfile",
+                "export_keynotes",
+            )
         ]
         tree.body = [window]
         self.forms = Mock()
@@ -149,8 +193,17 @@ class SidecarSettingsTests(unittest.TestCase):
         self.forms.pick_folder.return_value = "server"
         self.settings = {}
         self.script = Mock()
+        self.kdb = Mock()
         scope = dict(
-            sidecars=sc, forms=self.forms, script=self.script, coreutils=Mock()
+            kdb=self.kdb,
+            op=os.path,
+            os=os,
+            LOCK_ALERT_TITLE="Locks",
+            KeynoteSetupError=RuntimeError,
+            sidecars=sc,
+            forms=self.forms,
+            script=self.script,
+            coreutils=Mock(),
         )
         scope["coreutils"].get_exception_message.side_effect = str
         exec(compile(tree, str(script), "exec"), scope)
@@ -193,3 +246,48 @@ class SidecarSettingsTests(unittest.TestCase):
         self.window.choose_sidecar(None, None)
         self.script.save_config.assert_not_called()
         self.window._open_kfile.assert_not_called()
+
+    def test_failed_bind_with_missing_txt_reports_lock_error(self):
+        self.window._kfile = None
+        self.window._binding = Mock(failed_kfile="lost.txt")
+        self.window._conn = None
+        for error in (FileNotFoundError("missing"), ValueError("encoding")):
+            with patch.object(sc, "embedded", side_effect=error):
+                self.window.release_stale_locks(None, None)
+                self.assertIn("lost.txt", self.forms.alert.call_args.args[0])
+                self.assertEqual(
+                    str(error), self.forms.alert.call_args.kwargs["sub_msg"]
+                )
+                self.kdb.datastore_lock_stamp.assert_not_called()
+
+    def test_preflight_probes_source_and_sidecar(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "Original.txt"
+            source.touch()
+            side = Path(folder) / "local" / "Original.pyrevit"
+            side.parent.mkdir()
+            self.window._sidecar_path = Mock(return_value=str(side))
+            probe = self.window._probe_folder = Mock()
+            self.window._preflight_kfile(str(source))
+            self.assertEqual(
+                [str(source), str(side)], [c.args[0] for c in probe.call_args_list]
+            )
+            probe.side_effect = PermissionError("no create access")
+            with self.assertRaisesRegex(RuntimeError, "no create access"):
+                self.window._preflight_kfile(str(source))
+
+    def test_export_all_reads_disk_without_rebasing_open_edits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "Original.txt"
+            source.write_bytes(b"A\tGroup\n")
+            self.window._kfile = str(source)
+            conn = self.window._conn = sc.PlainKeynotes(str(source), "local", Mock())
+            self.forms.save_file.return_value = str(Path(folder) / "Export.txt")
+            source.write_bytes(b"A\tGroup\n1\tNew\tA\n")
+            self.window.export_keynotes(None, None)
+            snapshot = self.kdb.export_legacy_keynotes.call_args.args[0]
+            self.assertEqual(
+                "New", snapshot.ReadAllRecords("db", "keynotes")[0]["keynote_text"]
+            )
+            with self.assertRaisesRegex(ValueError, "Refresh"):
+                conn.DropRecord("db", "categories", "A")

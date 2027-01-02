@@ -1,6 +1,7 @@
 """Keep Revit TXT rows authoritative and use DeffrelDB only for coordination."""
 
 import codecs
+from copy import copy
 import hashlib
 import os
 import re
@@ -30,7 +31,22 @@ def _read(path):
         return stream.read()
 
 
+_FORMAT_ERROR = (
+    "Unrecognized keynote database or encoding. Check the file before editing."
+)
+_METADATA = re.compile(
+    r"(?:^|[\r\n])[ \t]*#[ \t]*(?:[-=]+[ \t]*)?@(?:datastore|table)\("
+)
+
+
 def _decode(data):
+    try:
+        return _decode_bytes(data)
+    except UnicodeDecodeError:
+        raise ValueError(_FORMAT_ERROR)
+
+
+def _decode_bytes(data):
     for bom, encoding in (
         (codecs.BOM_UTF16_LE, "utf-16-le"),
         (codecs.BOM_UTF16_BE, "utf-16-be"),
@@ -43,6 +59,8 @@ def _decode(data):
     try:
         return b"", "utf-8", data.decode("utf-8")
     except UnicodeDecodeError:
+        if re.search(b"[\x81\x8d\x8f\x90\x9d]", data):
+            raise ValueError(_FORMAT_ERROR)
         return b"", "cp1252", data.decode("cp1252")
 
 
@@ -50,11 +68,13 @@ def embedded(path):
     text = _decode(_read(path))[2]
     if text.startswith("# @datastore("):
         return True
-    if "@datastore(" in text or "@table(" in text or "\x00" in text:
-        raise ValueError(
-            "Unrecognized keynote database or encoding. Check the file before editing."
-        )
+    _validate_plain(text)
     return False
+
+
+def _validate_plain(text):
+    if "\x00" in text or _METADATA.search(text):
+        raise ValueError(_FORMAT_ERROR)
 
 
 @contextmanager
@@ -115,13 +135,19 @@ class PlainKeynotes(object):
         self._locks = connect(sidecar)
         self.ConnectionId = self._locks.ConnectionId
 
+    def export_snapshot(self):
+        """Read disk without advancing the open editor's stale-write baseline."""
+        snapshot = copy(self)
+        snapshot._pending = None
+        snapshot.reload()
+        return snapshot
+
     def reload(self):
         if self._pending is not None:
             return
         raw = _read(self.path)
         bom, encoding, text = _decode(raw)
-        if "\x00" in text or "@datastore(" in text or "@table(" in text:
-            raise ValueError("The file format changed. Reopen Keynote Manager.")
+        _validate_plain(text)
         rows = []
         seen = set()
         for n, line in enumerate(re.findall(r"[^\r\n]*(?:\r\n|\r|\n|$)", text), 1):
@@ -247,9 +273,7 @@ class PlainKeynotes(object):
             fields.append(values.get("parent_key", parent))
             if not fields[-1]:
                 raise ValueError("A keynote needs a parent.")
-        if any(
-            re.search(r"[\t\r\n\x00]|@(?:datastore|table)\(", field) for field in fields
-        ):
+        if any(re.search(r"[\t\r\n\x00]", field) for field in fields):
             raise ValueError("Tabs and line breaks are not allowed in keynote fields.")
         record = (new_key, "\t".join(fields) + ending)
         if insert:
