@@ -22,6 +22,8 @@ from pyrevit.labs import DeffrelDB as dfdb
 
 from natsort import natsorted
 
+import keynotesidecar as sidecars
+
 # pylint: disable=W0703,C0302
 mlogger = logger.get_logger(__name__)  # pylint: disable=C0103
 
@@ -509,7 +511,11 @@ def _verify_keynotesdb_def(conn):
         conn.CreateTable(KEYNOTES_DB, KEYNOTES_TABLE, keynotes_table_def)
 
 
-def connect(keynotes_file, username=None):
+def connect(keynotes_file, username=None, sidecar=None):
+    if sidecar:
+        return sidecars.PlainKeynotes(
+            keynotes_file, sidecar, lambda path: connect(path, username)
+        )
     # need to use UTF-16 (UCS-2 LE / utf_16_le) for Revit compatibility
     conn = dfdb.DataBase.Connect(
         keynotes_file,
@@ -534,7 +540,10 @@ class BulkAction(object):
         self._conn.BEGIN(self._target)
 
     def __exit__(self, exception, exception_value, traceback):
-        self._conn.END()
+        if exception and isinstance(self._conn, sidecars.PlainKeynotes):
+            self._conn.abort()
+        else:
+            self._conn.END()
 
 
 # query functions -------------------------------------------------------------
@@ -1165,12 +1174,9 @@ def import_legacy_keynotes(conn, src_legacy_keynotes_file, skip_dup=False):
                 continue
 
     if knote_lines:
-        conn.BEGIN(KEYNOTES_DB)
-        try:
+        with BulkAction(conn):
             mlogger.debug("Importing categories and keynotes...")
             _import_keynotes_from_lines(conn, knote_lines, skip_dup=skip_dup)
-        finally:
-            conn.END()
 
 
 def export_legacy_keynotes(conn, dest_legacy_keynotes_file, include_keys=None):

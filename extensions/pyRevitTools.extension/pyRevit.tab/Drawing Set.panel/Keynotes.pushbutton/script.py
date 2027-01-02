@@ -44,6 +44,7 @@ from pyrevit.runtime.types import DocumentEventUtils
 from pyrevit.interop import adc
 
 import keynotesdb as kdb
+import keynotesidecar as sidecars
 
 
 logger = script.get_logger()
@@ -1040,6 +1041,12 @@ class EditRecordWindow(forms.WPFWindow):
 
     def window_closing(self, sender, args):
         if not self._commited:
+            if isinstance(self._conn, sidecars.PlainKeynotes):
+                try:
+                    self._conn.abort()
+                except Exception as ex:
+                    alert_db_error(ex)
+                return
             if self._reserved_key:
                 try:
                     kdb.release_key(self._conn, self._reserved_key, category=self._cat)
@@ -1503,7 +1510,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
         self._ext_event = None
 
         # The FIRST bind is interactive: the user asked for this window, so
-        # a missing or unconvertible file is worth a prompt.  Every later
+        # a missing or unreadable file is worth a prompt.  Every later
         # bind comes from a view switch and must stay silent (_bind_silent).
         self._determine_kfile()
         try:
@@ -1513,6 +1520,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
             raise
 
     def _load_window(self, reset_config):
+        self._config = script.get_config()
         self._connect_kfile()
 
         self._cache = []
@@ -1522,7 +1530,6 @@ class KeynoteManagerWindow(forms.WPFWindow):
         self._needs_update = False
         self._closed = False
         self._tree_updating = False
-        self._config = script.get_config()
         self._used_keysdict = defaultdict(list)
         self._used_typesdict = defaultdict(set)
         self._used_viewsdict = defaultdict(list)
@@ -3009,17 +3016,37 @@ class KeynoteManagerWindow(forms.WPFWindow):
             except Exception as ex:
                 forms.alert(coreutils.get_exception_message(ex))
 
-    def _preflight_kfile(self, kfile):
-        """Prove `kfile` is writable and its folder allows lock sidecars.
+    def _sidecar_path(self, kfile):
+        if sidecars.embedded(kfile):
+            return None
+        folders = self._config.get_option("sidecar_folders", {})
+        return sidecars.sidecar_path(kfile, folders.get(sidecars.source_id(kfile)))
 
-        DeffrelDB creates/deletes '<kfile>.lock' sidecar files in INFINITE
-        retry loops with no timeout (DataStore.CreateLock/DeleteLock).  If
-        the folder refuses file create/delete — offline cloud folder, sync
-        client holding handles — Revit hangs at 100% CPU forever.  Prove
-        the folder allows it before connecting.
-        """
+    def _preflight_kfile(self, kfile):
         if not os.access(kfile, os.W_OK):
             raise KeynoteSetupError("Keynote file is read-only:\n" + kfile)
+        try:
+            sidecar = self._sidecar_path(kfile)
+            if sidecar:
+                folder = op.dirname(sidecar)
+                if not op.isdir(folder):
+                    if sidecars.source_id(kfile) in self._config.get_option(
+                        "sidecar_folders", {}
+                    ):
+                        raise IOError("Sidecar folder unavailable: " + folder)
+                    os.makedirs(folder)
+                if op.exists(sidecar) and not os.access(sidecar, os.W_OK):
+                    raise IOError("Sidecar is read-only: " + sidecar)
+            self._probe_folder(kfile)
+            if sidecar and op.normcase(op.dirname(sidecar)) != op.normcase(
+                op.dirname(kfile)
+            ):
+                self._probe_folder(sidecar)
+            return sidecar
+        except Exception as ex:
+            raise KeynoteSetupError(coreutils.get_exception_message(ex))
+
+    def _probe_folder(self, kfile):
         probe = kfile + ".probe_{}".format(uuid.uuid4().hex[:6])
         try:
             with open(probe, "w"):
@@ -3042,9 +3069,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
         """
         if not kfile or not op.exists(kfile):
             raise KeynoteSetupError("Keynote file not found:\n%s" % kfile)
-        self._preflight_kfile(kfile)
+        sidecar = self._preflight_kfile(kfile)
         try:
-            return kdb.connect(kfile)
+            return kdb.connect(kfile, sidecar=sidecar)
         except System.TimeoutException as toutex:
             logger.debug("keynote file connect timed out | %s", toutex.Message)
             friendly = describe_lock_error(toutex)
@@ -3058,9 +3085,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
             )
         except Exception as ex:
             raise KeynoteSetupError(
-                "Cannot connect to this project's keynote file.\n%s\n\n"
-                "It may need conversion to the new format — open the "
-                "project and use Change Keynote File."
+                "Cannot connect to this project's keynote file.\n%s"
                 % coreutils.get_exception_message(ex)
             )
 
@@ -3082,7 +3107,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
 
         _activate_binding rebuilds self._conn from self._files on every
         project switch, so a connection opened anywhere ELSE — first
-        open, Change Keynote File, Convert — has to be registered here
+        open, Change Keynote File, Sidecar — has to be registered here
         or switching away and back would find nothing and blank the tree.
         """
         if not self._kfile or self._conn is None:
@@ -3149,6 +3174,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
         exhaust the stack during error recovery.
         """
         for attempt in range(MAX_KFILE_ATTEMPTS):
+            sidecar = None
             if not self._kfile or not op.exists(self._kfile):
                 self._kfile = None
                 forms.alert("Keynote file not found. Select a valid file.")
@@ -3164,13 +3190,12 @@ class KeynoteManagerWindow(forms.WPFWindow):
                     pass
                 self._conn = None
 
-            self._preflight_kfile(self._kfile)
-
             try:
-                self._conn = kdb.connect(self._kfile)
+                sidecar = self._preflight_kfile(self._kfile)
+                self._conn = kdb.connect(self._kfile, sidecar=sidecar)
             except System.TimeoutException as toutex:
                 if is_write_lock_timeout(toutex) and self._offer_write_lock_release(
-                    self._kfile
+                    sidecar or self._kfile
                 ):
                     continue
                 logger.debug("keynote file connect timed out | %s", toutex.Message)
@@ -3186,25 +3211,13 @@ class KeynoteManagerWindow(forms.WPFWindow):
             except Exception as ex:
                 logger.debug("Connection failed | %s" % ex)
                 res = forms.alert(
-                    "Cannot connect to keynote file.\n"
-                    "It may need conversion to the new format.",
-                    options=["Convert", "Select Other", "Help"],
+                    "Cannot open keynote file.\n" + coreutils.get_exception_message(ex),
+                    options=["Use Local Sidecar", "Select Other", "Help"],
                 )
-                if res == "Convert":
-                    try:
-                        self._convert_existing()
-                        if not self._conn:
-                            raise KeynoteSetupError(
-                                "Converted — please reopen Keynote Manager."
-                            )
-                    except KeynoteSetupError:
-                        raise
-                    except Exception as convex:
-                        raise KeynoteSetupError(
-                            "Conversion failed: %s"
-                            % coreutils.get_exception_message(convex)
-                        )
-                elif res == "Select Other":
+                if res == "Use Local Sidecar":
+                    self._set_sidecar_folder(None)
+                    continue
+                if res == "Select Other":
                     if attempt >= MAX_KFILE_ATTEMPTS - 1:
                         raise KeynoteSetupError(
                             "Could not connect to a valid keynote file after "
@@ -3218,13 +3231,13 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 elif res == "Help":
                     script.open_url("https://docs.pyrevitlabs.io/tools/keynotes/")
                     raise KeynoteSetupError(
-                        "See the help page for converting the keynote file, "
+                        "See the help page for keynote file settings, "
                         "then reopen Keynote Manager."
                     )
                 else:
                     raise KeynoteSetupError("No valid keynote file.")
 
-            # connected (or converted) — stop retrying
+            # connected — stop retrying
             break
         else:
             raise KeynoteSetupError(
@@ -3239,41 +3252,58 @@ class KeynoteManagerWindow(forms.WPFWindow):
         if self._conn and self._kfile:
             self._shadow_once(self._kfile)
 
-    def _convert_existing(self):
-        """Convert a legacy keynote file in place.
+    def _set_sidecar_folder(self, folder):
+        folders = dict(self._config.get_option("sidecar_folders", {}))
+        key = sidecars.source_id(self._kfile)
+        if folder:
+            folders[key] = folder
+        else:
+            folders.pop(key, None)
+        self._config.set_option("sidecar_folders", folders)
+        script.save_config()
 
-        The backup copy is only removed after a VERIFIED successful
-        conversion; on any failure it is preserved and its path surfaced,
-        so the user's keynote data can never be lost to a truncate+failed
-        restore (cloud-synced files fail exactly that way)."""
-        temp = script.get_data_file(op.basename(self._kfile), "bak")
-        if op.exists(temp):
-            script.remove_data_file(temp)
-        try:
-            shutil.copy(self._kfile, temp)
-        except Exception:
-            raise Exception(
-                "Backup failed — conversion aborted, keynote file untouched."
+    def choose_sidecar(self, sender, args):
+        if not self._conn:
+            return
+        current = getattr(self._conn, "sidecar", None)
+        if not current:
+            forms.alert(
+                "This file contains an embedded database. Use Export All to a separate TXT, then Change File to use a sidecar."
             )
+            return
+        choice = forms.alert(
+            "Edit locks for this keynote file are stored in:\n" + current,
+            sub_msg="Local locks are private to this profile. For shared locks choose the same server folder as your team. Desktop Connector synchronization can delay locks. Coordinate location changes with other editors.",
+            options=["Choose Folder", "Use Local Default"],
+        )
+        if choice not in ("Choose Folder", "Use Local Default"):
+            return
+        folder = None
+        if choice == "Choose Folder":
+            folder = forms.pick_folder(
+                title="Choose a dedicated keynote sidecar folder"
+            )
+            if not folder:
+                return
+        previous = self._config.get_option("sidecar_folders", {}).get(
+            sidecars.source_id(self._kfile)
+        )
+        if previous == folder:
+            return
         try:
-            with open(self._kfile, "w"):
-                pass
-            self._conn = kdb.connect(self._kfile)
-            kdb.import_legacy_keynotes(self._conn, temp, skip_dup=True)
+            self._set_sidecar_folder(folder)
+            replacement = self._open_kfile(self._kfile)
         except Exception as ex:
-            try:
-                shutil.copy(temp, self._kfile)
-            except Exception:
-                # restore ALSO failed — the backup is now the only copy
-                raise Exception(
-                    "Conversion failed AND the original could not be "
-                    "restored (file locked by a sync client?).\n\n"
-                    "Your keynotes are SAFE in this backup:\n{}\n\n"
-                    "Copy it back manually once the file unlocks.".format(temp)
-                )
-            raise ex
-        # success — keep the backup anyway; it is cheap insurance
-        logger.debug("Legacy keynote backup kept at: %s", temp)
+            self._set_sidecar_folder(previous)
+            forms.alert(
+                "Cannot change sidecar folder.\n" + coreutils.get_exception_message(ex)
+            )
+            return
+        old, self._conn = self._conn, replacement
+        self._register_file()
+        old.Dispose()
+        self._update_full_tree()
+        self._update_status_bar()
 
     # =========================================================================
     # TREE BUILDING — UNIFIED (categories + keynotes in one tree)
@@ -3299,6 +3329,8 @@ class KeynoteManagerWindow(forms.WPFWindow):
             )
             return []
         try:
+            if isinstance(self._conn, sidecars.PlainKeynotes):
+                self._conn.reload()
             categories = kdb.get_categories(self._conn)
             all_knotes = kdb.get_keynotes(self._conn)
         except System.TimeoutException as toutex:
@@ -5198,6 +5230,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
             res = forms.alert("Skip duplicate entries?", yes=True, no=True)
             try:
                 kdb.import_legacy_keynotes(self._conn, kfile, skip_dup=res)
+                self._needs_update = True
             except Exception as ex:
                 alert_db_error(
                     ex, "Import failed: %s" % coreutils.get_exception_message(ex)
@@ -5209,14 +5242,23 @@ class KeynoteManagerWindow(forms.WPFWindow):
     def export_keynotes(self, sender, args):
         kfile = forms.save_file("txt")
         if kfile:
+            if op.normcase(op.abspath(kfile)) == op.normcase(op.abspath(self._kfile)):
+                forms.alert("Choose a separate export file.")
+                return
             try:
-                kdb.export_legacy_keynotes(self._conn, kfile)
+                conn = self._conn
+                if isinstance(conn, sidecars.PlainKeynotes):
+                    conn = conn.export_snapshot()
+                kdb.export_legacy_keynotes(conn, kfile)
             except Exception as ex:
                 forms.alert(coreutils.get_exception_message(ex))
 
     def export_visible_keynotes(self, sender, args):
         kfile = forms.save_file("txt")
         if kfile:
+            if op.normcase(op.abspath(kfile)) == op.normcase(op.abspath(self._kfile)):
+                forms.alert("Choose a separate export file.")
+                return
             include = set()
             for rk in self.current_keynotes or []:
                 include.update(rk.collect_keys())
@@ -5294,6 +5336,19 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 "No keynote file is connected for this project.", title=LOCK_ALERT_TITLE
             )
             return
+        if self._conn is not None:
+            kfile = getattr(self._conn, "sidecar", None) or kfile
+        else:
+            try:
+                kfile = self._sidecar_path(kfile) or kfile
+            except Exception as ex:
+                forms.alert(
+                    "Cannot determine the lock location for this keynote file.\n"
+                    + kfile,
+                    sub_msg=coreutils.get_exception_message(ex),
+                    title=LOCK_ALERT_TITLE,
+                )
+                return
         write_lock = kdb.datastore_lock_stamp(kfile)
         if write_lock is not None and not kdb.is_stale_datastore_lock(write_lock):
             forms.alert(
@@ -5738,6 +5793,7 @@ _GUARDED_ENTRY_POINTS = (
             "add_category",
             "add_keynote",
             "change_keynote_file",
+            "choose_sidecar",
             "clear_search",
             "collapse_all_tree",
             "custom_filter",

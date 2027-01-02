@@ -1,6 +1,6 @@
 # Keynotes
 
-pyRevit has a built in **Keynote Manager**. It stores its own information inside the standard Revit keynote text file, so the file stays usable by Revit without pyRevit. The tool is **Manage Keynotes** in the **Drawing Set** panel of the pyRevit tab. Shift-click it to reset the window configuration and open.
+pyRevit has a built in **Keynote Manager**. It reads and edits standard Revit keynote text files. Revit and text editors can use the same file. The tool is **Manage Keynotes** in the **Drawing Set** panel of the pyRevit tab. Shift-click it to reset the window configuration and open.
 
 ## Setting Up the Keynote File
 
@@ -27,44 +27,17 @@ A7.0	INTERIOR
 
 Now create an empty test model, and launch the **Manage Keynotes** tool. When the keynote file of the model cannot be found, the tool says *Keynote file not found* and asks you to select one. Select the keynote file we just created.
 
-Keynote Manager then tells you that the file needs to be converted for this tool. Click **Convert**.
+### Sidecar location
 
-![Keynote Manager offering to convert a keynote file](../assets/tools/keynotes/keynotes-convert-prompt.png)
+Opening a standard TXT leaves its contents unchanged. **Sidecar** shows where Keynote Manager stores edit locks. The local default is under `%LOCALAPPDATA%\pyRevit\Keynotes`, in a separate folder for each source path. For example, the lock database for Keynotes.txt is Keynotes.pyrevit.
 
-Keynote Manager converts the text file in place and opens it. It copies the file to the pyRevit data folder before converting, and keeps that copy. When the conversion fails, the original content is restored, or the path of the copy is shown when it cannot be restored.
+Choose **Sidecar**, then **Choose Folder**, to use a dedicated folder on a server or in Desktop Connector. The choice is saved per user and source path. Use **Use Local Default** to reset it. Ask other editors to close the file before changing locations. Changing folders leaves the previous lock database in place. Keep unrelated files with the same name in separate folders.
 
-Take a look at the converted keynote file. It should look similar to this
+For manual edits, keep the tabs and encoding intact. Press **Refresh** after another editor saves. If the TXT changes during an edit, Keynote Manager stops the save. Copy your draft, cancel the edit, refresh and reapply it.
 
-```text
-# @datastore("txt") @source("..\My Project\MyKeynotes.txt") @version("0.1") @encoding("UTF-16")
-# ===================== @db(txn_db:"Internal DB")
-# --------------------- @table(locks_table:"Locks Table") @sep("\t") @internal(yes) @tags(yes) @history(no) @encap(no) @headers(no) @key(lock_uuid) @uuid(lock_uuid:"") @text(lock_source:"") @text(lock_requester:"") @uuid(lock_conn_uuid:"") @text(lock_dbname:"") @text(lock_tablename:"") @text(lock_recordkey:"")
-# ===================== @db(keynotesdb:"pyRevit Keynotes Manager DB")
-# --------------------- @table(categories:"Root Keynotes Table") @sep("\t") @internal(no) @tags(no) @history(no) @encap(no) @headers(no) @key(cat_key) @text(cat_key:"") @text(cat_title:"")
-A0.0	SITE
-A1.0	PLANS
-A2.0	ROOF
-A3.0	RCP
-A4.0	ELEVATION
-A5.0	SECTIONS
-A6.0	OPENINGS
-A7.0	INTERIOR
-# --------------------- @table(keynotes:"Keynotes Table") @sep("\t") @internal(no) @tags(no) @history(no) @encap(no) @headers(no) @key(keynote_key) @text(keynote_key:"") @text(keynote_text:"") @text(parent_key:"") @wire(parent_key:cat_key) @wire(parent_key:keynote_key)
-0.01	BIO SWALE	A0.0
-1.01	08 0000 - OVERHEAD SECTIONAL DOOR	A1.0
-2.01	07 0000 - TPO ROOFING	A2.0
-3.01	09 0000 - GYPSUM CEILING	A3.0
-4.01	05 0000 - GLAZED METAL RAILING	A4.0
-5.01	<placeholder>	A5.0
-6.01	<placeholder>	A6.0
-7.01	08 0000 - STOREFRONT WINDOW SYSTEM	A7.0
-```
+### Files with embedded metadata
 
-All the lines that start with `#` are invisible to Revit. So this keynote text file is still fully compatible with Revit and you can use it normally, archive it with your project, and not worry about depending on a third-party tool to read the keynotes in your Revit model. pyRevit uses these Comment lines to store metadata about the keynotes. It uses this metadata to
-
-- Organize the keynotes
-- Coordinate changes to the keynote text file when multiple users are making changes to the keynotes at the same time
-- Store history of changes to keynotes
+Keynote Manager recognizes a TXT beginning with a `# @datastore` header and keeps using its embedded database. To switch, use **Export All** to write a separate TXT, check the exported entries, then use **Change File** to point Revit to it. Coordinate this change across projects that use the same file.
 
 ## Manage Keynotes Window
 
@@ -81,6 +54,7 @@ The window shows the keynote file as one tree. The top-level rows are groups (th
 | **Import** | Imports keynotes from a standard Revit keynote `.txt` file (Ctrl+I) |
 | **Export All**, **Export Visible** | Writes all the keynotes, or only the listed ones, to a clean Revit keynote file |
 | **Change File** | Attaches another keynote file to the project |
+| **Sidecar** | Shows the edit lock location and lets you change it for a standard TXT |
 | Show in Explorer | Shows the keynote file in Explorer |
 | **Refresh** | Reloads the keynote file (F5) |
 | **Update Model** | Reloads the keynote file in Revit, so the model shows the changes |
@@ -170,18 +144,13 @@ Keynote Manager can operate in two modes:
 - ***Local Network:*** in this mode, Keynote Manager is working with `.txt` keynote file that is shared between Revit users on a local network. This means that the same keynote file is being used and modified by multiple users.
 - ***Autodesk cloud:*** in this mode, Keynote Manager is working with `.txt` keynote file that is hosted on BIM 360 or Autodesk Construction Cloud and is made available locally by the **Autodesk Desktop Connector**. The connector must be installed and running.
 
-In either of these modes, Keynote Manager needs to ensure multiple users do not overwrite each others’ work. To achieve that:
+Local sidecars coordinate only sessions using the same local database. For shared edit locks, all users must select the same sidecar on a shared filesystem. The manager uses a temporary write guard beside the TXT and checks for external changes before replacing it. A text editor can still write independently. A synchronized folder can show stale copies of both files, so coordinate edits with your team.
 
-- ***Local Network:*** Keynote Manager creates a `.lock` file alongside the keynote text file to notify other Keynote Manager users that the keynote file is being written.
-
-    !!! warning ""
-
-        Deleting an orphaned `.lock` file when there are no users active, should solve the stuck Keynote Manager problem
 - ***Autodesk cloud:*** Keynote Manager asks the **Autodesk Desktop Connector** to lock the keynote file when a user opens Keynote Manager. When the connector cannot sync or lock the file, the manager still opens, so check the lock on the file before a long editing session. A warning in the output window names a file that could not be locked or released.
 
     ![](../assets/tools/keynotes/screen-shot-2021-12-30-at-21-13-30.png)
 
-    This effectively stops others from writing their changes until the first user has closed Keynote Manager and released the file.
+    Verify the cloud lock before editing. A synchronized sidecar alone cannot guarantee exclusive access.
 
     !!! warning ""
 
@@ -189,29 +158,4 @@ In either of these modes, Keynote Manager needs to ensure multiple users do not 
 
 ## Edit Locks
 
-When a user edits a keynote, Keynote Manager will write some info inside the keynote file (hidden to Revit) that a user has borrowed that specific keynote for editing. When a Revit session closes or crashes while a keynote is being edited, its lock stays in the file. Use the release locks button in the file toolbar: it names every lock holder and asks you to check with them first, because it cannot tell an abandoned lock from one a colleague holds right now.
-
-If that is not possible, clear the content of `Locks Table` in the keynote file by hand. These locks are written in between the two lines below
-
-```text
-# --------------------- @table(locks_table:"Locks Table")
->>> locks are listed here...
-# ===================== @db(keynotesdb:"pyRevit Keynotes Manager DB")
-
-```
-
-For example a lock with id `tf5n6dURvk+JrZQ5r3gD5g==` exists in this keynote file example:
-
-```text
-# @datastore("txt") @source("C:\Projects\Keynotes.txt") ...
-# ===================== @db(txn_db:"Internal DB")
-# --------------------- @table(locks_table:"Locks Table")
-# tf5n6dURvk+JrZQ5r3gD5g==	workstation-01	jdoe	w8/8rO/UOUyP0vs1oS53zA== ...
-# ===================== @db(keynotesdb:"pyRevit Keynotes Manager DB")
-C1	CATEGORY ONE
-C2	OTHER CATEGORY
-# --------------------- @table(keynotes:"Keynotes Table")
-
-```
-
-So to clear the locks, remove the lock lines. Coordinate this with your team so you are the only person changing the file
+Edit locks live in the sidecar for standard files and in the TXT for embedded databases. After a crash, use the release locks button in the file toolbar. Check with each listed editor before releasing a lock. The manager cannot distinguish an abandoned lock from an active one.
