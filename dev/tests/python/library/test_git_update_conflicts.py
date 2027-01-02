@@ -56,7 +56,12 @@ class GitPullTests(unittest.TestCase):
         )
         self.git = _load(
             PYREVIT_ROOT / "coreutils" / "git.py",
-            ("git_pull", "_make_pull_options", "PyRevitGitConflictError"),
+            (
+                "git_pull",
+                "_make_pull_options",
+                "_raise_if_shallow",
+                "PyRevitGitConflictError",
+            ),
             {
                 "PyRevitException": PyRevitException,
                 "RepoInfo": lambda repo: types.SimpleNamespace(repo=repo),
@@ -69,6 +74,7 @@ class GitPullTests(unittest.TestCase):
         )
         repo = mock.MagicMock()
         repo.Head.Tip.Message = "tip"
+        repo.Info.IsShallow = False
         repo_info = types.SimpleNamespace(
             repo=repo, name="Tool.extension", directory="", username=None, password=None
         )

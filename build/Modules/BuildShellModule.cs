@@ -10,6 +10,7 @@ namespace Build.Modules;
 /// <summary>Builds the output-window shell for both Python forks.</summary>
 /// <remarks>Engine assemblies must be deployed before the shell can bind to the selected Python fork.</remarks>
 [DependsOn<BuildRuntimeModule>]
+[DependsOn<BuildRunnersModule>]
 public sealed class BuildShellModule(IOptions<BuildOptions> buildOptions) : Module
 {
     protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken)

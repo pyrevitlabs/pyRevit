@@ -8,6 +8,7 @@ title:
   de_de: Einstellungen
   pt_br: Configurações
   vi: Cài đặt
+  ar: الإعدادات
 tooltip:
   en_us: >-
     Shows the preferences window for pyRevit. You can customize how pyRevit loads and set some basic parameters here.
@@ -58,6 +59,12 @@ tooltip:
     Shift-Click:
 
     Mở tệp cấu hình trong File Explorer.
+  ar: >-
+    يعرض نافذة الإعدادات، حيث يمكنك تخصيص طريقة التحميل وضبط بعض الخيارات الأساسية
+
+    Shift-Click:
+
+    يعرض ملف الإعدادات في مستكشف الملفات
 context: zero-doc
 engine:
   clean: true

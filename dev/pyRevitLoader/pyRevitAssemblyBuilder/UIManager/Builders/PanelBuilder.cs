@@ -66,7 +66,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             var panelName = component.DisplayName;
             var panelText = ExtensionParser.GetComponentTitle(component);
 
-            var existingPanel = _uiApp.GetRibbonPanels(tabName).FirstOrDefault(p => p.Name == panelName);
+            var existingPanel = FindPanel(tabName, panelName);
             var panel = existingPanel ?? _uiApp.CreateRibbonPanel(tabName, panelName);
 
             ApplyTitle(panel, panelText);
@@ -88,6 +88,21 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             }
 
             return panel;
+        }
+
+        private RibbonPanel? FindPanel(string tabName, string panelName)
+        {
+            try
+            {
+                return _uiApp.GetRibbonPanels(tabName).FirstOrDefault(p => p.Name == panelName);
+            }
+            catch (Autodesk.Revit.Exceptions.ArgumentException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Revit does not accept panels on the tab '{tabName}'. It takes them only on tabs that add-ins "
+                    + "create. If this is one of Revit's own tabs, such as Modify, give the .tab folder another name.",
+                    ex);
+            }
         }
 
         private void ApplyTitle(RibbonPanel panel, string title)

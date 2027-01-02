@@ -27,6 +27,10 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         /// <param name="component">The panel component to create.</param>
         /// <param name="tabName">The name of the tab containing this panel.</param>
         /// <returns>The created or existing RibbonPanel.</returns>
+        /// <exception cref="System.InvalidOperationException">
+        /// Revit refuses the tab. It takes panels only on tabs made through its API, so not on one of its
+        /// own, such as Modify, unless another add-in in the session has opened that tab up.
+        /// </exception>
         RibbonPanel CreatePanel(ParsedComponent component, string tabName);
 
         /// <summary>

@@ -95,6 +95,24 @@ namespace pyRevitAssemblyBuilder.Tests
                 Is.EqualTo(CreateAssemblyBuilder().GetAssemblyFileName(first, null, false)));
         }
 
+        /// <summary>
+        /// Regression for #4427: the generated commands name the pyrevitlib of the clone that built them,
+        /// so an extension outside the clones must not share its assembly between two of them.
+        /// </summary>
+        [Test]
+        public void AssemblyFileNameTracksThePyRevitClone()
+        {
+            AddFamilies("content_2024.rfa");
+            var extension = ParseExtension(2024);
+
+            string NameFor(string clone) =>
+                new AssemblyBuilderService("2024", AssemblyBuildStrategy.Roslyn, new MockLogger(), clone)
+                    .GetAssemblyFileName(extension, null, false);
+
+            Assert.That(NameFor(@"C:\pyRevit\dev"), Is.Not.EqualTo(NameFor(@"C:\pyRevit\review")));
+            Assert.That(NameFor(@"C:\pyRevit\dev"), Is.EqualTo(NameFor(@"c:\pyrevit\DEV\")));
+        }
+
         /// <summary>Changes the assembly identity when the declared Python engine is the only changed input.</summary>
         [Test]
         public void AssemblyFileNameTracksDeclaredPythonEngine()

@@ -101,6 +101,8 @@ $ pyrevit extensions update pyApex      # update pyApex extension
 
 `--all` skips an extension that is not on a branch tracking a remote branch, such as a copied folder or a clone checked out at a tag, and continues after a failed update. A `.git` folder that is not a valid repository is a failure, not a skip. The exit code is `-1` when an update fails. A single named extension in that state is an error.
 
+A shallow clone, made with `git clone --depth`, can't be updated or checked, and counts as a failure. Run `git fetch --unshallow` in its folder first.
+
 For a private repository, pass `--token`, or `--username` and `--password`. Without them, the command uses the credential stored for the extension, which `pyrevit extend --persist-credentials` and the extension manager in Revit write. The stored credential is encrypted with Windows DPAPI, so only the Windows user who stored it can use it. When it cannot be decrypted, the update or check of that extension fails with a message that asks for `--token`.
 
 A stored credential is only sent to the git host it was saved for. If the extension's origin points at another host, the command says so and goes on without the credential. A credential that was stored without its host is tied to the first host that accepts it, if the configuration file can be written. If you change the origin before that, it stays with the host of the old origin.

@@ -153,12 +153,12 @@ class ViewType(EnumSerializable):
 
 
 class Grid(Serializable):
+    """Grid geometry as shown in the active view of the grid's own document."""
+
     api_types = DB.Grid
 
     def __init__(self, gridline):
-        from rpw import doc
-
-        cView = doc.ActiveView
+        cView = gridline.Document.ActiveView
         curves = gridline.GetCurvesInView(DB.DatumExtentType.ViewSpecific, cView)
         cCurve = curves[0]
         start_curve = gridline.GetLeader(DB.DatumEnds.End0, cView)

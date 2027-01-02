@@ -30,29 +30,18 @@ public sealed class NotifyIssuesModule(
     protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var versionInfo = VersionHelper.CreateVersionInfo(VersionHelper.ReadBuildVersion());
-        var notifyUrl = buildOptions.Value.NotifyUrl;
-        if (string.IsNullOrWhiteSpace(notifyUrl))
-        {
-            notifyUrl = ReadPublishedReleaseUrl();
-        }
-
-        if (string.IsNullOrWhiteSpace(notifyUrl))
-        {
-            context.Summary.Warning("NotifyUrl is not set; skipping issue notifications.");
-            return;
-        }
-
+        var notifyUrl = ResolveNotifyUrl(buildOptions.Value.NotifyUrl);
         var channel = buildOptions.Value.Channel;
         var isRelease = channel.Equals("release", StringComparison.OrdinalIgnoreCase);
-        var previousTag = isRelease
-            ? await FindPreviousTagAsync(context, cancellationToken)
-            : ResolveWipBaseRevision(buildOptions.Value.NotifyFromSha);
+        var notified = isRelease
+            ? ResolveEarlierReleases(buildOptions.Value.NotifyFromSha)
+            : [ResolveWipBaseRevision(buildOptions.Value.NotifyFromSha)];
 
         var comment = isRelease
             ? $":package: New public release is available for [{versionInfo.BuildVersion}]({notifyUrl})"
             : $"{WipCommentPrefix} for [{versionInfo.BuildVersion}]({notifyUrl})";
 
-        var changes = await CollectChangesAsync(context, previousTag);
+        var changes = await CollectChangesAsync(context, notified);
         var repositoryInfo = context.GitHub().RepositoryInfo;
         var (owner, repositoryName) = GitHubRepositoryHelper.Resolve(
             buildOptions,
@@ -67,7 +56,7 @@ public sealed class NotifyIssuesModule(
 
         if (tickets.Count == 0)
         {
-            context.Summary.KeyValue("Notify", "Issues", "0 (none linked since " + previousTag + ")");
+            context.Summary.KeyValue("Notify", "Issues", "0 (none linked since " + notified[0] + ")");
             return;
         }
 
@@ -257,6 +246,20 @@ public sealed class NotifyIssuesModule(
     }
 
     /// <summary>
+    /// The tags of the releases published before this one. What is in any of them has been notified.
+    /// </summary>
+    /// <remarks>
+    /// The previous tag is not enough. The tags right before v6.4.0 and v6.0.0 never became a full release, so nobody had
+    /// been told about their commits. The previous release is not enough either: after a maintenance release of an older
+    /// line, it would bring back everything since that line was branched off.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">None is given.</exception>
+    internal static string[] ResolveEarlierReleases(string? tags) =>
+        tags?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } earlier
+            ? earlier
+            : throw new InvalidOperationException("Build__NotifyFromSha is not set, so there is no telling which commits are new in this release.");
+
+    /// <summary>
     /// Base revision for WIP notifications: the last commit already notified, as resolved by CI
     /// (head of the last successful develop push run, or github.event.before).
     /// Falls back to the last commit only when it is missing (workflow_dispatch) or is the
@@ -297,6 +300,16 @@ public sealed class NotifyIssuesModule(
         && body.StartsWith(WipCommentPrefix, StringComparison.Ordinal)
         && string.Equals(authorLogin, NotifierLogin, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The link to announce: the configured one, or else that of the release this checkout just drafted.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// There is neither. A warning is not enough: the release runs of 7.0.0 to 7.2.0 notified nobody and stayed green.
+    /// </exception>
+    internal static string ResolveNotifyUrl(string? configuredUrl) =>
+        (string.IsNullOrWhiteSpace(configuredUrl) ? ReadPublishedReleaseUrl() : configuredUrl)
+        ?? throw new InvalidOperationException("Build__NotifyUrl is not set, so there is no link to post on the linked issues.");
+
     internal static string? ReadPublishedReleaseUrl()
     {
         if (!File.Exists(PyRevitPaths.GitHubReleaseUrlFile))
@@ -308,34 +321,13 @@ public sealed class NotifyIssuesModule(
         return string.IsNullOrWhiteSpace(url) ? null : url;
     }
 
-    private static async Task<string> FindPreviousTagAsync(IModuleContext context, CancellationToken cancellationToken)
-    {
-        var result = await context.Git().Commands.ForEachRef(
-            new GitForEachRefOptions
-            {
-                Sort = "-creatordate",
-                Format = "%(refname)",
-                Count = "2",
-                Arguments = ["refs/tags/v*"],
-            },
-            new CommandExecutionOptions { LogSettings = CommandLoggingOptions.Silent },
-            cancellationToken);
-
-        var tags = result.StandardOutput
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(tag => tag.Replace("refs/tags/", string.Empty, StringComparison.Ordinal))
-            .ToArray();
-
-        return tags.Length >= 2 ? tags[1] : tags.FirstOrDefault() ?? "HEAD~1";
-    }
-
-    private static async Task<IReadOnlyList<ChangeTicket>> CollectChangesAsync(IModuleContext context, string from)
+    private static async Task<IReadOnlyList<ChangeTicket>> CollectChangesAsync(IModuleContext context, IEnumerable<string> notified)
     {
         var result = await context.Git().Commands.Log(
             new GitLogOptions
             {
                 Pretty = "format:%h %s%n%b%n/",
-                Arguments = [$"{from}..HEAD"],
+                Arguments = ["HEAD", .. notified.Select(revision => "^" + revision)],
             });
 
         return ParseTickets(result.StandardOutput);

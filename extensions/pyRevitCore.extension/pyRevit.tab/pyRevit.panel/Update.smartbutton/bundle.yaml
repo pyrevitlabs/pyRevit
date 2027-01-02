@@ -8,6 +8,7 @@ title:
   de_de: Aktualisieren
   pt_br: Atualizar
   vi: Cập nhật
+  ar: تحديث
 tooltip:
   en_us: Downloads updates from the remote git repositories (e.g github, bitbucket)
   ko: "원격 git 저장소(예: github, bitbucket)에서 업데이트를 다운로드합니다"
@@ -18,4 +19,5 @@ tooltip:
   de_de: Lädt die Updates von remote git repositories herunter (z.B. GitHub, Bitbucket)
   pt_br: Baixa atualizações dos repositórios git remotos (ex. github, bitbucket)
   vi: "Tải các bản cập nhật từ kho git từ xa (ví dụ: github, bitbucket)"
+  ar: ينزّل التحديثات من المستودعات البعيدة
 context: zero-doc

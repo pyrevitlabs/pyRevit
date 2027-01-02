@@ -256,8 +256,9 @@ namespace pyRevitLabs.Common {
         /// </remarks>
         /// <returns><see cref="UpdateStatus.Conflicts"/> when the commits conflict, so nothing was merged.</returns>
         /// <exception cref="PyRevitException">
-        /// HEAD is detached, its branch tracks no remote branch, the fetch failed or the remote no longer has the
-        /// branch, in which case the checked-out files are not changed, or the update failed after that.
+        /// HEAD is detached, its branch tracks no remote branch, the repository is a shallow clone, the fetch failed
+        /// or the remote no longer has the branch, in which case the checked-out files are not changed, or the update
+        /// failed after that.
         /// </exception>
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
@@ -267,6 +268,7 @@ namespace pyRevitLabs.Common {
                         throw new PyRevitException(string.Format(
                             "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to update from.",
                             repoPath));
+                    ThrowIfShallow(repo, repoPath);
 
                     var fetchOpts = new FetchOptions();
 
@@ -331,7 +333,7 @@ namespace pyRevitLabs.Common {
         /// </remarks>
         /// <exception cref="PyRevitException">
         /// HEAD is detached or the branch has no remote tracking branch, so there is nothing to compare against;
-        /// the remote could not be reached; or the credentials were refused.
+        /// the repository is a shallow clone; the remote could not be reached; or the credentials were refused.
         /// </exception>
         public static UpdateCheckResult CheckForUpdates(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Checking repo \"{0}\" for updates...", repoPath);
@@ -342,6 +344,7 @@ namespace pyRevitLabs.Common {
                         throw new PyRevitException(string.Format(
                             "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to compare against.",
                             repoPath));
+                    ThrowIfShallow(repo, repoPath);
 
                     var fetchOpts = new FetchOptions { Prune = true };
                     if (creds is GitInstallerCredentials && creds.IsValid())
@@ -617,6 +620,31 @@ namespace pyRevitLabs.Common {
 
             using (var repo = new Repository(repoPath))
                 return TryGetUpstreamRemote(repo, out _);
+        }
+
+        /// <summary>
+        /// Tells whether a repository has only the latest part of its history, as after <c>git clone --depth</c>.
+        /// Neither <see cref="ForcedUpdate"/> nor <see cref="CheckForUpdates"/> accepts it.
+        /// </summary>
+        /// <returns>False when the folder is not a repository.</returns>
+        public static bool IsShallowClone(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return repo.Info.IsShallow;
+        }
+
+        /// <summary>
+        /// Stops before a fetch into a shallow clone. LibGit2Sharp deletes <c>.git/shallow</c> after a fetch that
+        /// downloads something, and without that file Git can't read the history any more.
+        /// </summary>
+        private static void ThrowIfShallow(Repository repo, string repoPath) {
+            if (repo.Info.IsShallow)
+                throw new PyRevitException(string.Format(
+                    "\"{0}\" is a shallow clone, which pyRevit can't update. "
+                    + "Run \"git fetch --unshallow\" in that folder first, which downloads the rest of its history.",
+                    repoPath));
         }
 
         private static bool TryGetUpstreamRemote(Repository repo, out Remote remote) {
