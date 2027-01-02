@@ -114,7 +114,7 @@ class KeynoteReadErrorTests(unittest.TestCase):
         self.window = self.namespace["KeynoteManagerWindow"]()
         self.window._kfile = "Keynotes.txt"
         self.window._conn = None
-        self.window._preflight_kfile = Mock()
+        self.window._preflight_kfile = Mock(return_value=None)
         self.window._offer_write_lock_release = Mock(return_value=False)
 
     def _connect_error(self, method_name, message):
@@ -196,6 +196,14 @@ class KeynoteReadErrorTests(unittest.TestCase):
                 self.assertIn("Desktop Connector or OneDrive", message)
                 self.assertNotIn("saving", message)
         self.window._offer_write_lock_release.assert_not_called()
+
+    def test_sidecar_write_timeout_targets_the_sidecar(self):
+        """Never clear a lock beside the TXT when the database is elsewhere."""
+        self.window._preflight_kfile.return_value = "Local/Keynotes.pyrevit"
+        self._connect_error("_connect_kfile", "Wait for unlock timeout.")
+        self.window._offer_write_lock_release.assert_called_once_with(
+            "Local/Keynotes.pyrevit"
+        )
 
     def test_both_connection_paths_explain_write_timeout(self):
         """Only write timeouts offer stale-lock recovery and save guidance."""

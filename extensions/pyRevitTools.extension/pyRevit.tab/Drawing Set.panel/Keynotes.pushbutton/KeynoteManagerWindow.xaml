@@ -586,6 +586,9 @@
                     <Rectangle Style="{StaticResource ToolbarSep}"/>
                     <Button Style="{StaticResource FlatButton}"
                             Content="Change File" Click="change_keynote_file"/>
+                    <Button Style="{StaticResource FlatButton}"
+                            Content="Sidecar" Click="choose_sidecar"
+                            ToolTip="View or change the edit lock folder for this file"/>
                     <Button Style="{StaticResource ToolbarButton}"
                             Content="&#xE8B7;" FontSize="14" FontFamily="Segoe MDL2 Assets"
                             ToolTip="Show in Explorer" Click="show_keynote_file"/>
